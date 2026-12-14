@@ -17,6 +17,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.5.0', date: '2026-12-15',
+    it: [
+      'Nuova pagina «Privacy, cookie e condizioni d\'uso», raggiungibile anche dalla schermata di accesso: spiega quali dati usa l\'app, dove restano, per quanto tempo e come cancellarli.',
+      'L\'app non usa cookie né statistiche: salva nel browser solo ciò che le serve per funzionare, per questo non mostra alcun banner.',
+    ],
+    en: [
+      'New «Privacy, cookies and terms of use» page, also reachable from the sign-in screen: it explains which data the app uses, where it stays, for how long and how to delete it.',
+      'The app uses no cookies or analytics: it only stores in the browser what it needs to work, which is why it shows no banner.',
+    ],
+  },
+  {
     version: '1.4.0', date: '2026-12-14',
     it: [
       'Ogni password può essere Personale (solo tua), Comune (tutta la famiglia) o condivisa «Con alcuni»: scegli tu quali familiari la vedono.',

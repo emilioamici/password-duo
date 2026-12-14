@@ -3,35 +3,85 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Password Duo · Informativa sulla privacy</title>
+<title>Password Duo · Privacy, cookie e condizioni d'uso</title>
 <style>
   body { font: 16px/1.6 system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; color: #43322a; background: #fff7ee; }
   h1 { font-size: 1.6rem } h2 { font-size: 1.15rem; margin-top: 2rem }
   a { color: #b0520f }
-  @media (prefers-color-scheme: dark) { body { color: #eceef2; background: #16181d } a { color: #e6bb78 } }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem } td, th { border: 1px solid #d9c6b4; padding: .35rem .5rem; text-align: left; vertical-align: top }
+  .muted { opacity: .75; font-size: .9rem }
+  @media (prefers-color-scheme: dark) { body { color: #eceef2; background: #16181d } a { color: #e6bb78 } td, th { border-color: #3a3f4a } }
 </style>
 </head>
 <body>
-<h1>Password Duo · Informativa sulla privacy</h1>
-<p>Password Duo è un'applicazione web personale per custodire le password di famiglia. Questa pagina spiega quali dati usa e dove restano.</p>
+<h1>Password Duo · Privacy, cookie e condizioni d'uso</h1>
+<p class="muted">Ultimo aggiornamento: 15 dicembre 2026</p>
+<p>Password Duo è un'applicazione web gratuita e non commerciale per custodire le password di una famiglia. Questa pagina è l'informativa sul trattamento dei dati personali (artt. 13 e 14 del Regolamento UE 2016/679, «GDPR»), l'informativa sui cookie e sugli altri dati salvati nel browser, e le condizioni d'uso.</p>
 
-<h2>Chi la gestisce e contatti</h2>
-<p>L'app è un progetto personale open source creato da Emilio Amici. Per domande o richieste sui tuoi dati puoi scrivermi su <a href="https://www.linkedin.com/in/emilioamici">LinkedIn</a> o su <a href="https://www.instagram.com/emilioamici">Instagram</a>, oppure aprire una segnalazione su <a href="https://github.com/emilioamici/password-duo/issues">GitHub</a>.</p>
+<h2>1. Chi è il titolare e come contattarlo</h2>
+<p>L'app è un progetto personale di Emilio Amici, persona fisica, senza scopo di lucro. Per domande, richieste sui tuoi dati o segnalazioni puoi scrivere su <a href="https://www.linkedin.com/in/emilioamici">LinkedIn</a> o su <a href="https://www.instagram.com/emilioamici">Instagram</a>, oppure aprire una segnalazione su <a href="https://github.com/emilioamici/password-duo/issues">GitHub</a> (non scrivere mai password o dati personali in una segnalazione pubblica).</p>
+<p>Quando l'app è usata solo all'interno di una famiglia, per esigenze personali e domestiche, il GDPR non si applica a quell'uso (art. 2, par. 2, lett. c). Questa informativa vale comunque per chiunque la usi, perché il sito è pubblico.</p>
 
-<h2>Dove sono i tuoi dati</h2>
-<p>Le voci della cassaforte (titoli, username, password, note), le categorie e i blocchi personali sono salvati in un unico file <strong>cifrato</strong> (<code>family-vault-db.enc.json</code>) nel Google Drive di chi ha creato la famiglia, condiviso con i membri invitati. Una copia, anch'essa cifrata, resta nel browser del tuo dispositivo. La cifratura (AES-GCM a 256 bit, chiavi derivate con PBKDF2) avviene sul tuo dispositivo con la Password di Famiglia e con la tua password personale: <strong>nessuno, compresi Google, lo sviluppatore e il server di supporto, può leggere il contenuto</strong>. In chiaro nel file restano solo nome, email, colore e avatar dei membri, necessari per riconoscerti prima dello sblocco. L'applicazione non ha un database proprio e il codice pubblico non contiene dati personali.</p>
+<h2>2. Quali dati usa l'app</h2>
+<ul>
+  <li><strong>Account Google</strong>: indirizzo email e nome, letti al momento dell'accesso solo per riconoscerti tra i membri della famiglia.</li>
+  <li><strong>Contenuto della cassaforte</strong>: voci (titoli, username, password, indirizzi, note), categorie e dati personali di ogni membro. Sono salvati in un unico file <strong>cifrato</strong> (<code>family-vault-db.enc.json</code>, nella cartella <code>_password-duo-DB</code>) nel Google Drive di chi ha creato la famiglia, condiviso con i membri invitati. La cifratura (AES-GCM a 256 bit, chiavi derivate con PBKDF2; chiavi ECDH P-256 per le voci condivise solo con alcuni familiari) avviene sul tuo dispositivo con la Password di Famiglia e con la tua password personale: <strong>nessuno, compresi Google, il titolare e il server di supporto, può leggere il contenuto</strong>.</li>
+  <li><strong>Dati in chiaro nel file</strong>: nome, email, colore e avatar dei membri e la loro chiave pubblica, necessari per riconoscerti prima dello sblocco.</li>
+  <li><strong>Face ID o impronta</strong>: se li attivi, il riconoscimento avviene interamente sul tuo dispositivo tramite una passkey. L'app riceve solo una chiave crittografica, mai il volto o l'impronta: <strong>nessun dato biometrico</strong> viene trattato dall'app.</li>
+  <li><strong>Dati tecnici di navigazione</strong>: come ogni sito, i fornitori che lo ospitano (sezione 5) ricevono l'indirizzo IP e i dati tecnici della richiesta. L'app non usa strumenti di statistica, pubblicità o profilazione.</li>
+</ul>
 
-<h2>Accesso a Google</h2>
-<p>L'accesso avviene con il tuo account Google. L'applicazione chiede il solo permesso <code>drive.file</code>: vede esclusivamente il file che ha creato o che scegli tu con il selettore di Google, mai il resto del tuo Drive. Lo usa per leggere e scrivere il file cifrato e per condividerlo con i membri della famiglia. Legge il tuo indirizzo email e il tuo nome solo per riconoscerti tra i membri.</p>
+<h2>3. Perché e su quale base</h2>
+<p>I dati servono solo a far funzionare il servizio che chiedi: accedere, salvare e sincronizzare la cassaforte cifrata, condividerla con i familiari che inviti. La base giuridica è l'esecuzione del servizio richiesto (art. 6, par. 1, lett. b GDPR) e, per i dati tecnici e la sicurezza del sito, il legittimo interesse a tenerlo funzionante e protetto (art. 6, par. 1, lett. f). I dati non sono venduti, ceduti a terzi né usati per pubblicità o profilazione. L'uso delle informazioni ricevute dalle API di Google rispetta la <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, inclusi i requisiti di uso limitato.</p>
 
-<h2>Server di supporto (facoltativo)</h2>
-<p>Se è attivo l'accesso persistente, un piccolo servizio su Cloudflare Workers gestito da chi ha installato l'applicazione conserva un token di rinnovo di Google <strong>cifrato</strong>, per non dover rifare l'accesso ogni ora. Per l'<strong>ingresso degli invitati</strong> (link d'invito o codice famiglia) il servizio può aggiungere il tuo account tra chi condivide il file e leggere o scrivere il file per te, con l'accesso di chi ha creato la famiglia. Il file transita soltanto, sempre cifrato: non viene salvato né registrato, il servizio non conosce le password necessarie a decifrarlo, e l'accesso vale solo per gli account con cui il file è condiviso su Drive.</p>
+<h2>4. Accesso a Google</h2>
+<p>L'app chiede il solo permesso <code>drive.file</code>: vede esclusivamente il file che ha creato o che scegli tu con il selettore di Google, mai il resto del tuo Drive. Lo usa per leggere e scrivere il file cifrato e per condividerlo con i membri della famiglia (Google invia all'invitato l'email di condivisione). Puoi revocare l'accesso in qualsiasi momento da <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
 
-<h2>Condivisione e uso dei dati</h2>
-<p>I dati non sono venduti, ceduti a terzi né usati per pubblicità o profilazione. L'uso delle informazioni ricevute dalle API di Google rispetta la <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, inclusi i requisiti di uso limitato.</p>
+<h2>5. Fornitori e trasferimenti fuori dall'UE</h2>
+<table>
+  <tr><th>Fornitore</th><th>Per cosa</th><th>Informativa</th></tr>
+  <tr><td>GitHub (Microsoft)</td><td>Ospita il sito (GitHub Pages); registra l'indirizzo IP delle visite per sicurezza</td><td><a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a></td></tr>
+  <tr><td>Google</td><td>Accesso con l'account Google, Google Drive, selettore dei file</td><td><a href="https://policies.google.com/privacy">Norme sulla privacy di Google</a></td></tr>
+  <tr><td>Cloudflare</td><td>Server di supporto facoltativo (sezione 6)</td><td><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a></td></tr>
+</table>
+<p>Questi fornitori hanno sede negli Stati Uniti o vi trattano dati. Il trasferimento avviene sulla base della decisione di adeguatezza UE-USA (EU-U.S. Data Privacy Framework), a cui aderiscono, e delle clausole contrattuali tipo previste dai loro termini.</p>
 
-<h2>Cancellazione</h2>
-<p>Puoi eliminare i dati cancellando il file da Google Drive e svuotando i dati del sito dal browser. Puoi revocare l'accesso in qualsiasi momento da <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+<h2>6. Server di supporto (facoltativo)</h2>
+<p>Se è attivo, un piccolo servizio su Cloudflare Workers fa due cose:</p>
+<ul>
+  <li><strong>Accesso persistente</strong>: conserva un token di rinnovo di Google <strong>cifrato</strong> e la tua email, per non dover rifare l'accesso ogni ora. La sessione scade dopo 180 giorni senza uso e si cancella subito quando esci dall'account nell'app o quando revochi l'accesso su Google.</li>
+  <li><strong>Ingresso degli invitati</strong> (link d'invito o codice famiglia): conserva, cifrato, il token di rinnovo di chi ha creato la famiglia e l'elenco delle famiglie a cui ogni email è stata invitata. Con questi il servizio può aggiungere il tuo account tra chi condivide il file e leggere o scrivere il file per te. Il file transita soltanto, sempre cifrato: non viene salvato né registrato e il servizio non conosce le password necessarie a decifrarlo. Questi dati restano finché la famiglia è collegata; si cancellano quando chi l'ha creata revoca l'accesso a Google, oppure su richiesta al titolare.</li>
+</ul>
+
+<h2>7. Cookie e dati salvati nel browser</h2>
+<p><strong>Il sito non usa cookie propri, né cookie di statistica, pubblicità o profilazione.</strong> L'app salva nel tuo browser (localStorage, sessionStorage, IndexedDB e cache dell'app installabile) solo ciò che le serve per funzionare. Si tratta di strumenti tecnici strettamente necessari, per cui non serve il consenso (art. 122 del Codice privacy, D.lgs. 196/2003, e <a href="https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/9677876">Linee guida cookie del Garante</a> del 10 giugno 2021) e non compare alcun banner.</p>
+<table>
+  <tr><th>Cosa</th><th>Perché</th><th>Quanto resta</th></tr>
+  <tr><td>Copia cifrata della cassaforte</td><td>Usare l'app anche offline e aprirla più in fretta</td><td>Finché non scolleghi la cassaforte o cancelli i dati del sito</td></tr>
+  <tr><td>Token di accesso Google</td><td>Leggere e scrivere il file su Drive</td><td>Fino alla chiusura della scheda (al massimo un'ora)</td></tr>
+  <tr><td>Identificativo della sessione persistente e tua email</td><td>Rinnovare l'accesso senza rifarlo</td><td>Fino all'uscita dall'account</td></tr>
+  <tr><td>Dati per Face ID o impronta (cifrati)</td><td>Sbloccare con la biometria, se l'hai attivata</td><td>Fino alla disattivazione</td></tr>
+  <tr><td>Preferenze (tema, generatore, sezioni aperte, ultima versione vista, invito in sospeso)</td><td>Ricordare le tue scelte</td><td>Finché non cancelli i dati del sito</td></tr>
+</table>
+<p>Quando accedi con Google, le pagine di accesso e il selettore dei file sono forniti da Google, che può usare i propri cookie sui propri domini secondo le sue norme sulla privacy. Puoi cancellare tutto dalle impostazioni del browser («Cancella dati del sito»).</p>
+
+<h2>8. Per quanto tempo</h2>
+<p>Il file cifrato resta nel Drive di chi ha creato la famiglia finché non lo elimina. La copia nel browser resta finché non la cancelli. I dati del server di supporto hanno le durate della sezione 6. I registri tecnici dei fornitori seguono le loro informative.</p>
+
+<h2>9. I tuoi diritti</h2>
+<p>Puoi chiedere accesso, rettifica, cancellazione, limitazione, portabilità dei tuoi dati e opporti al trattamento (artt. 15-22 GDPR) scrivendo al titolare. Molto puoi farlo da solo: esportare la cassaforte da Impostazioni → Backup, eliminare il file da Google Drive, revocare l'accesso da <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a> e cancellare i dati del sito dal browser. Hai anche diritto di proporre reclamo al <a href="https://www.garanteprivacy.it">Garante per la protezione dei dati personali</a>.</p>
+
+<h2>10. Minori</h2>
+<p>L'app richiede un account Google. In Italia chi ha meno di 14 anni può usarla solo con l'account e il consenso di un genitore, secondo le regole di Google.</p>
+
+<h2>11. Condizioni d'uso</h2>
+<ul>
+  <li>L'app è offerta gratuitamente, «così com'è», senza garanzie di funzionamento continuo, assenza di errori o idoneità a uno scopo, nei limiti consentiti dalla legge.</li>
+  <li>Sei tu il custode della Password di Famiglia e della tua password personale: se le dimentichi i dati non si possono recuperare, da nessuno. Tieni un backup.</li>
+  <li>Il titolare non risponde di perdite di dati o danni derivanti dall'uso dell'app, salvo dolo o colpa grave e salvi i diritti che la legge non permette di escludere.</li>
+  <li>Non usare l'app per attività illecite né per conservare dati di altre persone senza averne il diritto.</li>
+  <li>Queste condizioni e l'informativa possono cambiare: la data in alto indica l'ultima versione. Si applica la legge italiana.</li>
+</ul>
 
 <p><a href="./">Torna all'app</a></p>
 </body>

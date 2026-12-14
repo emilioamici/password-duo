@@ -220,6 +220,7 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
         )}
       </div>
       <p className="mt-6 text-center text-xs text-muted">Su Drive finisce solo un file cifrato: Google, il server di accesso e chiunque lo trovi non vedono mai le tue password.</p>
+      <p className="mt-2 text-center text-xs"><a className="text-brand underline" href={import.meta.env.BASE_URL + 'privacy.html'} target="_blank" rel="noopener" data-testid="gate-privacy-link">Privacy, cookie e condizioni d’uso</a></p>
     </div>
   )
 }
