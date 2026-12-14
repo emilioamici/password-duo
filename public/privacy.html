@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Password Duo · Informativa sulla privacy</title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; color: #43322a; background: #fff7ee; }
+  h1 { font-size: 1.6rem } h2 { font-size: 1.15rem; margin-top: 2rem }
+  a { color: #b0520f }
+  @media (prefers-color-scheme: dark) { body { color: #eceef2; background: #16181d } a { color: #e6bb78 } }
+</style>
+</head>
+<body>
+<h1>Password Duo · Informativa sulla privacy</h1>
+<p>Password Duo è un'applicazione web personale per custodire le password di famiglia. Questa pagina spiega quali dati usa e dove restano.</p>
+
+<h2>Chi la gestisce e contatti</h2>
+<p>L'app è un progetto personale open source creato da Emilio Amici. Per domande o richieste sui tuoi dati puoi scrivermi su <a href="https://www.linkedin.com/in/emilioamici">LinkedIn</a> o su <a href="https://www.instagram.com/emilioamici">Instagram</a>, oppure aprire una segnalazione su <a href="https://github.com/emilioamici/password-duo/issues">GitHub</a>.</p>
+
+<h2>Dove sono i tuoi dati</h2>
+<p>Le voci della cassaforte (titoli, username, password, note), le categorie e i blocchi personali sono salvati in un unico file <strong>cifrato</strong> (<code>family-vault-db.enc.json</code>) nel Google Drive di chi ha creato la famiglia, condiviso con i membri invitati. Una copia, anch'essa cifrata, resta nel browser del tuo dispositivo. La cifratura (AES-GCM a 256 bit, chiavi derivate con PBKDF2) avviene sul tuo dispositivo con la Password di Famiglia e con la tua password personale: <strong>nessuno, compresi Google, lo sviluppatore e il server di supporto, può leggere il contenuto</strong>. In chiaro nel file restano solo nome, email, colore e avatar dei membri, necessari per riconoscerti prima dello sblocco. L'applicazione non ha un database proprio e il codice pubblico non contiene dati personali.</p>
+
+<h2>Accesso a Google</h2>
+<p>L'accesso avviene con il tuo account Google. L'applicazione chiede il solo permesso <code>drive.file</code>: vede esclusivamente il file che ha creato o che scegli tu con il selettore di Google, mai il resto del tuo Drive. Lo usa per leggere e scrivere il file cifrato e per condividerlo con i membri della famiglia. Legge il tuo indirizzo email e il tuo nome solo per riconoscerti tra i membri.</p>
+
+<h2>Server di supporto (facoltativo)</h2>
+<p>Se è attivo l'accesso persistente, un piccolo servizio su Cloudflare Workers gestito da chi ha installato l'applicazione conserva un token di rinnovo di Google <strong>cifrato</strong>, per non dover rifare l'accesso ogni ora. Per l'<strong>ingresso degli invitati</strong> (link d'invito o codice famiglia) il servizio può aggiungere il tuo account tra chi condivide il file e leggere o scrivere il file per te, con l'accesso di chi ha creato la famiglia. Il file transita soltanto, sempre cifrato: non viene salvato né registrato, il servizio non conosce le password necessarie a decifrarlo, e l'accesso vale solo per gli account con cui il file è condiviso su Drive.</p>
+
+<h2>Condivisione e uso dei dati</h2>
+<p>I dati non sono venduti, ceduti a terzi né usati per pubblicità o profilazione. L'uso delle informazioni ricevute dalle API di Google rispetta la <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, inclusi i requisiti di uso limitato.</p>
+
+<h2>Cancellazione</h2>
+<p>Puoi eliminare i dati cancellando il file da Google Drive e svuotando i dati del sito dal browser. Puoi revocare l'accesso in qualsiasi momento da <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
+
+<p><a href="./">Torna all'app</a></p>
+</body>
+</html>
