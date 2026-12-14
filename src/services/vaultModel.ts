@@ -247,6 +247,17 @@ export async function verifyPersonalSecret(file: VaultFile, memberId: string, se
 /* ---------- elenco membri ---------- */
 export const activeMembers = (f: VaultFile): MemberRec[] => f.members.filter((m) => !m.deleted)
 
+/** Il nome da mostrare per un account Google: il nome dell'account, o la parte dell'email prima della @ se Google non lo dà. */
+export const googleName = (u: { name?: string; email: string }): string => (u.name ?? '').trim().replace(/\s+/g, ' ') || u.email.split('@')[0]
+
+/** Allinea il nome di un membro a quello del suo account Google. Restituisce lo stesso file se non cambia nulla. */
+export function syncMemberName(file: VaultFile, memberId: string, name: string): VaultFile {
+  const m = file.members.find((x) => x.id === memberId && !x.deleted)
+  const next = name.trim()
+  if (!m || !next || m.name === next) return file
+  return upsertMember(file, { ...m, name: next, updatedAt: Date.now() })
+}
+
 export function upsertMember(file: VaultFile, m: MemberRec): VaultFile {
   const exists = file.members.some((x) => x.id === m.id)
   return { ...file, lastUpdated: Date.now(), members: exists ? file.members.map((x) => (x.id === m.id ? m : x)) : [...file.members, m] }

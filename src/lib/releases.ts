@@ -17,6 +17,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.2.0', date: '2026-12-14',
+    it: [
+      'Famiglia: il nome di ogni membro arriva dal suo account Google, non si scrive più a mano né quando crei la cassaforte né quando inviti qualcuno.',
+      'Se cambi il nome del tuo account Google, anche in Password Duo si aggiorna la prossima volta che apri l\'app.',
+    ],
+    en: [
+      'Family: each member\'s name now comes from their Google account; you no longer type it when creating the vault or inviting someone.',
+      'If you change your Google account name, Password Duo picks it up the next time you open the app.',
+    ],
+  },
+  {
     version: '1.1.0', date: '2026-12-14',
     it: [
       'Nuovo aspetto, lo stesso di Money Duo: vetro più leggero e luminoso, barra delle schede a pillola con le sole icone e, sugli schermi larghi, una barra laterale.',

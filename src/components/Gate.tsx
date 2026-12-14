@@ -12,8 +12,8 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 export const MIN_FAMILY = 10
 export const MIN_PERSONAL = 8
 
-/** Form di creazione: nome della casa, nome del Capofamiglia, Password di Famiglia e password personale. */
-function NewHouseForm({ busy, submitLabel, onSubmit }: { busy: boolean; submitLabel: string; onSubmit: (a: { houseName: string; ownerName: string; familyPassword: string; personalSecret: string }) => void }) {
+/** Form di creazione: nome della casa, nome del Capofamiglia (solo in locale: su Drive viene dall'account Google), Password di Famiglia e password personale. */
+function NewHouseForm({ busy, submitLabel, askName, onSubmit }: { busy: boolean; submitLabel: string; askName: boolean; onSubmit: (a: { houseName: string; ownerName: string; familyPassword: string; personalSecret: string }) => void }) {
   const [houseName, setHouseName] = useState('La nostra famiglia')
   const [ownerName, setOwnerName] = useState('')
   const [fam, setFam] = useState(''); const [fam2, setFam2] = useState('')
@@ -29,8 +29,12 @@ function NewHouseForm({ busy, submitLabel, onSubmit }: { busy: boolean; submitLa
     <form className="space-y-1" onSubmit={(e) => { e.preventDefault(); if (!problem && !busy) onSubmit({ houseName, ownerName, familyPassword: fam, personalSecret: per }) }}>
       <label className="label !mt-0" htmlFor="hn">Nome della famiglia</label>
       <input id="hn" className="input" value={houseName} onChange={(e) => setHouseName(e.target.value)} />
-      <label className="label" htmlFor="on">Il tuo nome</label>
-      <input id="on" className="input" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Come ti chiamano a casa" />
+      {askName ? (<>
+        <label className="label" htmlFor="on">Il tuo nome</label>
+        <input id="on" className="input" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Come ti chiamano a casa" />
+      </>) : (
+        <p className="px-1 pt-1 text-xs text-muted">Il tuo nome nella famiglia è quello del tuo account Google, come per tutti i familiari.</p>
+      )}
       <label className="label">Password di Famiglia</label>
       <PasswordInput value={fam} onChange={setFam} autoComplete="new-password" ariaLabel="Password di Famiglia" />
       <div className="pt-1"><StrengthBar password={fam} /></div>
@@ -156,7 +160,7 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
           <>
             <h2 className="text-lg font-bold">Cassaforte solo locale</h2>
             <p className="text-sm text-muted">Resta cifrata su questo dispositivo, senza Google. Potrai collegarla a Drive più tardi dalla scheda Famiglia.</p>
-            <NewHouseForm busy={busy} submitLabel="Crea cassaforte" onSubmit={(a) => void guard(() => app.createLocal(a))} />
+            <NewHouseForm busy={busy} submitLabel="Crea cassaforte" askName onSubmit={(a) => void guard(() => app.createLocal(a))} />
             <button className="btn-soft w-full !text-xs" disabled={busy} onClick={() => setPhase('login')}>Indietro</button>
           </>
         )}
@@ -195,7 +199,7 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
             <div className="space-y-3 rounded-2xl border border-line p-3">
               <p className="flex items-center gap-2 text-sm font-semibold"><Users size={16} className="text-brand" />Crea la cassaforte di famiglia</p>
               <p className="text-xs text-muted">Sarai il <b>Capofamiglia</b>: il file vive nel tuo Drive e solo tu potrai invitare i familiari e gestire le categorie.</p>
-              <NewHouseForm busy={busy} submitLabel="Crea cassaforte" onSubmit={(a) => void guard(() => app.createHouse(a))} />
+              <NewHouseForm busy={busy} submitLabel="Crea cassaforte" askName={false} onSubmit={(a) => void guard(() => app.createHouse(a))} />
             </div>
 
             <div className="space-y-2 rounded-2xl border border-line p-3">

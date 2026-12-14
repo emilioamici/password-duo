@@ -14,13 +14,13 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const validEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
 const SECTIONS = 'pwduo:familySections'
 
-/** Gestione della famiglia, come in Money Duo: nome, membri (inviti / rimozioni), codice famiglia e posizione della cassaforte. */
+/** Gestione della famiglia, come in Money Duo: nome, membri (con il nome del loro account Google) (inviti / rimozioni), codice famiglia e posizione della cassaforte. */
 export function FamilyCard() {
   const app = useVault()
   const { file, meta, isOwner, meId } = app
   const { showToast } = useUi()
   const [house, setHouse] = useState(file?.houseName ?? '')
-  const [email, setEmail] = useState(''); const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [info, setInfo] = useState('')
   const [rotate, setRotate] = useState(false)
   const members = file ? activeMembers(file) : []
@@ -32,10 +32,10 @@ export function FamilyCard() {
   const invite = () => guard(async () => {
     const mail = email.trim()
     if (members.some((m) => m.email.toLowerCase() === mail.toLowerCase())) throw new Error('Questa persona è già nella famiglia.')
-    await app.shareWith(mail, name.trim() || undefined)
+    await app.shareWith(mail)
     setInfo(`Invito inviato a ${mail}. Deve accedere all'app con quell'account Google; la Password di Famiglia dagliela di persona.`)
     showToast(`Invito inviato a ${mail}`)
-    setEmail(''); setName('')
+    setEmail('')
   })
 
   const remove = (id: string, label: string) => {
@@ -76,9 +76,8 @@ export function FamilyCard() {
       {drive && (isOwner ? (
         <SubSection storageKey={SECTIONS} id="invite" testId="family-invite" icon={<Mail size={16} className="text-brand" />} title="Invita un membro" summary="Invia un invito per email">
           <input className="input" type="email" inputMode="email" placeholder="Email Google della persona" value={email} onChange={(e) => setEmail(e.target.value)} autoCapitalize="none" autoCorrect="off" aria-label="Email del familiare" />
-          <input className="input" placeholder="Nome (opzionale)" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome del familiare" />
           <button className="btn-primary w-full" disabled={busy || !validEmail(email)} onClick={() => void invite()}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}Invia invito</button>
-          <p className="text-xs text-muted">Gli arriva un’email di Drive con il link. La <b>Password di Famiglia</b> dagliela di persona: non viaggia mai con l’invito. Se l’app Google è in modalità <b>Testing</b>, aggiungi la stessa email anche tra gli <b>utenti di prova</b> in Google Cloud Console.</p>
+          <p className="text-xs text-muted">Il nome arriva dal suo <b>account Google</b> e si aggiorna quando entra nell’app. Gli arriva un’email di Drive con il link. La <b>Password di Famiglia</b> dagliela di persona: non viaggia mai con l’invito. Se l’app Google è in modalità <b>Testing</b>, aggiungi la stessa email anche tra gli <b>utenti di prova</b> in Google Cloud Console.</p>
         </SubSection>
       ) : (
         <p className="rounded-xl bg-bg p-3 text-xs text-muted">Solo il Capofamiglia ({meta.ownerEmail || 'proprietario del file'}) può invitare o rimuovere membri.</p>
