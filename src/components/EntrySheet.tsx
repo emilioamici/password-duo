@@ -1,14 +1,14 @@
-import { Copy, ExternalLink, Eye, EyeOff, Pencil, Sparkles, Trash2 } from 'lucide-react'
+import { Check, Copy, ExternalLink, Eye, EyeOff, Pencil, Sparkles, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { GENERAL_CATEGORY_ID, type Entry, type Scope } from '../types'
-import { canEditCommon } from '../services/vaultModel'
+import { GENERAL_CATEGORY_ID, type Entry, type Loc, type Scope, type Visibility } from '../types'
+import { activeMembers, canEditCommon } from '../services/vaultModel'
 import { copyText } from '../lib/clipboard'
-import { liveCategories } from '../lib/entries'
+import { liveCategories, withLabel } from '../lib/entries'
 import { useVault, type NewEntryInput } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
 import { GeneratorPanel, quickGenerate } from './GeneratorPanel'
 import { PICK_COLORS, autoColor, iconFor } from './icons'
-import { ConfirmButton, PasswordInput, Segmented, Sheet, StrengthBar } from './ui'
+import { Avatar, ConfirmButton, PasswordInput, Segmented, Sheet, StrengthBar } from './ui'
 
 const EMPTY: NewEntryInput = { title: '', categoryId: GENERAL_CATEGORY_ID, username: '', password: '', url: '', notes: '' }
 
@@ -25,16 +25,24 @@ export function EntrySheet() {
   const open = !!entrySheet
   const found = useMemo(() => {
     if (!entrySheet?.id || !session) return null
-    for (const scope of ['common', 'personal'] as Scope[]) {
-      const e = (scope === 'common' ? session.common.entries : session.personal.entries).find((x) => x.id === entrySheet.id && !x.deleted)
-      if (e) return { entry: e, scope }
+    const places: { loc: Loc; list: Entry[] }[] = [
+      { loc: { scope: 'common' }, list: session.common.entries },
+      { loc: { scope: 'personal' }, list: session.personal.entries },
+      ...Object.entries(session.groups).map(([gid, g]) => ({ loc: { scope: 'shared' as const, groupId: gid }, list: g.data.entries })),
+    ]
+    for (const { loc, list } of places) {
+      const e = list.find((x) => x.id === entrySheet.id && !x.deleted)
+      if (e) return { entry: e, loc, scope: loc.scope, members: loc.groupId ? file?.shared?.find((g) => g.id === loc.groupId)?.members ?? [] : [] }
     }
     return null
-  }, [entrySheet, session])
+  }, [entrySheet, session, file])
+  // gli altri familiari con cui si può condividere (io escluso)
+  const others = useMemo(() => (file ? activeMembers(file).filter((m) => m.id !== meId) : []), [file, meId])
   const cats = session ? liveCategories(session) : []
 
   const [editing, setEditing] = useState(false)
   const [scope, setScope] = useState<Scope>('personal')
+  const [sel, setSel] = useState<string[]>([]) // con chi condividere (solo per «Alcuni»)
   const [f, setF] = useState<NewEntryInput>(EMPTY)
   const [showPw, setShowPw] = useState(false)
   const [gen, setGen] = useState(false)
@@ -50,9 +58,9 @@ export function EntrySheet() {
     if (cur) {
       const e: Entry = cur.entry
       setF({ title: e.title, categoryId: e.categoryId, username: e.username, password: e.password, url: e.url, notes: e.notes, color: e.color })
-      setScope(cur.scope); setEditing(false)
+      setScope(cur.scope); setSel(cur.members.filter((id) => id !== meId)); setEditing(false)
     } else {
-      setF({ ...EMPTY, password: entrySheet.password ?? '' }); setScope(entrySheet.scope ?? 'personal'); setEditing(true)
+      setF({ ...EMPTY, password: entrySheet.password ?? '' }); setScope(entrySheet.scope ?? 'personal'); setSel(entrySheet.with ?? []); setEditing(true)
     }
   }, [entrySheet])
   // in sola consultazione i valori seguono la voce (se un familiare la aggiorna); in modifica non si tocca nulla
@@ -60,11 +68,17 @@ export function EntrySheet() {
     if (editing || !found) return
     const e = found.entry
     setF({ title: e.title, categoryId: e.categoryId, username: e.username, password: e.password, url: e.url, notes: e.notes, color: e.color })
-    setScope(found.scope)
-  }, [found, editing])
+    setScope(found.scope); setSel(found.members.filter((id) => id !== meId))
+  }, [found, editing, meId])
 
   const close = () => openEntrySheet(null)
   const canEdit = !found || found.scope === 'personal' || canEditCommon(found.entry, meId, isOwner)
+  const sharedWith = found?.scope === 'shared' ? others.filter((m) => found.members.includes(m.id)) : []
+  // un familiare rimosso nel frattempo non conta
+  const picked = sel.filter((id) => others.some((m) => m.id === id))
+  const vis: Visibility = scope === 'shared' ? { scope: 'shared', members: picked } : { scope }
+  const valid = !!f.title.trim() && (scope !== 'shared' || picked.length > 0)
+  const toggle = (id: string) => setSel((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id]))
   const authorName = found ? file?.members.find((m) => m.id === found.entry.createdBy)?.name : undefined
   const set = <K extends keyof NewEntryInput>(k: K, v: NewEntryInput[K]) => setF((x) => ({ ...x, [k]: v }))
   const copy = async (what: string, value: string) => {
@@ -73,9 +87,9 @@ export function EntrySheet() {
     showToast(ok ? `${what} copiato${what === 'Password' && prefs.clearClipboard ? ' · appunti svuotati tra 30 s' : ''}` : 'Copia non riuscita')
   }
   const save = () => {
-    if (!f.title.trim()) return
-    if (found) updateEntry(found.scope, found.entry.id, f, scope); else addEntry(scope, f)
-    showToast(found ? 'Voce aggiornata' : scope === 'common' ? 'Voce comune salvata' : 'Voce personale salvata')
+    if (!valid) return
+    if (found) updateEntry(found.loc, found.entry.id, f, vis); else addEntry(vis, f)
+    showToast(found ? 'Voce aggiornata' : scope === 'common' ? 'Voce comune salvata' : scope === 'shared' ? 'Voce condivisa salvata' : 'Voce personale salvata')
     close()
   }
   const color = f.color ?? autoColor(f.title || 'x')
@@ -86,8 +100,27 @@ export function EntrySheet() {
       {editing ? (
         <form onSubmit={(e) => { e.preventDefault(); save() }}>
           <label className="label !mt-1">Visibilità</label>
-          <Segmented<Scope> value={scope} onChange={setScope} options={[{ id: 'personal', label: 'Personale' }, { id: 'common', label: 'Comune' }]} />
-          <p className="mt-1.5 px-1 text-xs text-muted">{scope === 'personal' ? 'Solo tu puoi leggerla (cifrata con la tua password personale).' : 'La vedono e la usano tutti i familiari (cifrata con la Password di Famiglia).'}</p>
+          <Segmented<Scope> value={scope} onChange={setScope} options={[{ id: 'personal', label: 'Personale' }, { id: 'shared', label: 'Con alcuni' }, { id: 'common', label: 'Comune' }]} />
+          <p className="mt-1.5 px-1 text-xs text-muted">{scope === 'personal' ? 'Solo tu puoi leggerla (cifrata con la tua password personale).' : scope === 'shared' ? 'La vedono solo i familiari che scegli qui sotto, oltre a te (cifrata con una chiave che hanno solo loro).' : 'La vedono e la usano tutti i familiari (cifrata con la Password di Famiglia).'}</p>
+          {scope === 'shared' && (
+            others.length === 0
+              ? <p className="mt-2 rounded-xl bg-line/50 p-3 text-xs text-muted">Non ci sono altri familiari: invitali da Impostazioni → Famiglia.</p>
+              : (
+                <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Condividi con" data-testid="share-with">
+                  {others.map((m) => {
+                    const on = picked.includes(m.id)
+                    const ready = !!m.pub || on
+                    return (
+                      <button key={m.id} type="button" className={`chip ${on ? 'chip-on' : ''}`} aria-pressed={on} disabled={!ready} onClick={() => toggle(m.id)} title={ready ? undefined : 'Deve prima aprire l’app aggiornata'}>
+                        <Avatar member={m} size={18} />{m.name}{on && <Check size={14} />}
+                        {!ready && <span className="text-[11px] font-normal">· non ancora entrato</span>}
+                      </button>
+                    )
+                  })}
+                </div>
+              )
+          )}
+          {scope === 'shared' && others.some((m) => !m.pub) && <p className="mt-1.5 px-1 text-xs text-muted">Chi non è ancora entrato con l’app aggiornata si potrà scegliere dopo il suo prossimo accesso.</p>}
 
           <label className="label" htmlFor="et">Titolo / Servizio</label>
           <div className="flex items-center gap-3">
@@ -127,15 +160,15 @@ export function EntrySheet() {
 
           <div className="mt-5 flex gap-2">
             {found && <button type="button" className="btn-soft flex-1" onClick={() => setEditing(false)}>Annulla</button>}
-            <button type="submit" className="btn-primary flex-[2] !py-3" disabled={!f.title.trim()}>Salva</button>
+            <button type="submit" className="btn-primary flex-[2] !py-3" disabled={!valid}>Salva</button>
           </div>
         </form>
       ) : (
         <div className="space-y-3 pt-1">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-full bg-brand/10 px-2 py-0.5 font-semibold text-brand">{scope === 'common' ? 'Comune' : 'Personale'}</span>
+            <span className="rounded-full bg-brand/10 px-2 py-0.5 font-semibold text-brand">{scope === 'common' ? 'Comune' : scope === 'shared' ? withLabel(sharedWith) : 'Personale'}</span>
             <span className="rounded-full bg-line/70 px-2 py-0.5 font-semibold text-muted">{cats.find((c) => c.id === f.categoryId)?.name ?? 'Generale'}</span>
-            {scope === 'common' && authorName && <span className="text-muted">di {authorName}</span>}
+            {scope !== 'personal' && authorName && <span className="text-muted">di {authorName}</span>}
           </div>
           <Row label="Username / Email" value={f.username} onCopy={() => void copy('Username', f.username)} />
           <div>
@@ -157,10 +190,10 @@ export function EntrySheet() {
           {found && <p className="px-1 text-xs text-muted">Aggiornata il {new Date(found.entry.updatedAt).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
           {canEdit ? (
             <div className="flex gap-2 pt-2">
-              <ConfirmButton label="Elimina" icon={<Trash2 size={16} />} className="flex-1" onConfirm={() => { if (found) { deleteEntry(found.scope, found.entry.id); showToast('Voce eliminata'); close() } }} />
+              <ConfirmButton label="Elimina" icon={<Trash2 size={16} />} className="flex-1" onConfirm={() => { if (found) { deleteEntry(found.loc, found.entry.id); showToast('Voce eliminata'); close() } }} />
               <button className="btn-primary flex-[2]" onClick={() => setEditing(true)}><Pencil size={16} />Modifica</button>
             </div>
-          ) : <p className="rounded-xl bg-line/50 p-3 text-xs text-muted">Solo chi l’ha creata ({authorName ?? 'un altro familiare'}) o il Capofamiglia può modificare questa voce comune.</p>}
+          ) : <p className="rounded-xl bg-line/50 p-3 text-xs text-muted">Solo chi l’ha creata ({authorName ?? 'un altro familiare'}) o il Capofamiglia può modificare questa voce {scope === 'shared' ? 'condivisa' : 'comune'}.</p>}
         </div>
       )}
     </Sheet>

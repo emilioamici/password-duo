@@ -4,7 +4,7 @@
  * - Cifratura: AES-GCM a 256 bit, IV casuale di 12 byte a ogni cifratura, dati autenticati aggiuntivi (AAD) legati al blocco.
  * Le chiavi derivate NON sono esportabili: restano solo in memoria e spariscono al blocco.
  */
-import type { Kdf } from '../types'
+import type { Kdf, KeyPairRec, WrappedKey } from '../types'
 
 export const PBKDF2_ITER = 600_000
 /** Limiti accettati quando si legge un file altrui: troppo pochi = debole, troppi = blocco del dispositivo. */
@@ -80,6 +80,56 @@ export async function decryptJson<T>(key: CryptoKey, data: { iv: string; ct: str
   try {
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(data.iv), additionalData: enc.encode(aad) }, key, unb64(data.ct))
     return JSON.parse(dec.decode(plain)) as T
+  } catch {
+    throw new DecryptError()
+  }
+}
+
+/* ---------- chiavi per la condivisione con alcuni membri ---------- */
+const ECDH = { name: 'ECDH', namedCurve: 'P-256' } as const
+
+/** Nuova coppia di chiavi ECDH P-256: la pubblica (raw, base64) va nell'elenco membri, la privata (JWK) nel blocco personale. */
+export async function newKeyPair(): Promise<KeyPairRec> {
+  const kp = await crypto.subtle.generateKey(ECDH, true, ['deriveBits'])
+  const pub = b64(new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey)))
+  const priv = await crypto.subtle.exportKey('jwk', kp.privateKey)
+  return { pub, priv, at: Date.now() }
+}
+
+/** Importa la chiave privata (non esportabile) dal blocco personale. */
+export const importPrivateKey = (jwk: JsonWebKey): Promise<CryptoKey> => crypto.subtle.importKey('jwk', jwk, ECDH, false, ['deriveBits'])
+
+const importPublicKey = (pub: string): Promise<CryptoKey> => crypto.subtle.importKey('raw', unb64(pub), ECDH, false, [])
+
+async function wrappingKey(priv: CryptoKey, pub: CryptoKey, epk: string, aad: string, usage: KeyUsage): Promise<CryptoKey> {
+  const bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: pub }, priv, 256)
+  const base = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey'])
+  return crypto.subtle.deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt: unb64(epk), info: enc.encode(aad) },
+    base, { name: 'AES-GCM', length: 256 }, false, [usage],
+  )
+}
+
+/** Chiave casuale di un gruppo (32 byte). Serve in chiaro solo il tempo di cifrarla per ciascun membro. */
+export const newGroupKey = (): Uint8Array<ArrayBuffer> => randomBytes(32)
+export const importGroupKey = (raw: Uint8Array<ArrayBuffer>): Promise<CryptoKey> => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt'])
+
+/** Cifra la chiave del gruppo per un destinatario: ECDH con una chiave effimera nuova, HKDF, AES-GCM. */
+export async function wrapGroupKey(raw: Uint8Array<ArrayBuffer>, recipientPub: string, aad: string): Promise<WrappedKey> {
+  const eph = await crypto.subtle.generateKey(ECDH, true, ['deriveBits'])
+  const epk = b64(new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey)))
+  const key = await wrappingKey(eph.privateKey, await importPublicKey(recipientPub), epk, aad, 'encrypt')
+  const iv = randomBytes(12)
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(aad) }, key, raw))
+  return { to: recipientPub, epk, iv: b64(iv), ct: b64(ct) }
+}
+
+/** Ricava la chiave del gruppo con la propria chiave privata. */
+export async function unwrapGroupKey(w: WrappedKey, priv: CryptoKey, aad: string): Promise<CryptoKey> {
+  try {
+    const key = await wrappingKey(priv, await importPublicKey(w.epk), w.epk, aad, 'decrypt')
+    const raw = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(w.iv), additionalData: enc.encode(aad) }, key, unb64(w.ct)))
+    return await importGroupKey(raw)
   } catch {
     throw new DecryptError()
   }

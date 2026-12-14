@@ -3,13 +3,13 @@ import { KeyRound, Search, User } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { Scope } from '../types'
 import { copyText } from '../lib/clipboard'
-import { listItems, liveCategories, type Item } from '../lib/entries'
+import { listItems, liveCategories, withLabel, type Item } from '../lib/entries'
 import { useVault } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
 import { Fab, LockButton, SyncPill } from './Chrome'
 import { autoColor, iconFor } from './icons'
 import { MascotImg, MascotPeek } from './Mascots'
-import { PageHeader, Segmented } from './ui'
+import { Avatar, PageHeader, Segmented } from './ui'
 
 type Filter = 'all' | Scope
 
@@ -34,7 +34,7 @@ function EntryCard({ item }: { item: Item }) {
           <span className="block truncate text-xs text-muted">{e.username || 'Nessun username'}</span>
           <span className="mt-1 flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 rounded-full bg-line/70 px-2 py-0.5 text-[11px] font-semibold text-muted"><Icon size={11} />{c.name}</span>
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${item.scope === 'common' ? 'bg-brand/10 text-brand' : 'bg-line/70 text-muted'}`}>{item.scope === 'common' ? 'Comune' : 'Personale'}</span>
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${item.scope === 'personal' ? 'bg-line/70 text-muted' : 'bg-brand/10 text-brand'}`}>{item.scope === 'common' ? 'Comune' : item.scope === 'shared' ? withLabel(item.with ?? []) : 'Personale'}</span>
           </span>
         </span>
       </button>
@@ -52,16 +52,25 @@ export function VaultView() {
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [cat, setCat] = useState<string>('all')
+  const [who, setWho] = useState<string>('all') // voci condivise: con quale familiare
 
-  const items = useMemo(() => (session && file ? listItems(session, file.members) : []), [session, file])
+  const items = useMemo(() => (session && file ? listItems(session, file.members, file.shared) : []), [session, file])
+  // i familiari con cui ho almeno una voce condivisa
+  const partners = useMemo(() => {
+    const map = new Map<string, NonNullable<Item['with']>[number]>()
+    for (const i of items) for (const m of i.with ?? []) map.set(m.id, m)
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'it'))
+  }, [items])
   const cats = session ? liveCategories(session) : []
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase()
     return items.filter((i) =>
       (filter === 'all' || i.scope === filter) && (cat === 'all' || i.category.id === cat) &&
+      (filter !== 'shared' || who === 'all' || !!i.with?.some((m) => m.id === who)) &&
       (!t || i.entry.title.toLowerCase().includes(t) || i.entry.username.toLowerCase().includes(t) || i.entry.url.toLowerCase().includes(t)))
-  }, [items, q, filter, cat])
+  }, [items, q, filter, cat, who])
   const nCommon = items.filter((i) => i.scope === 'common').length
+  const nShared = items.filter((i) => i.scope === 'shared').length
 
   return (
     <>
@@ -71,14 +80,20 @@ export function VaultView() {
           <div className="flex items-end justify-between">
             <div>
               <p className="text-4xl font-extrabold leading-none" data-testid="count">{items.length}</p>
-              <p className="mt-1 text-sm text-muted">password · {nCommon} comuni, {items.length - nCommon} personali</p>
+              <p className="mt-1 text-sm text-muted">password · {nCommon} comuni, {nShared ? `${nShared} condivise, ` : ''}{items.length - nCommon - nShared} personali</p>
             </div>
           </div>
           <div className="relative mt-3">
             <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
             <input className="input !pl-10" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca titolo, username, sito…" aria-label="Cerca" autoCapitalize="none" autoCorrect="off" />
           </div>
-          <div className="mt-3"><Segmented<Filter> value={filter} onChange={setFilter} options={[{ id: 'all', label: 'Tutte' }, { id: 'common', label: 'Comuni' }, { id: 'personal', label: 'Personali' }]} /></div>
+          <div className="mt-3"><Segmented<Filter> value={filter} onChange={setFilter} options={[{ id: 'all', label: 'Tutte' }, { id: 'common', label: 'Comuni' }, { id: 'shared', label: 'Con alcuni' }, { id: 'personal', label: 'Personali' }]} /></div>
+          {filter === 'shared' && partners.length > 0 && (
+            <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Condivise con">
+              <button className={`chip ${who === 'all' ? 'chip-on' : ''}`} onClick={() => setWho('all')}>Tutte</button>
+              {partners.map((m) => <button key={m.id} className={`chip ${who === m.id ? 'chip-on' : ''}`} onClick={() => setWho(m.id)} aria-pressed={who === m.id}><Avatar member={m} size={18} />{m.name.split(' ')[0]}</button>)}
+            </div>
+          )}
         </div>
       </MascotPeek>
 
@@ -98,7 +113,7 @@ export function VaultView() {
           <AnimatePresence initial={false}>{shown.map((i) => <EntryCard key={i.entry.id} item={i} />)}</AnimatePresence>
         </ul>
       )}
-      <Fab label="Nuova voce" onClick={() => openEntrySheet({ scope: filter === 'common' ? 'common' : 'personal' })} />
+      <Fab label="Nuova voce" onClick={() => openEntrySheet({ scope: filter === 'all' ? 'personal' : filter, with: filter === 'shared' && who !== 'all' ? [who] : undefined })} />
     </>
   )
 }

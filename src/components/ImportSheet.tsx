@@ -1,6 +1,5 @@
 import { FileUp } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
-import type { Scope } from '../types'
 import { FIELDS, applyMapping, autoMap, categoryFor, parseCsv, parseJsonTable, type Field } from '../lib/csv'
 import { liveCategories } from '../lib/entries'
 import { useVault } from '../store/VaultContext'
@@ -14,7 +13,7 @@ export function ImportSheet() {
   const [table, setTable] = useState<string[][] | null>(null)
   const [name, setName] = useState('')
   const [map, setMap] = useState<Record<Field, number>>({ title: -1, username: -1, password: -1, url: -1, notes: -1, group: -1 })
-  const [scope, setScope] = useState<Scope>('personal') // le voci importate partono come personali
+  const [scope, setScope] = useState<'common' | 'personal'>('personal') // le voci importate partono come personali
   const [err, setErr] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const close = () => { openImport(false); setTable(null); setErr(''); setName('') }
@@ -77,7 +76,7 @@ export function ImportSheet() {
             ))}
           </ul>
           <p className="label">Importa come</p>
-          <Segmented<Scope> value={scope} onChange={setScope} options={[{ id: 'personal', label: 'Personali' }, { id: 'common', label: 'Comuni' }]} />
+          <Segmented<'common' | 'personal'> value={scope} onChange={setScope} options={[{ id: 'personal', label: 'Personali' }, { id: 'common', label: 'Comuni' }]} />
           <p className="mt-1.5 px-1 text-xs text-muted">I gruppi che non corrispondono a una categoria esistente finiscono in «Generale»: l’importazione non crea categorie.</p>
           <div className="mt-5 flex gap-2">
             <button className="btn-soft flex-1" onClick={() => setTable(null)}>Indietro</button>
