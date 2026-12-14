@@ -94,7 +94,7 @@ export function EntrySheet() {
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-inner" style={{ background: `linear-gradient(135deg, ${color}, ${color}aa)` }}>
               <Cat size={20} />
             </span>
-            <input id="et" className="field" value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="Netflix, Banca, Wi-Fi casa…" autoFocus={!found} />
+            <input id="et" className="input" value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="Netflix, Banca, Wi-Fi casa…" autoFocus={!found} />
           </div>
           <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Colore">
             {PICK_COLORS.map((c) => (
@@ -104,30 +104,30 @@ export function EntrySheet() {
 
           <label className="label">Categoria</label>
           <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
-            {cats.map((c) => { const I = iconFor(c.icon); return <button key={c.id} type="button" className={`chip ${f.categoryId === c.id ? 'chip-active' : ''}`} onClick={() => set('categoryId', c.id)}><I size={14} />{c.name}</button> })}
+            {cats.map((c) => { const I = iconFor(c.icon); return <button key={c.id} type="button" className={`chip ${f.categoryId === c.id ? 'chip-on' : ''}`} onClick={() => set('categoryId', c.id)}><I size={14} />{c.name}</button> })}
           </div>
 
           <label className="label" htmlFor="eu">Username / Email</label>
-          <input id="eu" className="field" value={f.username} onChange={(e) => set('username', e.target.value)} autoCapitalize="none" autoCorrect="off" autoComplete="off" />
+          <input id="eu" className="input" value={f.username} onChange={(e) => set('username', e.target.value)} autoCapitalize="none" autoCorrect="off" autoComplete="off" />
 
           <label className="label">Password</label>
           <PasswordInput value={f.password} onChange={(v) => set('password', v)} mono ariaLabel="Password della voce" />
           <div className="mt-2"><StrengthBar password={f.password} /></div>
           <div className="mt-2 flex gap-2">
-            <button type="button" className="glass-btn flex-1 !text-xs" onClick={() => { set('password', quickGenerate()); setGen(false) }}><Sparkles size={14} />Genera</button>
-            <button type="button" className="glass-btn flex-1 !text-xs" onClick={() => setGen((g) => !g)}>{gen ? 'Chiudi opzioni' : 'Opzioni generatore'}</button>
+            <button type="button" className="btn-soft flex-1 !text-xs" onClick={() => { set('password', quickGenerate()); setGen(false) }}><Sparkles size={14} />Genera</button>
+            <button type="button" className="btn-soft flex-1 !text-xs" onClick={() => setGen((g) => !g)}>{gen ? 'Chiudi opzioni' : 'Opzioni generatore'}</button>
           </div>
           {gen && <div className="mt-3 rounded-2xl border border-line bg-bg/60 p-3"><GeneratorPanel useLabel="Inserisci" onUse={(pw) => { set('password', pw); setGen(false) }} /></div>}
 
           <label className="label" htmlFor="ew">Sito web</label>
-          <input id="ew" className="field" value={f.url} onChange={(e) => set('url', e.target.value)} placeholder="https://" inputMode="url" autoCapitalize="none" autoCorrect="off" />
+          <input id="ew" className="input" value={f.url} onChange={(e) => set('url', e.target.value)} placeholder="https://" inputMode="url" autoCapitalize="none" autoCorrect="off" />
 
           <label className="label" htmlFor="en">Note sicure</label>
-          <textarea id="en" className="field min-h-24" value={f.notes} onChange={(e) => set('notes', e.target.value)} placeholder="PIN, domande di sicurezza, codici di recupero 2FA…" />
+          <textarea id="en" className="input min-h-24" value={f.notes} onChange={(e) => set('notes', e.target.value)} placeholder="PIN, domande di sicurezza, codici di recupero 2FA…" />
 
           <div className="mt-5 flex gap-2">
-            {found && <button type="button" className="glass-btn flex-1" onClick={() => setEditing(false)}>Annulla</button>}
-            <button type="submit" className="glass-btn btn-primary flex-[2] !py-3" disabled={!f.title.trim()}>Salva</button>
+            {found && <button type="button" className="btn-soft flex-1" onClick={() => setEditing(false)}>Annulla</button>}
+            <button type="submit" className="btn-primary flex-[2] !py-3" disabled={!f.title.trim()}>Salva</button>
           </div>
         </form>
       ) : (
@@ -158,7 +158,7 @@ export function EntrySheet() {
           {canEdit ? (
             <div className="flex gap-2 pt-2">
               <ConfirmButton label="Elimina" icon={<Trash2 size={16} />} className="flex-1" onConfirm={() => { if (found) { deleteEntry(found.scope, found.entry.id); showToast('Voce eliminata'); close() } }} />
-              <button className="glass-btn btn-primary flex-[2]" onClick={() => setEditing(true)}><Pencil size={16} />Modifica</button>
+              <button className="btn-primary flex-[2]" onClick={() => setEditing(true)}><Pencil size={16} />Modifica</button>
             </div>
           ) : <p className="rounded-xl bg-line/50 p-3 text-xs text-muted">Solo chi l’ha creata ({authorName ?? 'un altro familiare'}) o il Capofamiglia può modificare questa voce comune.</p>}
         </div>

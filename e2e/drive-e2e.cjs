@@ -62,6 +62,9 @@ const addEntry = async (page, scope, title) => {
   await page.fill('#et', title); await page.getByRole('button', { name: 'Genera', exact: true }).click()
   await page.click('button:has-text("Salva")'); await page.waitForTimeout(400)
 }
+// Impostazioni → apre (se è chiusa) la scheda o sotto-sezione con quel titolo
+const openSection = async (page, title) => { const b = page.locator(`button[aria-expanded]:has-text("${title}")`).first(); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click(); await page.waitForTimeout(250) }
+const openFamily = async (page, invite = true) => { await page.click('nav [aria-label="Impostazioni"]'); await page.waitForTimeout(300); await openSection(page, 'Famiglia'); if (invite) await openSection(page, 'Invita un membro') }
 const sync = async (page) => { await page.click('[aria-label="Sincronizza"]'); await page.waitForTimeout(1500) }
 const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri "]', (els) => els.map((e) => e.getAttribute('aria-label').slice(5)))
 
@@ -80,9 +83,9 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   ok(drive.files[fid].writersCanShare === false, 'writersCanShare = false')
   await addEntry(A.page, 'common', 'Wi-Fi Casa'); await addEntry(A.page, 'personal', 'Banca di Anna')
   // invito
-  await A.page.click('nav [aria-label="Famiglia"]'); await A.page.waitForSelector('[aria-label="Email del familiare"]')
+  await openFamily(A.page); await A.page.waitForSelector('[aria-label="Email del familiare"]')
   await A.page.fill('[aria-label="Email del familiare"]', 'bruno@example.com'); await A.page.fill('[aria-label="Nome del familiare"]', 'Bruno')
-  await A.page.click('button:has-text("Invita con Google Drive")'); await A.page.waitForTimeout(2500)
+  await A.page.click('button:has-text("Invia invito")'); await A.page.waitForTimeout(2500)
   ok(drive.files[fid].writers.has('bruno@example.com'), 'permesso writer concesso a Bruno')
   await A.page.screenshot({ path: `${S}/shots/e2e-anna-family.png` })
   // ---- Bruno entra
@@ -99,7 +102,7 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   await addEntry(B.page, 'common', 'Netflix'); await addEntry(B.page, 'personal', 'Segreto di Bruno')
   await B.page.click('nav [aria-label="Categorie"]'); await B.page.waitForSelector('text=Gestite dal Capofamiglia')
   ok(await B.page.locator('[aria-label="Nuova categoria"]').count() === 0, 'Bruno non vede i controlli delle categorie')
-  await B.page.click('nav [aria-label="Famiglia"]'); await B.page.waitForTimeout(400)
+  await openFamily(B.page, false); await B.page.waitForTimeout(400)
   ok(await B.page.locator('[aria-label="Email del familiare"]').count() === 0, 'Bruno non vede il modulo di invito')
   await B.page.click('nav [aria-label="Cassaforte"]'); await B.page.waitForTimeout(2800)
   // ---- Anna sincronizza
@@ -143,7 +146,7 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   await B.page.waitForTimeout(2500); drive.blocked.add('tok-bruno')
   await addEntry(B.page, 'personal', 'Offline personale'); await addEntry(B.page, 'common', 'Offline comune'); await B.page.waitForTimeout(2500)
   // rotazione della Password di Famiglia da parte di Anna → Bruno deve reinserirla
-  await A.page.click('nav [aria-label="Famiglia"]'); await A.page.click('button:has-text("Sicurezza")'); await A.page.waitForTimeout(300)
+  await A.page.click('nav [aria-label="Impostazioni"]'); await A.page.waitForTimeout(300); await openSection(A.page, 'Sicurezza')
   await A.page.fill('[aria-label="Nuova Password di Famiglia"]', 'nuova-famiglia-2027'); await A.page.fill('[aria-label="Ripeti Password di Famiglia"]', 'nuova-famiglia-2027')
   await A.page.locator('form:has([aria-label="Nuova Password di Famiglia"]) button:has-text("Cambia")').click(); await A.page.waitForTimeout(2500)
   drive.blocked.delete('tok-bruno')
@@ -156,9 +159,9 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   ok((await titles(B.page)).includes('Offline personale'), 'la voce personale scritta offline prima del cambio password viene recuperata')
   ok(await B.page.locator('text=Recuperate le modifiche').count() > 0, 'Bruno vede l’avviso di recupero')
   // rimozione di Bruno
-  await A.page.click('nav [aria-label="Famiglia"]'); await A.page.click('button:has-text("Membri e condivisione")').catch(() => {}); await A.page.waitForTimeout(300)
+  await openFamily(A.page, false)
   await A.page.waitForSelector('text=Bruno')
-  await A.page.locator('li:has-text("Bruno") button').click(); await A.page.locator('li:has-text("Bruno") button').click(); await A.page.waitForTimeout(2500)
+  A.page.once('dialog', (d) => void d.accept()); await A.page.click('[aria-label="Rimuovi Bruno"]'); await A.page.waitForTimeout(2500)
   ok(!drive.files[fid].writers.has('bruno@example.com'), 'rimozione: permesso di Bruno revocato su Drive')
   const rec = JSON.parse(drive.files[fid].content).members.find((m) => m.email === 'bruno@example.com')
   ok(rec && rec.deleted === true && rec.personal === null, 'rimozione: Bruno segnato come rimosso e blocco personale eliminato dal file')

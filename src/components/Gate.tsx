@@ -28,9 +28,9 @@ function NewHouseForm({ busy, submitLabel, onSubmit }: { busy: boolean; submitLa
   return (
     <form className="space-y-1" onSubmit={(e) => { e.preventDefault(); if (!problem && !busy) onSubmit({ houseName, ownerName, familyPassword: fam, personalSecret: per }) }}>
       <label className="label !mt-0" htmlFor="hn">Nome della famiglia</label>
-      <input id="hn" className="field" value={houseName} onChange={(e) => setHouseName(e.target.value)} />
+      <input id="hn" className="input" value={houseName} onChange={(e) => setHouseName(e.target.value)} />
       <label className="label" htmlFor="on">Il tuo nome</label>
-      <input id="on" className="field" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Come ti chiamano a casa" />
+      <input id="on" className="input" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Come ti chiamano a casa" />
       <label className="label">Password di Famiglia</label>
       <PasswordInput value={fam} onChange={setFam} autoComplete="new-password" ariaLabel="Password di Famiglia" />
       <div className="pt-1"><StrengthBar password={fam} /></div>
@@ -42,7 +42,7 @@ function NewHouseForm({ busy, submitLabel, onSubmit }: { busy: boolean; submitLa
       <p className="px-1 pt-1 text-xs text-muted">Cifra le tue password <b>personali</b>: gli altri non possono leggerle. Usa una frase lunga, non un PIN corto: chiunque abbia il file potrebbe provare a indovinarla.</p>
       <p className="rounded-xl bg-exp/10 p-3 text-xs text-exp">Se dimentichi queste password i dati non si possono recuperare: nessuno, nemmeno io, può decifrarli.</p>
       {problem && fam && <p className="px-1 text-xs text-muted">{problem}</p>}
-      <button type="submit" className="glass-btn btn-primary mt-2 w-full !py-3" disabled={busy || !!problem}>
+      <button type="submit" className="btn-primary mt-2 w-full !py-3" disabled={busy || !!problem}>
         {busy ? <Loader2 size={18} className="animate-spin" /> : <ShieldCheck size={18} />}{submitLabel}
       </button>
     </form>
@@ -113,7 +113,7 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
         <p className="mt-2 text-sm text-muted">La cassaforte di famiglia. Cifrata sul tuo dispositivo, sincronizzata nel tuo Google Drive.</p>
       </div>
 
-      <div className="glass-strong space-y-4 p-5">
+      <div className="glass-strong space-y-4 rounded-3xl p-5">
         {err && <p role="alert" className="rounded-xl bg-exp/10 p-3 text-sm text-exp">{err}</p>}
 
         {phase === 'login' && reconnect && (
@@ -134,20 +134,20 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
             {!config.clientId && (
               <div className="rounded-xl bg-brand/10 p-3 text-sm">
                 <p className="mb-2">Manca il Client ID OAuth di Google Cloud (vedi README).</p>
-                <input className="field" placeholder="xxxx.apps.googleusercontent.com" autoCapitalize="none" autoCorrect="off" aria-label="Google Client ID"
+                <input className="input" placeholder="xxxx.apps.googleusercontent.com" autoCapitalize="none" autoCorrect="off" aria-label="Google Client ID"
                   onBlur={(e) => app.setConfig({ ...config, clientId: e.target.value.trim() })} />
               </div>
             )}
-            <button className="glass-btn btn-primary w-full !py-3" disabled={busy || !config.clientId} onClick={() => void login()}>
+            <button className="btn-primary w-full !py-3" disabled={busy || !config.clientId} onClick={() => void login()}>
               {busy ? <Loader2 size={18} className="animate-spin" /> : <UserRound size={18} />}Accedi con Google
             </button>
             {reconnect ? (
               <>
-                <button className="glass-btn w-full !text-xs" disabled={busy} onClick={() => app.setOfflineSkipped(true)}>Continua senza sincronizzare</button>
-                <button className="glass-btn w-full !text-xs" disabled={busy} onClick={() => void app.disconnect()}>Scollega questa cassaforte</button>
+                <button className="btn-soft w-full !text-xs" disabled={busy} onClick={() => app.setOfflineSkipped(true)}>Continua senza sincronizzare</button>
+                <button className="btn-soft w-full !text-xs" disabled={busy} onClick={() => void app.disconnect()}>Scollega questa cassaforte</button>
               </>
             ) : (
-              <button className="glass-btn w-full !text-xs" disabled={busy} onClick={() => setPhase('local')}><Smartphone size={14} />Usa solo su questo dispositivo</button>
+              <button className="btn-soft w-full !text-xs" disabled={busy} onClick={() => setPhase('local')}><Smartphone size={14} />Usa solo su questo dispositivo</button>
             )}
           </>
         )}
@@ -157,7 +157,7 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
             <h2 className="text-lg font-bold">Cassaforte solo locale</h2>
             <p className="text-sm text-muted">Resta cifrata su questo dispositivo, senza Google. Potrai collegarla a Drive più tardi dalla scheda Famiglia.</p>
             <NewHouseForm busy={busy} submitLabel="Crea cassaforte" onSubmit={(a) => void guard(() => app.createLocal(a))} />
-            <button className="glass-btn w-full !text-xs" disabled={busy} onClick={() => setPhase('login')}>Indietro</button>
+            <button className="btn-soft w-full !text-xs" disabled={busy} onClick={() => setPhase('login')}>Indietro</button>
           </>
         )}
 
@@ -166,11 +166,11 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
             <h2 className="text-lg font-bold">Ti hanno invitato in una famiglia</h2>
             <p className="text-sm text-muted">Per entrare tocca il pulsante e scegli il file della cassaforte: serve a dare a Password Duo il permesso di aprirlo. Si fa una volta sola.</p>
             {pickerOk ? (
-              <button className="glass-btn btn-primary w-full !py-3" disabled={busy} onClick={() => void guard(() => app.joinHouse(invite, true))}>
+              <button className="btn-primary w-full !py-3" disabled={busy} onClick={() => void guard(() => app.joinHouse(invite, true))}>
                 {busy ? <Loader2 size={18} className="animate-spin" /> : <Folder size={18} />}Scegli il file e unisciti
               </button>
             ) : <p className="rounded-xl bg-brand/10 p-3 text-sm">Il selettore di Google non è configurato in questa installazione (servono VITE_GOOGLE_API_KEY e VITE_GOOGLE_APP_ID, vedi README).</p>}
-            <button className="glass-btn w-full !text-xs" disabled={busy} onClick={() => { clearInvite(); setPhase('none') }}>Non è il mio invito</button>
+            <button className="btn-soft w-full !text-xs" disabled={busy} onClick={() => { clearInvite(); setPhase('none') }}>Non è il mio invito</button>
           </>
         )}
 
@@ -201,8 +201,8 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
             <div className="space-y-2 rounded-2xl border border-line p-3">
               <p className="flex items-center gap-2 text-sm font-semibold"><Folder size={16} className="text-brand" />Entra con il codice famiglia</p>
               <p className="text-xs text-muted">Il Capofamiglia ti manda il codice (o il link d’invito) che trova in Famiglia → Membri e condivisione. Incollalo qui.</p>
-              <input className="field font-mono !text-xs" placeholder="Codice famiglia o link" value={joinId} onChange={(e) => setJoinId(e.target.value)} autoCapitalize="none" autoCorrect="off" aria-label="Codice famiglia" />
-              <button className="glass-btn btn-primary w-full" disabled={busy || !joinId.trim()} onClick={() => void guard(joinWithId)}>
+              <input className="input font-mono !text-xs" placeholder="Codice famiglia o link" value={joinId} onChange={(e) => setJoinId(e.target.value)} autoCapitalize="none" autoCorrect="off" aria-label="Codice famiglia" />
+              <button className="btn-primary w-full" disabled={busy || !joinId.trim()} onClick={() => void guard(joinWithId)}>
                 {busy ? <Loader2 size={18} className="animate-spin" /> : <Folder size={18} />}Entra
               </button>
               {pickerOk && <p className="text-xs text-muted">Se il server di accesso non ti riconosce, Google può chiederti di confermare il file con un tocco: serve a dare a Password Duo il permesso di aprirlo.</p>}

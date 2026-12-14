@@ -76,15 +76,15 @@ export function VaultView() {
           </div>
           <div className="relative mt-3">
             <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
-            <input className="field !pl-10" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca titolo, username, sito…" aria-label="Cerca" autoCapitalize="none" autoCorrect="off" />
+            <input className="input !pl-10" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca titolo, username, sito…" aria-label="Cerca" autoCapitalize="none" autoCorrect="off" />
           </div>
           <div className="mt-3"><Segmented<Filter> value={filter} onChange={setFilter} options={[{ id: 'all', label: 'Tutte' }, { id: 'common', label: 'Comuni' }, { id: 'personal', label: 'Personali' }]} /></div>
         </div>
       </MascotPeek>
 
       <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
-        <button className={`chip ${cat === 'all' ? 'chip-active' : ''}`} onClick={() => setCat('all')}>Tutte le categorie</button>
-        {cats.map((c) => { const I = iconFor(c.icon); return <button key={c.id} className={`chip ${cat === c.id ? 'chip-active' : ''}`} onClick={() => setCat(c.id)}><I size={14} />{c.name}</button> })}
+        <button className={`chip ${cat === 'all' ? 'chip-on' : ''}`} onClick={() => setCat('all')}>Tutte le categorie</button>
+        {cats.map((c) => { const I = iconFor(c.icon); return <button key={c.id} className={`chip ${cat === c.id ? 'chip-on' : ''}`} onClick={() => setCat(c.id)}><I size={14} />{c.name}</button> })}
       </div>
 
       {shown.length === 0 ? (

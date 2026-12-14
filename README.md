@@ -16,7 +16,7 @@ Stile grafico, autenticazione Google e regole di invito derivano da [Clean Duo](
   *comune* (o il Capofamiglia) può modificarla; gli altri la usano in sola lettura.
 - **Generatore:** casuale crittografico, lunghezza 8–64, maiuscole/minuscole/numeri/simboli, indicatore di robustezza, uso in un tocco; controllo di una password esistente.
 - **Categorie:** comuni a tutta la famiglia; solo il Capofamiglia le crea, rinomina, ricolora ed elimina (le voci di una categoria eliminata passano a «Generale»).
-- **Famiglia e sicurezza:** stato di Drive, inviti, blocco automatico configurabile, «Blocca ora», cambio delle password, backup e importazione.
+- **Impostazioni (come Money Duo):** aspetto, famiglia e membri (inviti, codice famiglia), sincronizzazione e account, sicurezza, backup, privacy e «Info sull’app» con versione e novità. Blocco automatico configurabile, «Blocca ora», cambio delle password.
 - **Importazione/Esportazione:** CSV o JSON (KeePass, Bitwarden, Chrome…) con anteprima e mappatura dei campi; esportazione del file cifrato `.enc.json`.
 - **Offline:** copia locale cifrata in IndexedDB; sincronizzazione automatica all'apertura, dopo ogni modifica (2 s), al ritorno in primo piano, quando torna la rete e ogni 2 minuti; pulsante «Sync» manuale.
 - **Solo locale:** si può usare anche senza Google (cassaforte solo sul dispositivo) e collegarla a Drive in seguito.

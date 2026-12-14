@@ -1,0 +1,38 @@
+name: Controllo versione
+
+# Regola del progetto (CLAUDE.md, come Money Duo e Trainer Team): ogni PR verso main sale di una versione minore (MAIOR.MINORE.0),
+# con package.json e package-lock.json allineati e la voce corrispondente in cima a src/lib/releases.ts.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Versione e novità
+    # le PR di Dependabot aggiornano solo le dipendenze: non cambiano la versione dell'app né le novità
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Versione più alta di main, MAIOR.MINORE.0, con le novità
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --depth 1 origin "$BASE_REF"
+          base=$(git show FETCH_HEAD:package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
+          actual=$(node -p "require('./package.json').version")
+          lock=$(node -p "require('./package-lock.json').version")
+          top=$(node -e "import('./src/lib/releases.ts').then((m) => console.log(m.RELEASES[0].version))")
+          echo "main: $base · package.json: $actual · package-lock.json: $lock · prima voce di releases.ts: $top"
+          if ! echo "$actual" | grep -Eq '^[0-9]+\.[0-9]+\.0$'; then echo "::error::La versione deve essere MAIOR.MINORE.0 (es. 1.2.0), non $actual"; exit 1; fi
+          if [ "$actual" = "$base" ] || [ "$(printf '%s\n%s\n' "$base" "$actual" | sort -V | tail -1)" != "$actual" ]; then
+            echo "::error::Porta la versione sopra quella di main ($base) in package.json e package-lock.json e aggiungi la voce in src/lib/releases.ts"; exit 1
+          fi
+          if [ "$lock" != "$actual" ]; then echo "::error::package-lock.json ($lock) non coincide con package.json ($actual)"; exit 1; fi
+          if [ "$top" != "$actual" ]; then echo "::error::In cima a src/lib/releases.ts serve la voce $actual (ora c'è $top)"; exit 1; fi

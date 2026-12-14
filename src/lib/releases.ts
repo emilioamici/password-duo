@@ -1,0 +1,69 @@
+/**
+ * Versioni dell'app e novità mostrate dopo ogni aggiornamento («Cosa c'è di nuovo»), come in Money Duo.
+ *
+ * Numerazione MAIOR.MINORE.0: ogni pull request che porta novità per chi usa l'app sale di una versione minore (1.2.0, 1.3.0…);
+ * si passa alla 2.0 solo quando lo decide il proprietario. Ogni pull request aggiunge qui una voce IN CIMA e porta `package.json`
+ * alla stessa versione: un test controlla che le due cose coincidano. Vedi CLAUDE.md.
+ */
+export interface Release {
+  version: string
+  /** data del rilascio, AAAA-MM-GG */
+  date: string
+  /** novità in italiano, una per riga: cosa è cambiato per chi usa l'app */
+  it: string[]
+  /** le stesse novità in inglese (stesso numero di righe): servono alle note della GitHub Release */
+  en: string[]
+}
+
+export const RELEASES: Release[] = [
+  {
+    version: '1.1.0', date: '2026-12-14',
+    it: [
+      'Nuovo aspetto, lo stesso di Money Duo: vetro più leggero e luminoso, barra delle schede a pillola con le sole icone e, sugli schermi larghi, una barra laterale.',
+      'Nuova scheda Impostazioni: aspetto, famiglia, sincronizzazione e account, sicurezza, backup, privacy e «Info sull\'app» in schede che si aprono e si chiudono.',
+      'Famiglia: elenco dei membri con Capofamiglia e «Tu», invito per email, codice famiglia e link d\'invito da copiare o condividere.',
+      'Info sull\'app: versione, novità, come aggiungere l\'app alla schermata Home e chi l\'ha creata.',
+      'Aggiornamenti: quando esce una versione nuova compare «È disponibile una nuova versione» con il tasto «Aggiorna»; dopo l\'aggiornamento l\'app mostra le novità una volta.',
+    ],
+    en: [
+      'New look, the same as Money Duo: lighter, brighter glass, a pill-shaped tab bar with icons only and, on wide screens, a sidebar.',
+      'New Settings tab: appearance, family, sync and account, security, backup, privacy and «App info» in sections that open and close.',
+      'Family: list of members with Head of family and «You», email invite, family code and invite link to copy or share.',
+      'App info: version, what\'s new, how to add the app to the Home Screen and who made it.',
+      'Updates: when a new version is out, «A new version is available» appears with an «Update» button; after updating the app shows what\'s new once.',
+    ],
+  },
+  {
+    version: '1.0.0', date: '2026-12-14',
+    it: [
+      'Prima versione: cassaforte di famiglia cifrata nel Google Drive del Capofamiglia, con voci comuni e personali, generatore di password, categorie, importazione ed esportazione.',
+    ],
+    en: [
+      'First version: encrypted family vault in the Head of family\'s Google Drive, with shared and personal entries, password generator, categories, import and export.',
+    ],
+  },
+]
+
+export const APP_VERSION = RELEASES[0].version
+
+const parts = (v: string): number[] => v.split('.').map((x) => Number.parseInt(x, 10) || 0)
+
+/** <0 se a precede b, 0 se uguali, >0 se a segue b (confronto numerico: 1.0.9 < 1.0.10). */
+export function compareVersions(a: string, b: string): number {
+  const x = parts(a), y = parts(b)
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] ?? 0) - (y[i] ?? 0); if (d) return d }
+  return 0
+}
+
+/** Quante voci al massimo mostrare insieme dopo un aggiornamento che salta più versioni. */
+const MAX_SHOWN = 5
+
+/** Novità da mostrare a chi ha visto l'ultima volta la versione `seen`: tutte quelle più recenti (al massimo 5). Con `seen` null (prima volta) solo l'ultima. */
+export function unseenReleases(seen: string | null, list: Release[] = RELEASES): Release[] {
+  if (seen === null) return list.slice(0, 1)
+  return list.filter((r) => compareVersions(r.version, seen) > 0).slice(0, MAX_SHOWN)
+}
+
+const KEY = 'pwduo:seenVersion'
+export const readSeenVersion = (): string | null => { try { return localStorage.getItem(KEY) } catch { return null } }
+export const writeSeenVersion = (v: string = APP_VERSION): void => { try { localStorage.setItem(KEY, v) } catch { /* noop */ } }

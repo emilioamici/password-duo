@@ -46,7 +46,7 @@ export function ImportSheet() {
       {!table ? (
         <div className="space-y-3 pt-1">
           <p className="text-sm text-muted">Esporta le password dal vecchio programma (KeePass: <i>File → Esporta → CSV</i>; vanno bene anche Bitwarden, Chrome e simili) e scegli qui il file. Il file viene letto solo su questo dispositivo.</p>
-          <button className="glass-btn btn-primary w-full !py-3" onClick={() => input.current?.click()}><FileUp size={18} />Scegli file CSV o JSON</button>
+          <button className="btn-primary w-full !py-3" onClick={() => input.current?.click()}><FileUp size={18} />Scegli file CSV o JSON</button>
           <input ref={input} type="file" accept=".csv,.json,text/csv,application/json,text/plain" className="hidden" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = '' }} />
           {err && <p role="alert" className="rounded-xl bg-exp/10 p-3 text-sm text-exp">{err}</p>}
           <p className="rounded-xl bg-brand/10 p-3 text-xs text-muted">Poi cancella il file esportato: contiene le password in chiaro.</p>
@@ -59,7 +59,7 @@ export function ImportSheet() {
             {FIELDS.map((f) => (
               <label key={f.id} className="flex items-center gap-3 text-sm">
                 <span className="w-32 shrink-0 font-semibold">{f.label}</span>
-                <select className="field !py-1.5" value={map[f.id]} onChange={(e) => setMap((m) => ({ ...m, [f.id]: Number(e.target.value) }))} aria-label={f.label}>
+                <select className="input !py-1.5" value={map[f.id]} onChange={(e) => setMap((m) => ({ ...m, [f.id]: Number(e.target.value) }))} aria-label={f.label}>
                   <option value={-1}>— nessuna —</option>
                   {headers.map((h, i) => <option key={i} value={i}>{h || `Colonna ${i + 1}`}</option>)}
                 </select>
@@ -80,8 +80,8 @@ export function ImportSheet() {
           <Segmented<Scope> value={scope} onChange={setScope} options={[{ id: 'personal', label: 'Personali' }, { id: 'common', label: 'Comuni' }]} />
           <p className="mt-1.5 px-1 text-xs text-muted">I gruppi che non corrispondono a una categoria esistente finiscono in «Generale»: l’importazione non crea categorie.</p>
           <div className="mt-5 flex gap-2">
-            <button className="glass-btn flex-1" onClick={() => setTable(null)}>Indietro</button>
-            <button className="glass-btn btn-primary flex-[2] !py-3" disabled={!rows.length || map.password < 0 && map.username < 0} onClick={confirm}>Importa {rows.length} voci</button>
+            <button className="btn-soft flex-1" onClick={() => setTable(null)}>Indietro</button>
+            <button className="btn-primary flex-[2] !py-3" disabled={!rows.length || map.password < 0 && map.username < 0} onClick={confirm}>Importa {rows.length} voci</button>
           </div>
         </div>
       )}

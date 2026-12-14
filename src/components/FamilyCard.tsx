@@ -1,0 +1,132 @@
+import { useEffect, useState } from 'react'
+import { Copy, Crown, FolderOpen, KeyRound, Loader2, Mail, Share2, UserMinus } from 'lucide-react'
+import { activeMembers } from '../services/vaultModel'
+import { inviteLink } from '../services/invite'
+import { bridgeAvailable, isRegistered } from '../services/bridge'
+import { hasSession } from '../services/broker'
+import { copyText } from '../lib/clipboard'
+import { useVault } from '../store/VaultContext'
+import { useUi } from '../store/UiContext'
+import { Avatar } from './ui'
+import { SubSection } from './SubSection'
+
+const msg = (e: unknown) => (e instanceof Error ? e.message : String(e))
+const validEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
+const SECTIONS = 'pwduo:familySections'
+
+/** Gestione della famiglia, come in Money Duo: nome, membri (inviti / rimozioni), codice famiglia e posizione della cassaforte. */
+export function FamilyCard() {
+  const app = useVault()
+  const { file, meta, isOwner, meId } = app
+  const { showToast } = useUi()
+  const [house, setHouse] = useState(file?.houseName ?? '')
+  const [email, setEmail] = useState(''); const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [info, setInfo] = useState('')
+  const [rotate, setRotate] = useState(false)
+  const members = file ? activeMembers(file) : []
+  const drive = meta.mode === 'drive'
+  const guard = async (fn: () => Promise<void>) => { setBusy(true); setErr(''); setInfo(''); try { await fn() } catch (e) { setErr(msg(e)) } finally { setBusy(false) } }
+
+  const saveHouse = () => { if (house.trim() && house.trim() !== file?.houseName) void guard(() => app.renameHouse(house)) }
+
+  const invite = () => guard(async () => {
+    const mail = email.trim()
+    if (members.some((m) => m.email.toLowerCase() === mail.toLowerCase())) throw new Error('Questa persona è già nella famiglia.')
+    await app.shareWith(mail, name.trim() || undefined)
+    setInfo(`Invito inviato a ${mail}. Deve accedere all'app con quell'account Google; la Password di Famiglia dagliela di persona.`)
+    showToast(`Invito inviato a ${mail}`)
+    setEmail(''); setName('')
+  })
+
+  const remove = (id: string, label: string) => {
+    if (!window.confirm(`Rimuovere ${label}? Perderà l'accesso al file su Drive.`)) return
+    void guard(async () => { await app.removeFamilyMember(id); setRotate(true) })
+  }
+
+  return (
+    <div>
+      <label className="label !mt-0" htmlFor="house">Nome della famiglia</label>
+      <input id="house" className="input" value={house} readOnly={!isOwner} onChange={(e) => setHouse(e.target.value)} onBlur={saveHouse} onKeyDown={(e) => { if (e.key === 'Enter') saveHouse() }} />
+
+      <p className="label">Membri</p>
+      <ul className="mb-2 divide-y divide-line/50" data-testid="family-members">
+        {members.map((m) => {
+          const chief = meta.mode === 'local' ? m.id === meId : !!m.email && m.email.toLowerCase() === meta.ownerEmail.toLowerCase()
+          return (
+            <li key={m.id} className="flex items-center gap-3 py-2.5">
+              <Avatar member={m} size={34} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{m.name}</p>
+                <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                  <span className="truncate">{m.email || 'solo locale'}</span>
+                  {chief && <span className="flex items-center gap-0.5 font-semibold text-warn"><Crown size={12} />Capofamiglia</span>}
+                  {m.id === meId && <span className="font-semibold text-brand">Tu</span>}
+                  {!m.personal && !chief && <span className="rounded-full bg-warn/15 px-1.5 text-warn">Invitato</span>}
+                </p>
+              </div>
+              {isOwner && !chief && m.id !== meId && (
+                <button className="rounded-full p-2 text-muted hover:bg-exp/10 hover:text-exp" aria-label={`Rimuovi ${m.name}`} disabled={busy} onClick={() => remove(m.id, m.name)}><UserMinus size={18} /></button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {rotate && <p className="mb-2 rounded-xl bg-brand/10 p-3 text-xs text-brand">Membro rimosso dal file. Conosceva la Password di Famiglia e potrebbe avere una copia vecchia del file: cambia la Password di Famiglia (Impostazioni → Sicurezza) e comunicala di persona agli altri.</p>}
+
+      {drive && (isOwner ? (
+        <SubSection storageKey={SECTIONS} id="invite" testId="family-invite" icon={<Mail size={16} className="text-brand" />} title="Invita un membro" summary="Invia un invito per email">
+          <input className="input" type="email" inputMode="email" placeholder="Email Google della persona" value={email} onChange={(e) => setEmail(e.target.value)} autoCapitalize="none" autoCorrect="off" aria-label="Email del familiare" />
+          <input className="input" placeholder="Nome (opzionale)" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome del familiare" />
+          <button className="btn-primary w-full" disabled={busy || !validEmail(email)} onClick={() => void invite()}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}Invia invito</button>
+          <p className="text-xs text-muted">Gli arriva un’email di Drive con il link. La <b>Password di Famiglia</b> dagliela di persona: non viaggia mai con l’invito. Se l’app Google è in modalità <b>Testing</b>, aggiungi la stessa email anche tra gli <b>utenti di prova</b> in Google Cloud Console.</p>
+        </SubSection>
+      ) : (
+        <p className="rounded-xl bg-bg p-3 text-xs text-muted">Solo il Capofamiglia ({meta.ownerEmail || 'proprietario del file'}) può invitare o rimuovere membri.</p>
+      ))}
+      {drive && meta.fileId && <FamilyCode fileId={meta.fileId} family={file?.houseName ?? ''} owner={isOwner} />}
+      {err && <p role="alert" className="mt-3 rounded-xl bg-exp/10 p-3 text-sm text-exp">{err}</p>}
+      {info && <p className="mt-3 rounded-xl bg-inc/10 p-3 text-sm text-inc">{info}</p>}
+
+      <SubSection storageKey={SECTIONS} id="location" testId="family-location" icon={<FolderOpen size={16} className="text-brand" />} title="Posizione della cassaforte" summary={drive ? 'Google Drive del Capofamiglia' : 'Solo su questo dispositivo'}>
+        {drive ? (
+          <p className="text-xs text-muted">File cifrato <span className="font-mono">family-vault-db.enc.json</span> nel Drive di <b className="text-ink">{meta.ownerEmail || 'Capofamiglia'}</b>, condiviso con i familiari.</p>
+        ) : (
+          <p className="text-xs text-muted">La cassaforte è cifrata su questo dispositivo. Per condividerla con la famiglia collegala a Google Drive da «Sincronizzazione e account».</p>
+        )}
+      </SubSection>
+    </div>
+  )
+}
+
+/** Il codice famiglia (l'ID del file) e il link d'invito: chi li riceve entra nella famiglia dopo l'accesso con Google. */
+function FamilyCode({ fileId, family, owner }: { fileId: string; family: string; owner: boolean }) {
+  const { showToast } = useUi()
+  const [bridgeUp, setBridgeUp] = useState<boolean | null>(null)
+  useEffect(() => { void bridgeAvailable().then(setBridgeUp) }, [])
+  // onestà: il codice basta davvero solo se il Worker ha il ponte e il Capofamiglia ha registrato la famiglia con l'accesso persistente
+  const works = bridgeUp && owner && hasSession() && isRegistered(fileId)
+  const note = bridgeUp === null ? '' : !bridgeUp
+    ? 'Il server non ha il ponte attivo: chi riceve il codice deve prima essere invitato per email.'
+    : !owner ? 'Chi lo riceve entra con il link o il codice se il Capofamiglia ha attivato l’accesso persistente; altrimenti il Capofamiglia deve invitarlo per email.'
+    : works ? 'Il codice basta: chi lo riceve entra da solo con l’accesso Google, anche senza invito per email. Per sbloccare la cassaforte gli serve comunque la Password di Famiglia.'
+    : 'Per ora il codice non basta: chi lo riceve deve prima essere invitato per email. Per farlo entrare con il solo codice attiva l’accesso persistente e riapri l’app.'
+  const link = inviteLink(fileId)
+  const copy = async (text: string, done: string) => { showToast((await copyText(text, false)) ? done : 'Copia non riuscita') }
+  const share = async () => {
+    const text = `Entra nella famiglia «${family}» su Password Duo: apri il link e accedi con il tuo account Google. La Password di Famiglia te la do di persona.`
+    try {
+      if (navigator.share) await navigator.share({ title: 'Password Duo', text, url: link })
+      else await copy(link, 'Link d’invito copiato')
+    } catch { /* condivisione annullata */ }
+  }
+  return (
+    <SubSection storageKey={SECTIONS} id="code" testId="family-code" icon={<KeyRound size={16} className="text-brand" />} title="Codice famiglia" summary="Copia il codice o condividi il link d’invito">
+      <p className="break-all font-mono text-xs" data-testid="family-code-value">{fileId}</p>
+      <div className="grid grid-cols-2 gap-2">
+        <button className="btn-soft !px-3 !text-xs" onClick={() => void copy(fileId, 'Codice famiglia copiato')}><Copy size={14} />Copia codice</button>
+        <button className="btn-soft !px-3 !text-xs" onClick={() => void share()}><Share2 size={14} />Condividi link</button>
+      </div>
+      {note && <p className="text-xs text-muted" data-testid="family-code-note">{note}</p>}
+    </SubSection>
+  )
+}

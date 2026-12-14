@@ -59,7 +59,7 @@ export interface CommonData { categories: Category[]; entries: Entry[] }
 export interface PersonalData { entries: Entry[] }
 
 export type Scope = 'common' | 'personal'
-export type TabId = 'vault' | 'generator' | 'categories' | 'family'
+export type TabId = 'vault' | 'generator' | 'categories' | 'settings'
 
 export const GENERAL_CATEGORY_ID = 'general'
 
