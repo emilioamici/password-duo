@@ -21,7 +21,7 @@ export function GeneratorView() {
         <p className="mb-2 text-xs text-muted">Resta sul dispositivo: non viene salvata né inviata.</p>
         <PasswordInput value={check} onChange={setCheck} mono placeholder="Incolla o scrivi una password" ariaLabel="Password da controllare" />
         <div className="mt-3"><StrengthBar password={check} /></div>
-        {check && <button className="glass-btn mt-3 w-full" onClick={() => openEntrySheet({ password: check })}>Salva come nuova voce</button>}
+        {check && <button className="btn-soft mt-3 w-full" onClick={() => openEntrySheet({ password: check })}>Salva come nuova voce</button>}
       </div>
     </>
   )

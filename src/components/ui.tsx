@@ -1,6 +1,7 @@
-import { AnimatePresence, motion, useDragControls } from 'framer-motion'
+import { animate, motion, useMotionValue } from 'framer-motion'
 import { ChevronDown, Eye, EyeOff, X } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { MemberRec } from '../types'
 import { estimateStrength } from '../services/cryptoService'
 
@@ -28,14 +29,16 @@ export function StrengthBar({ password }: { password: string }) {
 }
 
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
+  const group = `seg-${options.map((o) => o.id).join('-')}` // due selettori nella stessa pagina non si «rubano» l'indicatore
   return (
-    <div className="relative flex rounded-full border border-line bg-line/40 p-1">
+    <div className="trough relative flex rounded-full p-1">
       {options.map((o) => (
-        <button key={o.id} type="button" onClick={() => onChange(o.id)} className="relative flex-1 rounded-full whitespace-nowrap px-3 py-1.5 text-sm font-semibold transition active:scale-95">
+        <button key={o.id} type="button" onClick={() => onChange(o.id)}
+          className="relative flex-1 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition-transform duration-300 [transition-timing-function:var(--spring)] active:scale-95">
           {value === o.id && (
-            <motion.span layoutId={`seg-${options.map((x) => x.id).join('-')}`} className="absolute inset-0 rounded-full bg-surface shadow-[0_2px_8px_rgb(var(--ink)/0.15)]" transition={{ type: 'spring', stiffness: 500, damping: 35 }} />
+            <motion.span layoutId={group} className="lens absolute inset-0 rounded-full" transition={{ type: 'spring', stiffness: 500, damping: 35 }} />
           )}
-          <span className={`relative ${value === o.id ? '' : 'text-muted'}`}>{o.label}</span>
+          <span className={`relative ${value === o.id ? 'text-brand' : 'text-muted'}`}>{o.label}</span>
         </button>
       ))}
     </div>
@@ -44,7 +47,7 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
 
 export function PageHeader({ title, subtitle, right, left }: { title: string; subtitle?: string; right?: ReactNode; left?: ReactNode }) {
   return (
-    <header className="flex items-start justify-between gap-3 pb-4 pt-2">
+    <header className="flex items-start justify-between gap-3 pb-3 pt-3">
       <div className="flex min-w-0 items-center gap-2">
         {left}
         <div className="min-w-0">
@@ -57,50 +60,79 @@ export function PageHeader({ title, subtitle, right, left }: { title: string; su
   )
 }
 
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
-  const controls = useDragControls()
+/** Finestre aperte, dalla più vecchia alla più recente: Esc chiude solo l'ultima. */
+const sheetStack: symbol[] = []
+
+/** Foglio di vetro dal basso (al centro su schermi larghi), come in Money Duo: si chiude con la X, con Esc, toccando fuori o trascinando giù la maniglia. */
+export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode }) {
+  const [closing, setClosing] = useState(false)
+  const closingRef = useRef(false)
+  // chiusura con l'uscita verso il basso; a fine animazione il genitore smonta il foglio
+  const close = useCallback(() => {
+    if (closingRef.current) return
+    closingRef.current = true; setClosing(true)
+  }, [])
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+    closingRef.current = false; setClosing(false)
+    const id = Symbol('sheet')
+    sheetStack.push(id)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && sheetStack[sheetStack.length - 1] === id && close()
+    document.addEventListener('keydown', onKey)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      sheetStack.splice(sheetStack.indexOf(id), 1)
+      document.body.style.overflow = prev
+    }
+  }, [open, close])
 
-  return (
-    <AnimatePresence>
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center md:absolute">
-          <motion.div className="absolute inset-0 bg-ink/30 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-          <motion.div
-            role="dialog" aria-label={title}
-            className="glass-strong relative z-10 flex max-h-[92%] w-full max-w-md flex-col rounded-b-none"
-            initial={{ y: 48, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: '100%', opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 38 }}
-            drag="y" dragControls={controls} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }}
-            onDragEnd={(_, i) => { if (i.offset.y > 120 || i.velocity.y > 600) onClose() }}
-          >
-            <div className="flex cursor-grab touch-none justify-center pb-1 pt-3" onPointerDown={(e) => controls.start(e)}><div className="h-1.5 w-10 rounded-full bg-muted/50" /></div>
-            <div className="flex items-center justify-between px-5 pb-1">
-              <h2 className="text-xl font-bold">{title}</h2>
-              <button onClick={onClose} className="glass-btn !p-2" aria-label="Chiudi"><X size={18} /></button>
-            </div>
-            <div className="overflow-y-auto px-5 pb-8 pt-1 pb-safe">{children}</div>
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+  // si trascina verso il basso solo dalla maniglia, per non litigare con lo scorrimento del contenuto: oltre 120 px, o veloce, chiude; altrimenti torna su a molla
+  const dragY = useMotionValue(0)
+  const grab = useRef<{ y: number; t: number } | null>(null)
+  const onDown = (e: React.PointerEvent) => { grab.current = { y: e.clientY, t: performance.now() }; e.currentTarget.setPointerCapture(e.pointerId) }
+  const onMove = (e: React.PointerEvent) => { if (grab.current) { const dy = e.clientY - grab.current.y; dragY.set(dy > 0 ? dy : 0) } }
+  const onUp = (e: React.PointerEvent) => {
+    const g = grab.current; grab.current = null
+    if (!g) return
+    const dy = e.clientY - g.y, v = (dy / Math.max(1, performance.now() - g.t)) * 1000
+    if (dy > 120 || v > 600) close(); else animate(dragY, 0, { type: 'spring', stiffness: 380, damping: 38 })
+  }
+  if (!open) return null
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center">
+      <motion.div className="absolute inset-0 bg-ink/30 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: closing ? 0 : 1 }} transition={{ duration: 0.2 }} onClick={close} />
+      <motion.div style={{ y: dragY }} className="relative flex w-full justify-center md:max-w-lg">
+        <motion.div role="dialog" aria-modal="true" aria-label={title} className="glass-strong relative flex max-h-[92dvh] w-full flex-col rounded-t-2xl md:rounded-2xl"
+          initial={{ y: 48, opacity: 0 }} animate={closing ? { y: '100%', opacity: 0 } : { y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 38 }}
+          onAnimationComplete={() => { if (closingRef.current) onClose() }}>
+          <div className="flex cursor-grab touch-none justify-center pb-1 pt-3" data-testid="sheet-handle" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+            <div className="h-1.5 w-10 rounded-full bg-muted/50" />
+          </div>
+          <div className="flex items-center justify-between px-5 pb-2">
+            <h2 className="text-lg font-bold">{title}</h2>
+            <button onClick={close} aria-label="Chiudi" className="icon-btn text-muted"><X size={20} /></button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">{children}</div>
+          {footer && <div className="border-t border-line/70 px-5 py-3" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>{footer}</div>}
+        </motion.div>
+      </motion.div>
+    </div>,
+    document.body,
   )
 }
 
 export function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex w-full items-center justify-between gap-3 py-1 text-left">
+    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="group flex w-full items-center justify-between gap-3 py-1 text-left">
       <span>
         <span className="block text-sm font-medium">{label}</span>
         {hint && <span className="block text-xs text-muted">{hint}</span>}
       </span>
-      <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${checked ? 'bg-brand' : 'bg-line'}`}>
-        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-surface shadow transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`} />
+      {/* il cursore è di vetro (lente) e si allarga mentre lo tocchi */}
+      <span className={`relative h-6 w-11 shrink-0 rounded-full transition-colors duration-300 ${checked ? 'bg-brand' : 'trough'}`}>
+        <span className={`lens absolute top-0.5 h-5 rounded-full transition-all duration-300 [transition-timing-function:var(--spring)] group-active:w-6 ${checked ? 'left-[22px] w-5 group-active:left-[18px]' : 'left-0.5 w-5'}`} />
       </span>
     </button>
   )
@@ -131,7 +163,7 @@ export function ConfirmButton({ label, confirmLabel = 'Tocca ancora per conferma
   const t = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(t.current), [])
   return (
-    <button type="button" className={`glass-btn btn-danger ${className}`} onClick={() => {
+    <button type="button" className={`btn-danger ${className}`} onClick={() => {
       if (armed) { window.clearTimeout(t.current); setArmed(false); onConfirm(); return }
       setArmed(true); t.current = window.setTimeout(() => setArmed(false), 3500)
     }}>
@@ -145,7 +177,7 @@ export function PasswordInput({ value, onChange, placeholder, autoComplete = 'of
   const [show, setShow] = useState(false)
   return (
     <div className="relative">
-      <input className={`field !pr-11 ${mono && show ? 'font-mono' : ''}`} type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)}
+      <input className={`input !pr-11 ${mono && show ? 'font-mono' : ''}`} type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder} autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label={ariaLabel} />
       <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? 'Nascondi password' : 'Mostra password'} className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-muted active:scale-90">
         {show ? <EyeOff size={18} /> : <Eye size={18} />}

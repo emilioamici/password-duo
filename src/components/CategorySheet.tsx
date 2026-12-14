@@ -25,7 +25,7 @@ export function CategorySheet() {
     <Sheet open={!!categorySheet} onClose={close} title={existing ? 'Modifica categoria' : 'Nuova categoria'}>
       <form onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; saveCategory({ id: existing?.id, name, icon, color }); showToast('Categoria salvata'); close() }}>
         <label className="label !mt-1" htmlFor="cn">Nome</label>
-        <input id="cn" className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Es. Scuola" autoFocus />
+        <input id="cn" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Es. Scuola" autoFocus />
         <label className="label">Icona</label>
         <div className="grid grid-cols-6 gap-2">
           {Object.entries(CATEGORY_ICONS).map(([k, I]) => (
@@ -38,7 +38,7 @@ export function CategorySheet() {
         </div>
         <div className="mt-5 flex gap-2">
           {existing && existing.id !== GENERAL_CATEGORY_ID && <ConfirmButton label="Elimina" className="flex-1" onConfirm={() => { deleteCategory(existing.id); showToast('Categoria eliminata: le voci sono passate a «Generale»'); close() }} />}
-          <button type="submit" className="glass-btn btn-primary flex-[2] !py-3" disabled={!name.trim()}>Salva</button>
+          <button type="submit" className="btn-primary flex-[2] !py-3" disabled={!name.trim()}>Salva</button>
         </div>
         {existing?.id === GENERAL_CATEGORY_ID && <p className="mt-2 px-1 text-xs text-muted">«Generale» raccoglie le voci senza categoria e non si può eliminare.</p>}
       </form>

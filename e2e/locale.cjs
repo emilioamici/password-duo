@@ -35,10 +35,16 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
     await page.getByRole('button', { name: 'Genera', exact: true }).click(); await page.click('button:has-text("Salva")')
     await page.waitForSelector('[data-testid=count]:has-text("2")')
     await page.screenshot({ path: `${S}/shots/${scheme}-5-vault.png` })
-    for (const [name, shot] of [['Generatore', 'generator'], ['Categorie', 'categories'], ['Famiglia', 'family']]) {
+    for (const [name, shot] of [['Generatore', 'generator'], ['Categorie', 'categories'], ['Impostazioni', 'settings']]) {
       await page.click(`nav [aria-label="${name}"]`); await page.waitForTimeout(500)
       await page.screenshot({ path: `${S}/shots/${scheme}-6-${shot}.png` })
     }
+    // Impostazioni: Famiglia e Info sull'app aperte
+    for (const t of ['Famiglia', 'Info sull’app']) await page.click(`button[aria-expanded]:has-text("${t}")`)
+    await page.waitForTimeout(300); await page.screenshot({ path: `${S}/shots/${scheme}-6-settings-open.png`, fullPage: true })
+    await page.click('button:has-text("Novità")'); await page.waitForSelector('text=Cosa c\'è di nuovo'); await page.waitForTimeout(500)
+    await page.screenshot({ path: `${S}/shots/${scheme}-6-whatsnew.png` })
+    await page.keyboard.press('Escape'); await page.waitForTimeout(600)
     // la cache contiene solo testo cifrato
     const dump = await page.evaluate(async () => {
       const db = await new Promise((res, rej) => { const r = indexedDB.open('pwduo', 1); r.onsuccess = () => res(r.result); r.onerror = rej })

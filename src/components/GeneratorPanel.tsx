@@ -50,8 +50,8 @@ export function GeneratorPanel({ onUse, useLabel = 'Usa questa password' }: { on
         <div className="mt-3"><StrengthBar password={pw} /></div>
       </div>
       <div className="flex gap-2">
-        <button className="glass-btn flex-1" onClick={() => regen(opts)}><RefreshCw size={16} />Rigenera</button>
-        <button className="glass-btn flex-1" onClick={() => void copy()}>{copied ? <Check size={16} className="text-inc" /> : <Copy size={16} />}{copied ? 'Copiata' : 'Copia'}</button>
+        <button className="btn-soft flex-1" onClick={() => regen(opts)}><RefreshCw size={16} />Rigenera</button>
+        <button className="btn-soft flex-1" onClick={() => void copy()}>{copied ? <Check size={16} className="text-inc" /> : <Copy size={16} />}{copied ? 'Copiata' : 'Copia'}</button>
       </div>
       <div>
         <div className="flex items-center justify-between px-1">
@@ -62,10 +62,10 @@ export function GeneratorPanel({ onUse, useLabel = 'Usa questa password' }: { on
       </div>
       <div className="flex flex-wrap gap-2">
         {TOGGLES.map(({ k, label }) => (
-          <button key={k} type="button" role="switch" aria-checked={opts[k]} onClick={() => change({ [k]: !opts[k] })} className={`chip font-mono ${opts[k] ? 'chip-active' : ''}`}>{label}</button>
+          <button key={k} type="button" role="switch" aria-checked={opts[k]} onClick={() => change({ [k]: !opts[k] })} className={`chip font-mono ${opts[k] ? 'chip-on' : ''}`}>{label}</button>
         ))}
       </div>
-      {onUse && <button className="glass-btn btn-primary w-full !py-3" onClick={() => onUse(pw)}>{useLabel}</button>}
+      {onUse && <button className="btn-primary w-full !py-3" onClick={() => onUse(pw)}>{useLabel}</button>}
     </div>
   )
 }
