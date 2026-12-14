@@ -121,7 +121,7 @@ export function FamilyView() {
                 <p className="text-xs text-muted">Gli arriva un’email di Drive con il link. La <b>Password di Famiglia</b> dagliela di persona: non viaggia mai con l’invito.</p>
                 <div className="flex gap-2">
                   <button type="button" className="glass-btn flex-1 !text-xs" onClick={() => void copyText(inviteLink(meta.fileId), false).then(() => showToast('Link d’invito copiato'))}><Copy size={14} />Copia link</button>
-                  <button type="button" className="glass-btn flex-1 !text-xs" onClick={() => void copyText(meta.fileId, false).then(() => showToast('ID famiglia copiato'))}><Copy size={14} />Copia ID</button>
+                  <button type="button" className="glass-btn flex-1 !text-xs" onClick={() => void copyText(meta.fileId, false).then(() => showToast('Codice famiglia copiato'))}><Copy size={14} />Copia codice</button>
                 </div>
               </form>
             )}

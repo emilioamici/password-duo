@@ -87,8 +87,13 @@ La copia locale e quella su Drive sono **sempre** cifrate: ogni modifica ricifra
 - **Capofamiglia = proprietario del file su Drive.** Il ruolo si ricava ogni volta dai metadati di Drive (`owners`) confrontati con l'email dell'account: non da un campo
   nel file, che qualunque familiare con permesso di scrittura potrebbe modificare. Il file è creato con `writersCanShare: false`: **solo il proprietario può invitare o togliere persone**.
 - **Invito:** *Famiglia → Membri e condivisione → Invita*. L'app condivide il file con ruolo `writer` (Drive manda l'email con il link) e aggiunge il membro all'elenco.
-  Chi riceve l'invito apre il link, accede con **quell'account Google**, e viene associato al membro tramite l'email (mai duplicati). Con il permesso ristretto `drive.file` il
-  primo ingresso richiede un tocco sul **selettore di Google** (Picker), che mostra solo quel file: è **obbligatorio** per ogni invitato (vedi «Setup Google Cloud»). ID famiglia o link incollati nel Gate servono a indicare quale file mostrare nel Picker.
+  Chi riceve l'invito apre il link, accede con **quell'account Google**, e viene associato al membro tramite l'email (mai duplicati).
+- **Codice famiglia e ponte (come MoneyDuo e Clean Duo).** Con il permesso ristretto `drive.file` l'app non vede un file creato da un altro account. Con il Worker attivo il
+  Capofamiglia **registra** la famiglia sul Worker (in automatico, all'avvio ogni 3 giorni e subito dopo ogni invito) e l'invitato entra in tre modi, senza Picker:
+  la famiglia **compare da sola** dopo l'accesso; oppure apre il **link d'invito** `…/#join=<codice>`; oppure incolla il **codice famiglia** (= ID del file, in *Famiglia → Membri e condivisione → Copia codice*).
+  Con il codice il Worker lo aggiunge tra gli scrittori del file (con l'accesso del Capofamiglia, senza email, massimo 20 account) e poi legge e scrive il file per lui. Il file che passa dal Worker è
+  **sempre cifrato**: il Worker non conosce né la Password di Famiglia né le password personali. Il **Picker** resta l'ultimo ripiego (un tocco) se il Worker manca o non ti riconosce.
+  *Il codice è un segreto condiviso:* chi lo ha e accede con Google entra nell'elenco del file (e vede il file cifrato, non le password). Si revoca rimuovendo il membro.
 - **La Password di Famiglia non viaggia con l'invito:** va comunicata di persona.
 - **Rimozione:** il Capofamiglia revoca il permesso su Drive e segna il membro come rimosso (il suo blocco personale viene eliminato dal file). Poiché la persona
   conosceva la Password di Famiglia e può avere una copia vecchia del file, **l'app consiglia di cambiare la Password di Famiglia** subito dopo.
@@ -118,26 +123,26 @@ Motore in `src/store/VaultContext.tsx`, Drive in `src/services/googleDriveServic
 
 ## Setup Google Cloud
 
-1. Crea un progetto su <https://console.cloud.google.com> e abilita **Google Drive API** (e **Google Picker API** per il selettore).
+1. Crea un progetto su <https://console.cloud.google.com> (consigliato un progetto **solo per Password Duo**: con `drive.file` l'accesso ai file è per progetto, quindi un progetto condiviso con MoneyDuo o Clean Duo darebbe a quelle app la vista sul file cifrato) e abilita **Google Drive API** (e **Google Picker API** per il selettore).
 2. **Schermata di consenso OAuth:** tipo *Esterno*, scope `https://www.googleapis.com/auth/drive.file` (non sensibile: nessuna verifica). Per l'accesso persistente
    con il Worker **pubblica l'app** (in *Testing* i token di rinnovo scadono dopo 7 giorni). Finché non è verificata compare «app non verificata»: *Avanzate → Vai a Password Duo*.
 3. **Credenziali → ID client OAuth → Applicazione web.** Origini JavaScript autorizzate: `http://localhost:5173` e `https://<utente>.github.io` (solo schema e dominio).
    Se usi il Worker, aggiungi tra gli URI di reindirizzamento `https://<worker>.workers.dev/auth/callback`.
-4. **Picker (necessario per i familiari invitati).** Con il permesso ristretto `drive.file` l'app vede solo i file che ha creato o che l'utente ha scelto con il selettore di Google: un invitato non può aprire il file né col link né con l'ID finché non lo sceglie una volta nel **Picker**. Abilita la **Google Picker API**, crea una **chiave API** limitata a quella API e annota il **numero del progetto** (è l'`APP_ID`). Senza Picker il Capofamiglia usa l'app normalmente, ma nessun invitato riesce a entrare.
+4. **Picker (ripiego per i familiari invitati).** Con il permesso ristretto `drive.file` l'app vede solo i file che ha creato o che l'utente ha scelto con il selettore di Google. Con il Worker e il ponte gli invitati entrano con il link o il codice famiglia; il **Picker** serve se il Worker non c'è o non è raggiungibile. Abilita la **Google Picker API**, crea una **chiave API** limitata a quella API (e al sito `https://<utente>.github.io/*`) e annota il **numero del progetto** (è l'`APP_ID`). Senza Worker **e** senza Picker il Capofamiglia usa l'app normalmente, ma nessun invitato riesce a entrare.
 5. Su GitHub: *Settings → Secrets and variables → Actions → **Variables***:
 
 | Variabile | Valore |
 |---|---|
 | `VITE_GOOGLE_CLIENT_ID` | ID client OAuth |
-| `VITE_GOOGLE_API_KEY` · `VITE_GOOGLE_APP_ID` | chiave API e numero del progetto (Picker: **obbligatorie per gli invitati**) |
-| `VITE_AUTH_URL` | *(facoltativa)* URL del Worker, senza `/` finale |
+| `VITE_GOOGLE_API_KEY` · `VITE_GOOGLE_APP_ID` | chiave API e numero del progetto (Picker: ripiego per gli invitati) |
+| `VITE_AUTH_URL` | URL del Worker, senza `/` finale (accesso persistente e codice famiglia) |
 
 Sono identificativi **pubblici** (finiscono nel codice del sito), non segreti. Il *client secret* non va mai nel repository: sta solo nel Worker.
 
 ## Accesso persistente (Worker, facoltativo)
 
 Vedi [`worker/README.md`](worker/README.md). Senza Worker l'accesso a Google dura un'ora: l'app lo rinnova in modo silenzioso (`prompt: 'none'`) al primo tocco quando restano meno di 15 minuti, e se Google richiede il consenso compare «Riconnetti». Con il Worker l'accesso dura 180 giorni di
-inattività, senza popup. Il Worker non vede la cassaforte: conserva solo i token di rinnovo di Google, cifrati.
+inattività, senza popup, e funzionano il ponte e il codice famiglia. Il Worker non vede il contenuto della cassaforte: conserva solo i token di rinnovo di Google, cifrati, e inoltra il file sempre cifrato.
 
 ## Sviluppo
 
@@ -158,11 +163,12 @@ src/services/cryptoService.ts      Web Crypto: PBKDF2, AES-GCM, generatore, robu
 src/services/vaultModel.ts         blocchi, sblocco, merge, cambio password, elenco membri
 src/services/googleDriveService.ts Drive v3, GIS, Picker, condivisione
 src/services/broker.ts · invite.ts accesso persistente (Worker) e link d'invito
+src/services/bridge.ts             ponte del Worker: registrazione della famiglia, codice famiglia, famiglie a cui sei invitato
 src/services/cache.ts              copia locale cifrata (IndexedDB)
 src/store/VaultContext.tsx         stato, sincronizzazione, blocco automatico
 src/components/                    interfaccia (Gate, UnlockScreen, Vault/Generator/Categories/Family, fogli)
 src/lib/                           CSV/JSON, appunti, tema
-worker/                            Cloudflare Worker (solo accesso persistente)
+worker/                            Cloudflare Worker (accesso persistente e ponte)
 ```
 
 ## Deploy su GitHub Pages
@@ -184,7 +190,7 @@ worker/                            Cloudflare Worker (solo accesso persistente)
 - **Pulizia degli appunti: best effort.** Il browser può rifiutare `writeText('')` se la pagina non ha il focus.
 - **Tombstone senza scadenza:** le cancellazioni restano nel file (svuotate di ogni contenuto: nessun segreto), per evitare che una voce risorga da un dispositivo rimasto indietro.
 - **Solo italiano**, niente catalogo di traduzioni (Clean Duo ne ha uno it/en).
-- **Worker ridotto** all'accesso persistente: niente notifiche, ponte, Tuya. Senza il ponte, chi entra in famiglia deve passare dal Picker (un tocco, una volta sola).
+- **Worker:** accesso persistente e ponte con codice famiglia (stesso schema di MoneyDuo e Clean Duo); niente notifiche, dispositivi, Tuya. Il ponte controlla solo la **forma** del file che scrive (cassaforte `family-vault` v1 con blocco comune e membri, massimo 2 MB): il contenuto resta cifrato e il Worker non può leggerlo.
 - **Mascotte provvisorie** (quelle di Clean Duo) in attesa di versioni a tema sicurezza; l'icona è quella definitiva.
 
 ## Prove nel browser (Playwright)
@@ -206,4 +212,6 @@ merge commutativo/idempotente con tombstone, cambio delle due password, rimozion
 **In browser (Playwright, iPhone 14):** con Google Drive **simulato** (script `e2e/drive-e2e.cjs`, due dispositivi): creazione della famiglia con `writersCanShare:false`, invito, ingresso di Bruno senza duplicati, isolamento delle voci personali, nessun testo in chiaro nel file su Drive, convergenza di modifiche concorrenti, ricarica con copia locale cifrata, una sync lenta che non riapre una cassaforte bloccata, bozza di una voce che non si azzera con una sync in background, cambio della Password di Famiglia (l'altro dispositivo si blocca, non scrive con la chiave vecchia e recupera le voci personali scritte offline), rimozione di un membro. Il Drive simulato è più permissivo di `drive.file`: elenca ed apre i file condivisi senza Picker, quindi **non** prova il passaggio dal selettore di Google. Con la cassaforte locale (`e2e/locale.cjs`, tema chiaro e scuro): creazione di una cassaforte locale, aggiunta di voci personali e comuni, nessun testo in chiaro in IndexedDB, blocco/sblocco con password
 sbagliata e giusta, ricarica, mostra/nascondi, nessuna sfocatura sulle card (solo su nav e fogli), nessuno scorrimento orizzontale.
 
-**Non verificato:** OAuth e Drive **reali** (le prove usano un Drive simulato che replica solo le chiamate usate dall'app), Picker reale, deploy reale del Worker, invito reale tra due account, sincronizzazione tra due dispositivi veri. Sono i primi passi da fare dopo il setup.
+**Worker (test unitari):** registrazione solo del proprietario, accesso via ponte solo per chi ha il file condiviso, lettore senza scrittura, 409 sulla versione cambiata, forma della cassaforte, codice famiglia (scrittore senza email, idempotente, tetto di 20), revoca dell'accesso del Capofamiglia, origini non autorizzate.
+
+**Non verificato:** OAuth e Drive **reali** (le prove usano un Drive simulato che replica solo le chiamate usate dall'app), Picker reale, deploy reale del Worker e del ponte, invito reale tra due account, sincronizzazione tra due dispositivi veri. Sono i primi passi da fare dopo il setup.

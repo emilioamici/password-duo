@@ -6,6 +6,7 @@
 import type { VaultFile } from '../types'
 import { parseVault } from './vaultModel'
 import { SessionExpired, brokerAvailable, hasSession, logoutBroker, refreshAccessToken, startBrokerLogin } from './broker'
+import { bridgeAvailable, bridgeFetch, joinHouse as bridgeJoin, myHouses } from './bridge'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {
@@ -151,11 +152,16 @@ export function signOut() {
 }
 
 /* ---------- fetch con gestione errori ---------- */
-async function api(path: string, init: RequestInit = {}, base = API): Promise<Response> {
+async function ensureToken(): Promise<string> {
   if (!hasValidToken()) {
     const ok = await renewWithSession() // AuthError se la sessione persistente non vale più
     if (!ok || !hasValidToken()) throw hasSession() ? new NetworkError() : new AuthError() // sessione valida ma server irraggiungibile: offline
   }
+  return tok!.value
+}
+
+async function api(path: string, init: RequestInit = {}, base = API): Promise<Response> {
+  await ensureToken()
   let res: Response
   try {
     res = await fetch(base + path, { ...init, headers: { ...(init.headers || {}), Authorization: `Bearer ${tok!.value}` } })
@@ -196,7 +202,68 @@ export async function findDbFiles(): Promise<DriveMeta[]> {
   return ((await res.json()).files ?? []).map(toMeta)
 }
 
+/* ---------- cassaforti aperte dal ponte del Worker (senza accesso diretto al file) ---------- */
+const BRIDGED_KEY = 'pwduo:bridged'
+const bridgedIds = (): string[] => { try { return JSON.parse(localStorage.getItem(BRIDGED_KEY) ?? '[]') as string[] } catch { return [] } }
+export const isBridged = (fileId: string): boolean => bridgedIds().includes(fileId)
+export function setBridged(fileId: string, on: boolean): void {
+  try {
+    const rest = bridgedIds().filter((x) => x !== fileId)
+    localStorage.setItem(BRIDGED_KEY, JSON.stringify(on ? [...rest, fileId] : rest))
+  } catch { /* noop */ }
+}
+
+/** Chiamata al ponte con gli stessi errori di Drive: 401 = sessione scaduta, 409 = versione cambiata, 403/404/410 = niente accesso (con il messaggio del server). */
+async function bridgeCall(path: string, fileId: string, body?: string, expectedVersion?: string): Promise<Response> {
+  const token = await ensureToken()
+  const q = `?fileId=${encodeURIComponent(fileId)}${expectedVersion ? `&expectedVersion=${encodeURIComponent(expectedVersion)}` : ''}`
+  let r: Response
+  try { r = await bridgeFetch(path + q, token, body) } catch { throw new NetworkError() }
+  if (r.ok) return r
+  let msg = ''
+  try { msg = ((await r.json()) as { error?: string }).error ?? '' } catch { /* corpo non JSON */ }
+  if (r.status === 401) { clearToken(); throw new AuthError() }
+  if (r.status === 409) throw new ConflictError()
+  if ([403, 404, 410].includes(r.status)) throw new NotFoundError(msg || undefined)
+  if (r.status >= 500) throw new NetworkError()
+  throw new Error(msg || `Errore del server di accesso (${r.status})`)
+}
+
+/** Cassaforti dell'account: quelle che l'app vede su Drive più quelle a cui è stato invitato e che si aprono dal ponte del Worker. */
+export async function findAllHouses(): Promise<DriveMeta[]> {
+  const found = await findDbFiles()
+  const houses = await myHouses(await ensureToken())
+  const extra = houses.filter((h) => !found.some((f) => f.id === h.id))
+    .map((h): DriveMeta => ({ id: h.id, name: h.name, version: '', modifiedTime: h.modifiedTime, ownerEmail: '', canShare: false }))
+  return [...found, ...extra]
+}
+
+/**
+ * Apre una cassaforte senza accesso diretto (permesso `drive.file`): prima dal ponte del Worker; se il ponte non ti riconosce
+ * ancora, con il codice famiglia (= ID del file) il Worker ti aggiunge tra gli scrittori con l'accesso del Capofamiglia e si riprova.
+ * Ritorna null se il ponte non c'è o non apre la famiglia (con il motivo del server, se l'ha detto): allora resta il Picker.
+ */
+export async function readViaBridge(fileId: string): Promise<{ meta: DriveMeta; file: VaultFile } | { why: string } | null> {
+  if (!(await bridgeAvailable())) return null
+  setBridged(fileId, true)
+  const attempt = async () => { try { return await readDb(fileId) } catch (e) { if (e instanceof NotFoundError) return null; throw e } }
+  try {
+    const first = await attempt()
+    if (first) return first
+    const r = await bridgeJoin(fileId, await ensureToken())
+    if (r.ok) { const second = await attempt(); if (second) return second }
+    setBridged(fileId, false)
+    if (r.status === 404) return { why: r.error ?? '' }
+    if (r.status && r.status !== 0) throw new Error(r.error || `Il server non ha accettato il codice famiglia (${r.status}).`)
+    return null
+  } catch (e) { setBridged(fileId, false); throw e }
+}
+
 export async function getMeta(fileId: string): Promise<DriveMeta & { canEdit: boolean }> {
+  if (isBridged(fileId)) {
+    const raw = (await (await bridgeCall('/db/meta', fileId)).json()) as RawMeta
+    return { ...toMeta(raw), canEdit: raw.capabilities?.canEdit !== false }
+  }
   const res = await api(`/files/${encodeURIComponent(fileId)}?fields=${META_FIELDS}`)
   const raw = (await res.json()) as RawMeta
   return { ...toMeta(raw), canEdit: raw.capabilities?.canEdit !== false }
@@ -205,7 +272,7 @@ export async function getMeta(fileId: string): Promise<DriveMeta & { canEdit: bo
 export async function readDb(fileId: string): Promise<{ meta: DriveMeta; file: VaultFile }> {
   // Prima i metadati: se qualcuno scrive nel frattempo, la versione "vecchia" farà scattare il conflitto in scrittura.
   const meta = await getMeta(fileId)
-  const res = await api(`/files/${encodeURIComponent(fileId)}?alt=media`)
+  const res = isBridged(fileId) ? await bridgeCall('/db/read', fileId) : await api(`/files/${encodeURIComponent(fileId)}?alt=media`)
   return { meta, file: parseVault(await res.json()) }
 }
 
@@ -237,6 +304,8 @@ export async function writeDb(fileId: string, file: VaultFile, expectedVersion: 
   const current = await getMeta(fileId)
   if (!current.canEdit) throw new ReadOnlyError()
   if (current.version !== expectedVersion) throw new ConflictError()
+  // dal ponte il Worker ricontrolla la versione subito prima di scrivere (409 → ConflictError)
+  if (isBridged(fileId)) return toMeta((await (await bridgeCall('/db/write', fileId, JSON.stringify(file), expectedVersion)).json()) as RawMeta)
   const res = await api(`/files/${encodeURIComponent(fileId)}?uploadType=media&fields=${META_FIELDS}`, {
     method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(file),
   }, UPLOAD)

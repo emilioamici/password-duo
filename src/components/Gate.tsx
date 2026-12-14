@@ -75,7 +75,7 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
   const afterConnect = async (found: drive.DriveMeta[]) => {
     const inv = pendingInvite()
     if (inv) {
-      try { await app.joinHouse(inv, false); return } catch (e) { if (!(e instanceof drive.NotFoundError)) throw e }
+      try { await app.joinHouse(inv, false); return } catch (e) { if (!(e instanceof drive.NotFoundError)) throw e; if (!pickerOk) setErr(e.message) }
       setPhase('invite'); return
     }
     if (found.length === 1) await app.joinHouse(found[0].id, false) // una sola casa: collegamento automatico
@@ -94,16 +94,16 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
     await afterLogin()
   })
 
-  /** ID famiglia: si prova ad aprire il file; con l'accesso ristretto ai file un tocco sul Picker concede il permesso. */
+  /** Codice famiglia (= ID del file): accesso diretto, poi il ponte del Worker (che ti aggiunge alla famiglia); se non basta, un tocco sul Picker. */
   const joinWithId = async () => {
     try { await app.joinHouse(joinId, false) } catch (e) {
       if (e instanceof drive.NotFoundError && pickerOk) await app.joinHouse(joinId, true)
-      else if (e instanceof drive.NotFoundError) throw new Error('Con il permesso ristretto di Google serve il selettore di file (Picker) per aprire una cassaforte condivisa, ma questa installazione non lo ha configurato (VITE_GOOGLE_API_KEY e VITE_GOOGLE_APP_ID, vedi README). Se invece il Picker c’è, controlla l’ID e di aver fatto l’accesso con l’account Google invitato.')
+      else if (e instanceof drive.NotFoundError) throw new Error(e.message && e.message !== new drive.NotFoundError().message ? e.message : 'Non riesco ad aprire la cassaforte: controlla il codice e che il Capofamiglia abbia aperto l’app di recente con l’accesso persistente (oppure configuri il selettore di Google, vedi README).')
       else throw e
     }
   }
 
-  const search = () => guard(async () => { await afterConnect(await drive.findDbFiles()) })
+  const search = () => guard(async () => { await afterConnect(await drive.findAllHouses()) })
 
   return (
     <div className="flex min-h-full flex-col justify-center px-1 py-10">
@@ -199,13 +199,13 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
             </div>
 
             <div className="space-y-2 rounded-2xl border border-line p-3">
-              <p className="flex items-center gap-2 text-sm font-semibold"><Folder size={16} className="text-brand" />Entra con l’ID famiglia</p>
-              <p className="text-xs text-muted">Il Capofamiglia ti manda l’ID (o il link) che trova in Famiglia → Condivisione. Incollalo qui.</p>
-              <input className="field font-mono !text-xs" placeholder="ID famiglia o link" value={joinId} onChange={(e) => setJoinId(e.target.value)} autoCapitalize="none" autoCorrect="off" aria-label="ID famiglia" />
+              <p className="flex items-center gap-2 text-sm font-semibold"><Folder size={16} className="text-brand" />Entra con il codice famiglia</p>
+              <p className="text-xs text-muted">Il Capofamiglia ti manda il codice (o il link d’invito) che trova in Famiglia → Membri e condivisione. Incollalo qui.</p>
+              <input className="field font-mono !text-xs" placeholder="Codice famiglia o link" value={joinId} onChange={(e) => setJoinId(e.target.value)} autoCapitalize="none" autoCorrect="off" aria-label="Codice famiglia" />
               <button className="glass-btn btn-primary w-full" disabled={busy || !joinId.trim()} onClick={() => void guard(joinWithId)}>
                 {busy ? <Loader2 size={18} className="animate-spin" /> : <Folder size={18} />}Entra
               </button>
-              {pickerOk && <p className="text-xs text-muted">Al primo accesso Google può chiederti di confermare il file con un tocco: serve a dare a Password Duo il permesso di aprirlo.</p>}
+              {pickerOk && <p className="text-xs text-muted">Se il server di accesso non ti riconosce, Google può chiederti di confermare il file con un tocco: serve a dare a Password Duo il permesso di aprirlo.</p>}
             </div>
 
             <p className="rounded-xl bg-brand/10 p-3 text-sm text-muted">

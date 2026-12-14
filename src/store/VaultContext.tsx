@@ -19,6 +19,7 @@ import {
 } from '../services/vaultModel'
 import * as drive from '../services/googleDriveService'
 import { hasSession } from '../services/broker'
+import { ensureRegistered } from '../services/bridge'
 import { clearInvite, inviteLink } from '../services/invite'
 import { loadCache, loadStash, saveCache, saveStash } from '../services/cache'
 
@@ -225,6 +226,17 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     else { setStatus('error'); setStatusMessage(errMsg(e)) }
   }, [])
 
+  /**
+   * Il Capofamiglia (proprietario del file, con accesso persistente) affida la famiglia al ponte del Worker: così gli invitati
+   * entrano con il link o il codice famiglia senza il Selettore di Google. Ogni 3 giorni; `force` subito (dopo un invito o la creazione).
+   */
+  const registerOnBridge = (fileId: string, ownerEmail: string, force = false) => {
+    const me = userRef.current?.email ?? (() => { try { return localStorage.getItem(EMAIL_KEY) } catch { return null } })()
+    const token = drive.currentToken()
+    if (!token || !me || !ownerEmail || drive.isBridged(fileId)) return
+    void ensureRegistered(fileId, token, { owner: me.toLowerCase() === ownerEmail.toLowerCase(), force })
+  }
+
   /** Una password è cambiata altrove: si adotta la copia di Drive, ma le modifiche locali non sincronizzate vengono messe da parte (cifrate) per recuperarle allo sblocco. */
   const adoptAfterMismatch = useCallback(async (e: KeyMismatchError, local: VaultFile | null, dirty: boolean, remote: VaultFile, remoteVersion: string) => {
     if (dirty && local) {
@@ -255,6 +267,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
         const stale = () => fileRef.current !== local || sessionRef.current !== sessAtStart
         const head = await drive.getMeta(fileId)
         setMeta({ ownerEmail: head.ownerEmail, canShare: head.canShare })
+        if (attempt === 0) registerOnBridge(fileId, head.ownerEmail)
         const known = metaRef.current.version
         let remote: VaultFile | null = null
         let remoteVersion = head.version
@@ -394,7 +407,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     await drive.signIn(configRef.current.clientId, true)
     const u = await drive.getUser()
     setUser(u); try { localStorage.setItem(EMAIL_KEY, u.email) } catch { /* noop */ }
-    return drive.findDbFiles()
+    return drive.findAllHouses()
   }, [])
 
   const create = useCallback(async (a: { houseName: string; ownerName: string; familyPassword: string; personalSecret: string }, toDrive: boolean) => {
@@ -443,7 +456,15 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     if (usePicker) id = await drive.pickDbFile(configRef.current, idOrLink ? drive.parseFileId(idOrLink) : undefined)
     else id = idOrLink ? drive.parseFileId(idOrLink) : null
     if (!id) return
-    const { meta: rm, file: remote } = await drive.readDb(id)
+    // prima l'accesso diretto; con il permesso ristretto `drive.file` un file altrui di solito non si vede: allora il ponte del Worker
+    let opened: { meta: drive.DriveMeta; file: VaultFile } | null = null
+    try { opened = await drive.readDb(id) } catch (e) {
+      if (!(e instanceof drive.NotFoundError) || usePicker) throw e
+      const viaBridge = await drive.readViaBridge(id)
+      if (!viaBridge || 'why' in viaBridge) throw viaBridge?.why ? new drive.NotFoundError(viaBridge.why) : e
+      opened = viaBridge
+    }
+    const { meta: rm, file: remote } = opened
     const u = userRef.current ?? (await drive.getUser())
     setUser(u)
     // l'account Google è associato al membro tramite l'email; chi non c'è ancora viene aggiunto (idempotente: mai duplicati)
@@ -464,6 +485,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
   const disconnect = useCallback(async () => {
     await queue.current
+    if (metaRef.current.fileId) drive.setBridged(metaRef.current.fileId, false)
     if (metaRef.current.mode === 'drive') drive.signOut()
     setSession(null); setFile(null); setUser(null)
     setMeta({ ...EMPTY_META })
@@ -601,11 +623,12 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     if (!drive.hasValidToken()) await drive.signIn(configRef.current.clientId, true)
     const addr = email.trim().toLowerCase()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) throw new Error('Indirizzo email non valido.')
-    await drive.shareFile(id, addr, `Ti invito nella cassaforte di famiglia «${f.houseName}» su Password Duo. Apri questo link e accedi con questo account Google: ${inviteLink(id)} — poi ti serviranno la Password di Famiglia (te la dà chi ti ha invitato di persona) e una tua password personale.`)
+    await drive.shareFile(id, addr, `Ti invito nella cassaforte di famiglia «${f.houseName}» su Password Duo. Apri questo link e accedi con questo account Google: ${inviteLink(id)} (oppure apri l’app e inserisci il codice famiglia: ${id}) — poi ti serviranno la Password di Famiglia (te la dà chi ti ha invitato di persona) e una tua password personale.`)
     if (!f.members.some((m) => !m.deleted && m.email === addr)) {
       const n = activeMembers(f).length
       await enqueueFile((x) => upsertMember(x, makeMember({ name: name?.trim() || addr.split('@')[0], email: addr }, n)))
     }
+    registerOnBridge(id, metaRef.current.ownerEmail, true) // il nuovo invitato deve trovare subito la famiglia dal ponte
     void runSyncRef.current()
   }
 
