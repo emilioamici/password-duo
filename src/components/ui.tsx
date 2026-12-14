@@ -34,7 +34,7 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
     <div className="trough relative flex rounded-full p-1">
       {options.map((o) => (
         <button key={o.id} type="button" onClick={() => onChange(o.id)}
-          className="relative flex-1 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition-transform duration-300 [transition-timing-function:var(--spring)] active:scale-95">
+          className={`relative flex-1 whitespace-nowrap rounded-full ${options.length > 3 ? 'px-1.5' : 'px-3'} py-1.5 text-sm font-semibold transition-transform duration-300 [transition-timing-function:var(--spring)] active:scale-95`}>
           {value === o.id && (
             <motion.span layoutId={group} className="lens absolute inset-0 rounded-full" transition={{ type: 'spring', stiffness: 500, damping: 35 }} />
           )}

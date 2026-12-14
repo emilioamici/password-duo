@@ -4,7 +4,30 @@
 export interface Kdf { alg: 'PBKDF2-SHA256'; iter: number; salt: string }
 
 /** Blocco cifrato AES-GCM-256. `rev` cresce a ogni scrittura e serve a scegliere tra due copie che non si possono decifrare. */
-export interface Block { rev: number; updatedAt: number; kdf: Kdf; iv: string; ct: string }
+export interface Sealed { rev: number; updatedAt: number; iv: string; ct: string }
+export interface Block extends Sealed { kdf: Kdf }
+
+/** Chiave di un gruppo cifrata per un membro (ECDH P-256 con chiave effimera → HKDF → AES-GCM). `to` è la chiave pubblica del destinatario. */
+export interface WrappedKey { to: string; epk: string; iv: string; ct: string }
+
+/**
+ * Gruppo di condivisione: alcune voci viste solo da alcuni membri. La chiave del gruppo è casuale e viaggia cifrata
+ * per ciascun membro con la sua chiave pubblica; l'elenco dei membri di un gruppo non cambia mai (se cambia chi vede
+ * una voce, la voce passa a un altro gruppo).
+ */
+export interface SharedRec {
+  id: string
+  /** id dei membri che la vedono (ordinati) */
+  members: string[]
+  keys: Record<string, WrappedKey>
+  /** voci del gruppo, cifrate con la chiave del gruppo (assente finché non si salva la prima voce) */
+  block: Sealed | null
+  createdBy: string
+  updatedAt: number
+}
+
+/** Coppia di chiavi ECDH di un membro: la pubblica sta in chiaro nell'elenco membri, la privata dentro il suo blocco personale. */
+export interface KeyPairRec { pub: string; priv: JsonWebKey; at: number }
 
 /** Elenco dei membri: in chiaro, perché l'identità (email) va risolta prima dello sblocco. Non contiene segreti. */
 export interface MemberRec {
@@ -17,17 +40,21 @@ export interface MemberRec {
   deleted?: boolean
   /** Blocco personale del membro: lo apre solo chi conosce la sua password personale. Assente finché non la imposta. */
   personal?: Block | null
+  /** chiave pubblica (ECDH P-256, base64) per ricevere le voci condivise solo con alcuni. Assente finché il membro non entra con la 1.4. */
+  pub?: string
 }
 
 /** File sincronizzato su Drive (`family-vault-db.enc.json`). */
 export interface VaultFile {
   schema: 'family-vault'
-  version: 1
+  /** 2 quando contiene gruppi di condivisione (le versioni vecchie dell'app non lo aprono, così non li perdono) */
+  version: 1 | 2
   vaultId: string
   houseName: string
   lastUpdated: number
   common: Block
   members: MemberRec[]
+  shared?: SharedRec[]
 }
 
 export interface Category {
@@ -60,9 +87,16 @@ export interface PersonalData {
   entries: Entry[]
   /** Password di Famiglia ricordata dentro il blocco personale (cifrato): così per sbloccare basta la password personale. */
   family?: { pw: string; at: number }
+  /** chiavi private per le voci condivise con alcuni (la prima è quella pubblicata) */
+  keys?: KeyPairRec[]
 }
+export interface SharedData { entries: Entry[] }
 
-export type Scope = 'common' | 'personal'
+/** Dove sta una voce: comune (tutti), personale (solo io) o condivisa (un gruppo di alcuni membri). */
+export type Scope = 'common' | 'personal' | 'shared'
+export interface Loc { scope: Scope; groupId?: string }
+/** Chi deve vedere una voce. Per `shared`, `members` sono gli id dei membri (me compreso). */
+export type Visibility = { scope: 'personal' } | { scope: 'common' } | { scope: 'shared'; members: string[] }
 export type TabId = 'vault' | 'generator' | 'categories' | 'settings'
 
 export const GENERAL_CATEGORY_ID = 'general'

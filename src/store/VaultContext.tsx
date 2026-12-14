@@ -10,13 +10,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { clearBio } from '../lib/biometric'
 import {
-  GENERAL_CATEGORY_ID, type Category, type Entry, type Prefs, type Scope, type VaultFile,
+  GENERAL_CATEGORY_ID, type Category, type Entry, type Loc, type Prefs, type Visibility, type VaultFile,
 } from '../types'
 import { uid } from '../services/cryptoService'
 import {
   AVATARS, KeyMismatchError, MEMBER_COLORS, activeMembers, canEditCommon, changeFamilyPassword, changePersonalSecret, createVault,
-  googleName, makeMember, mergeFiles, parseVault, recoverFromStash, removeMember, reopen, sameFile, sealFile, tombstoneCategory, tombstoneEntry, unlockVault,
-  syncMemberName, upsertMember, type Session,
+  createGroup, findGroup, googleName, makeMember, mergeFiles, parseVault, recoverFromStash, removeMember, reopen, sameFile, sealFile, setMemberPub, tombstoneCategory, tombstoneEntry, unlockVault,
+  syncMemberName, upsertMember, type SealParts, type Session,
 } from '../services/vaultModel'
 import * as drive from '../services/googleDriveService'
 import { hasSession } from '../services/broker'
@@ -89,10 +89,10 @@ interface Ctx {
   unlock: (familyPassword: string, personalSecret: string) => Promise<{ setup: boolean }>
   lock: (reason?: string) => Promise<void>
   /* dati */
-  addEntry: (scope: Scope, input: NewEntryInput) => void
-  updateEntry: (scope: Scope, id: string, input: NewEntryInput, newScope?: Scope) => void
-  deleteEntry: (scope: Scope, id: string) => void
-  importEntries: (items: NewEntryInput[], scope: Scope) => number
+  addEntry: (vis: Visibility, input: NewEntryInput) => void
+  updateEntry: (loc: Loc, id: string, input: NewEntryInput, vis?: Visibility) => void
+  deleteEntry: (loc: Loc, id: string) => void
+  importEntries: (items: NewEntryInput[], scope: 'common' | 'personal') => number
   saveCategory: (c: { id?: string; name: string; icon: string; color: string }) => void
   deleteCategory: (id: string) => void
   /* famiglia */
@@ -167,7 +167,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     syncTimer.current = window.setTimeout(() => void runSyncRef.current(), 2000)
   }, [])
 
-  const enqueueSeal = useCallback((parts: { common?: boolean; personal?: boolean }) => {
+  const enqueueSeal = useCallback((parts: SealParts) => {
     setMeta({ dirty: true })
     queue.current = queue.current.then(async () => {
       const s = sessionRef.current; const f = fileRef.current
@@ -516,7 +516,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     if (r.setup) {
       setFile(r.file); setMeta({ dirty: true }); persist(); scheduleSync()
     } else {
-      if (r.resealPersonal) enqueueSeal({ personal: true }) // ricorda la Password di Famiglia nel blocco personale
+      if (r.resealPersonal) enqueueSeal({ personal: true }) // ricorda la Password di Famiglia (o la nuova chiave per le condivisioni) nel blocco personale
+      const pub = r.publishPub
+      if (pub) void enqueueFile((x) => setMemberPub(x, r.session.memberId, pub)) // così gli altri possono condividere voci con me
       if (metaRef.current.dirty || metaRef.current.mode === 'drive') void runSyncRef.current() // unisce eventuali modifiche rimaste in attesa
     }
     // modifiche messe da parte quando una password è cambiata altrove: si recuperano i blocchi la cui chiave non è cambiata
@@ -525,22 +527,23 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       const rec = await recoverFromStash(stash, r.session)
       let which = ''
       try { which = localStorage.getItem(STASH_KEY) ?? '' } catch { /* noop */ }
-      if (rec.common || rec.personal) { setSession(rec.session); enqueueSeal({ common: rec.common, personal: rec.personal }) }
+      const any = rec.common || rec.personal || rec.groups.length > 0
+      if (any) { setSession(rec.session); enqueueSeal({ common: rec.common, personal: rec.personal, groups: rec.groups }) }
       const lost = which === 'common' ? 'comuni' : which === 'personal' ? 'personali' : ''
-      setNotice(rec.common || rec.personal
+      setNotice(any
         ? `Recuperate le modifiche non sincronizzate${lost ? `; quelle ${lost} fatte prima del cambio password non erano recuperabili` : ''}.`
         : lost ? `Le modifiche ${lost} non sincronizzate fatte prima del cambio password non erano recuperabili.` : '')
       await saveStash(null)
       try { localStorage.removeItem(STASH_KEY) } catch { /* noop */ }
     }
     return { setup: r.setup }
-  }, [enqueueSeal, persist, scheduleSync, setFile, setMeta, setSession])
+  }, [enqueueFile, enqueueSeal, persist, scheduleSync, setFile, setMeta, setSession])
 
   /* ---------- modifiche ai dati ---------- */
   const mine = () => sessionRef.current?.memberId ?? ''
   const ownerNow = () => metaRef.current.mode === 'local' || (!!userRef.current && !!metaRef.current.ownerEmail && userRef.current.email === metaRef.current.ownerEmail)
 
-  const patchSession = useCallback((fn: (s: Session) => Session, parts: { common?: boolean; personal?: boolean }) => {
+  const patchSession = useCallback((fn: (s: Session) => Session, parts: SealParts) => {
     const s = sessionRef.current
     if (!s) return
     setSession(fn(s))
@@ -552,46 +555,69 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     return { id, title: i.title.trim(), categoryId: i.categoryId || GENERAL_CATEGORY_ID, username: i.username.trim(), password: i.password, url: i.url.trim(), notes: i.notes, color: i.color, createdBy: base?.createdBy ?? mine(), createdAt: base?.createdAt ?? now, updatedAt: now }
   }
 
-  const addEntry: Ctx['addEntry'] = (scope, input) => {
+  /* dove sta una voce: comune, personale o in un gruppo di condivisione */
+  const listAt = (s: Session, loc: Loc): Entry[] =>
+    loc.scope === 'common' ? s.common.entries : loc.scope === 'personal' ? s.personal.entries : (s.groups[loc.groupId ?? '']?.data.entries ?? [])
+  const editAt = (s: Session, loc: Loc, fn: (l: Entry[]) => Entry[]): Session => {
+    if (loc.scope === 'common') return { ...s, common: { ...s.common, entries: fn(s.common.entries) } }
+    if (loc.scope === 'personal') return { ...s, personal: { ...s.personal, entries: fn(s.personal.entries) } }
+    const g = s.groups[loc.groupId ?? '']
+    return g ? { ...s, groups: { ...s.groups, [loc.groupId!]: { ...g, data: { ...g.data, entries: fn(g.data.entries) } } } } : s
+  }
+  const partsOf = (...locs: Loc[]): SealParts => ({
+    common: locs.some((l) => l.scope === 'common'), personal: locs.some((l) => l.scope === 'personal'),
+    groups: locs.filter((l) => l.scope === 'shared' && l.groupId).map((l) => l.groupId!),
+  })
+  const sameLoc = (a: Loc, b: Loc) => a.scope === b.scope && (a.scope !== 'shared' || a.groupId === b.groupId)
+  const reportError = (e: unknown) => { setStatus('error'); setStatusMessage(errMsg(e)); setNotice(errMsg(e)) }
+
+  /**
+   * Trova (o crea) il posto per una visibilità. Per «alcuni familiari» si riusa il gruppo con esattamente quei membri,
+   * altrimenti se ne crea uno (serve cifrare la chiave per ciascuno: si fa in coda, dopo le modifiche in corso).
+   */
+  const withLoc = (vis: Visibility, fn: (loc: Loc) => void) => {
+    if (vis.scope !== 'shared') { fn({ scope: vis.scope }); return }
+    queue.current = queue.current.then(async () => {
+      const s = sessionRef.current; const f = fileRef.current
+      if (!s || !f) return
+      const ids = [...new Set([s.memberId, ...vis.members])]
+      let gid = findGroup(f, s, ids)
+      if (!gid) {
+        const r = await createGroup(f, s, ids)
+        setFile(r.file); setSession(r.session); gid = r.groupId
+      }
+      fn({ scope: 'shared', groupId: gid })
+    }).catch(reportError)
+  }
+
+  const addEntry: Ctx['addEntry'] = (vis, input) => {
     const e = build(uid('e'), input)
-    if (scope === 'common') patchSession((s) => ({ ...s, common: { ...s.common, entries: [...s.common.entries, e] } }), { common: true })
-    else patchSession((s) => ({ ...s, personal: { ...s.personal, entries: [...s.personal.entries, e] } }), { personal: true })
+    withLoc(vis, (loc) => patchSession((s) => editAt(s, loc, (l) => [...l, e]), partsOf(loc)))
   }
 
-  const updateEntry: Ctx['updateEntry'] = (scope, id, input, newScope = scope) => {
+  const updateEntry: Ctx['updateEntry'] = (loc, id, input, vis) => {
     const s = sessionRef.current
     if (!s) return
-    const list = scope === 'common' ? s.common.entries : s.personal.entries
-    const old = list.find((x) => x.id === id)
+    const old = listAt(s, loc).find((x) => x.id === id)
     if (!old) return
-    if (scope === 'common' && !canEditCommon(old, s.memberId, ownerNow())) return
+    if (loc.scope !== 'personal' && !canEditCommon(old, s.memberId, ownerNow())) return
     const e = build(id, input, old)
-    if (newScope === scope) {
-      if (scope === 'common') patchSession((x) => ({ ...x, common: { ...x.common, entries: x.common.entries.map((y) => (y.id === id ? e : y)) } }), { common: true })
-      else patchSession((x) => ({ ...x, personal: { ...x.personal, entries: x.personal.entries.map((y) => (y.id === id ? e : y)) } }), { personal: true })
-    } else if (newScope === 'personal') { // comune → personale: diventa mia, sparisce dalla vista della famiglia
-      patchSession((x) => ({
-        ...x,
-        common: { ...x.common, entries: x.common.entries.map((y) => (y.id === id ? tombstoneEntry(old) : y)) },
-        personal: { ...x.personal, entries: [...x.personal.entries, { ...e, createdBy: x.memberId }] },
-      }), { common: true, personal: true })
-    } else { // personale → comune
-      patchSession((x) => ({
-        ...x,
-        personal: { ...x.personal, entries: x.personal.entries.map((y) => (y.id === id ? tombstoneEntry(old) : y)) },
-        common: { ...x.common, entries: [...x.common.entries, { ...e, createdBy: x.memberId }] },
-      }), { common: true, personal: true })
-    }
+    const target = vis ?? (loc.scope === 'shared' ? null : { scope: loc.scope } as Visibility)
+    if (!target) { patchSession((x) => editAt(x, loc, (l) => l.map((y) => (y.id === id ? e : y))), partsOf(loc)); return }
+    withLoc(target, (to) => {
+      if (sameLoc(loc, to)) { patchSession((x) => editAt(x, loc, (l) => l.map((y) => (y.id === id ? e : y))), partsOf(loc)); return }
+      // cambia chi la vede: sparisce da dov'era (tombstone) e compare nel posto nuovo, come voce mia
+      patchSession((x) => editAt(editAt(x, loc, (l) => l.map((y) => (y.id === id ? tombstoneEntry(old) : y))), to, (l) => [...l.filter((y) => y.id !== id), { ...e, createdBy: x.memberId }]), partsOf(loc, to))
+    })
   }
 
-  const deleteEntry: Ctx['deleteEntry'] = (scope, id) => {
+  const deleteEntry: Ctx['deleteEntry'] = (loc, id) => {
     const s = sessionRef.current
     if (!s) return
-    const old = (scope === 'common' ? s.common.entries : s.personal.entries).find((x) => x.id === id)
+    const old = listAt(s, loc).find((x) => x.id === id)
     if (!old) return
-    if (scope === 'common' && !canEditCommon(old, s.memberId, ownerNow())) return
-    if (scope === 'common') patchSession((x) => ({ ...x, common: { ...x.common, entries: x.common.entries.map((y) => (y.id === id ? tombstoneEntry(old) : y)) } }), { common: true })
-    else patchSession((x) => ({ ...x, personal: { ...x.personal, entries: x.personal.entries.map((y) => (y.id === id ? tombstoneEntry(old) : y)) } }), { personal: true })
+    if (loc.scope !== 'personal' && !canEditCommon(old, s.memberId, ownerNow())) return
+    patchSession((x) => editAt(x, loc, (l) => l.map((y) => (y.id === id ? tombstoneEntry(old) : y))), partsOf(loc))
   }
 
   const importEntries: Ctx['importEntries'] = (items, scope) => {
@@ -600,8 +626,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     // un membro non può creare categorie: i gruppi sconosciuti finiscono in «Generale»
     const known = new Set(s.common.categories.filter((c) => !c.deleted).map((c) => c.id))
     const made = items.map((i) => build(uid('e'), { ...i, categoryId: known.has(i.categoryId) ? i.categoryId : GENERAL_CATEGORY_ID }))
-    if (scope === 'common') patchSession((x) => ({ ...x, common: { ...x.common, entries: [...x.common.entries, ...made] } }), { common: true })
-    else patchSession((x) => ({ ...x, personal: { ...x.personal, entries: [...x.personal.entries, ...made] } }), { personal: true })
+    patchSession((x) => editAt(x, { scope }, (l) => [...l, ...made]), partsOf({ scope }))
     return made.length
   }
 
@@ -626,7 +651,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
         entries: s.common.entries.map((e) => (e.categoryId === id && !e.deleted ? { ...e, categoryId: GENERAL_CATEGORY_ID, updatedAt: now } : e)),
       },
       personal: { ...s.personal, entries: s.personal.entries.map((e) => (e.categoryId === id && !e.deleted ? { ...e, categoryId: GENERAL_CATEGORY_ID, updatedAt: now } : e)) },
-    }), { common: true, personal: true })
+      groups: Object.fromEntries(Object.entries(s.groups).map(([gid, g]) => [gid, { ...g, data: { entries: g.data.entries.map((e) => (e.categoryId === id && !e.deleted ? { ...e, categoryId: GENERAL_CATEGORY_ID, updatedAt: now } : e)) } }])),
+    }), { common: true, personal: true, groups: Object.keys(sessionRef.current?.groups ?? {}) })
   }
 
   /* ---------- famiglia ---------- */

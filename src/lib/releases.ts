@@ -17,6 +17,21 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.4.0', date: '2026-12-14',
+    it: [
+      'Ogni password può essere Personale (solo tua), Comune (tutta la famiglia) o condivisa «Con alcuni»: scegli tu quali familiari la vedono.',
+      'Le password condivise con alcuni sono cifrate con una chiave che hanno solo i familiari scelti: gli altri non le vedono, nemmeno con la Password di Famiglia.',
+      'In Cassaforte il filtro «Con alcuni» mostra le password condivise e permette di vedere solo quelle condivise con un certo familiare.',
+      'Un familiare si può scegliere dopo che è entrato almeno una volta con questa versione dell\'app; aggiornate l\'app su tutti i dispositivi della famiglia.',
+    ],
+    en: [
+      'Each password can be Personal (only you), Shared with the whole family, or shared «With some»: you choose which family members can see it.',
+      'Passwords shared with some are encrypted with a key that only the chosen members have: the others cannot see them, not even with the Family Password.',
+      'In the Vault, the «With some» filter lists shared passwords and can narrow them down to those shared with a given family member.',
+      'A family member can be picked once they have opened this version of the app at least once; update the app on every family device.',
+    ],
+  },
+  {
     version: '1.3.0', date: '2026-12-14',
     it: [
       'Per sbloccare la cassaforte basta la tua password personale: la Password di Famiglia si inserisce solo la prima volta (e quando il Capofamiglia la cambia), poi l\'app la ricorda, cifrata insieme alle tue password personali.',

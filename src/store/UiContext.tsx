@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react'
 import type { Scope, TabId } from '../types'
 
-export interface EntrySheetState { id?: string; scope?: Scope; /** password da precompilare (dal generatore) */ password?: string }
+export interface EntrySheetState { id?: string; scope?: Scope; /** voce nuova condivisa: familiari già scelti */ with?: string[]; /** password da precompilare (dal generatore) */ password?: string }
 
 interface UiCtx {
   tab: TabId
