@@ -12,9 +12,9 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('worker di accesso', () => {
   it('health dice se l\'accesso persistente è configurato', async () => {
-    expect(await (await worker.fetch(new Request('https://w/health'), env())).json()).toEqual({ ok: true, auth: true })
+    expect(await (await worker.fetch(new Request('https://w/health'), env())).json()).toEqual({ ok: true, auth: true, bridge: true })
     const e = env(); delete e.SESSION_KEY
-    expect(await (await worker.fetch(new Request('https://w/health'), e)).json()).toEqual({ ok: true, auth: false })
+    expect(await (await worker.fetch(new Request('https://w/health'), e)).json()).toEqual({ ok: true, auth: false, bridge: false })
   })
 
   it('rifiuta un\'origine di ritorno non autorizzata e accetta quella consentita', async () => {
