@@ -8,6 +8,7 @@
  * - non si carica mai su Drive se la copia locale non è allineata (cache persa) o se il blocco comune non si apre con la chiave in memoria.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { clearBio } from '../lib/biometric'
 import {
   GENERAL_CATEGORY_ID, type Category, type Entry, type Prefs, type Scope, type VaultFile,
 } from '../types'
@@ -502,6 +503,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     setSession(null); setFile(null); setUser(null)
     setMeta({ ...EMPTY_META })
     setStatus('idle'); setOfflineSkipped(false); setLockReason('')
+    clearBio()
     await saveCache(null)
   }, [setFile, setMeta, setSession])
 
@@ -513,8 +515,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     setSession(r.session); setLockReason('')
     if (r.setup) {
       setFile(r.file); setMeta({ dirty: true }); persist(); scheduleSync()
-    } else if (metaRef.current.dirty || metaRef.current.mode === 'drive') {
-      void runSyncRef.current() // unisce eventuali modifiche rimaste in attesa
+    } else {
+      if (r.resealPersonal) enqueueSeal({ personal: true }) // ricorda la Password di Famiglia nel blocco personale
+      if (metaRef.current.dirty || metaRef.current.mode === 'drive') void runSyncRef.current() // unisce eventuali modifiche rimaste in attesa
     }
     // modifiche messe da parte quando una password è cambiata altrove: si recuperano i blocchi la cui chiave non è cambiata
     const stash = await loadStash()
@@ -552,7 +555,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   const addEntry: Ctx['addEntry'] = (scope, input) => {
     const e = build(uid('e'), input)
     if (scope === 'common') patchSession((s) => ({ ...s, common: { ...s.common, entries: [...s.common.entries, e] } }), { common: true })
-    else patchSession((s) => ({ ...s, personal: { entries: [...s.personal.entries, e] } }), { personal: true })
+    else patchSession((s) => ({ ...s, personal: { ...s.personal, entries: [...s.personal.entries, e] } }), { personal: true })
   }
 
   const updateEntry: Ctx['updateEntry'] = (scope, id, input, newScope = scope) => {
@@ -565,17 +568,17 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     const e = build(id, input, old)
     if (newScope === scope) {
       if (scope === 'common') patchSession((x) => ({ ...x, common: { ...x.common, entries: x.common.entries.map((y) => (y.id === id ? e : y)) } }), { common: true })
-      else patchSession((x) => ({ ...x, personal: { entries: x.personal.entries.map((y) => (y.id === id ? e : y)) } }), { personal: true })
+      else patchSession((x) => ({ ...x, personal: { ...x.personal, entries: x.personal.entries.map((y) => (y.id === id ? e : y)) } }), { personal: true })
     } else if (newScope === 'personal') { // comune → personale: diventa mia, sparisce dalla vista della famiglia
       patchSession((x) => ({
         ...x,
         common: { ...x.common, entries: x.common.entries.map((y) => (y.id === id ? tombstoneEntry(old) : y)) },
-        personal: { entries: [...x.personal.entries, { ...e, createdBy: x.memberId }] },
+        personal: { ...x.personal, entries: [...x.personal.entries, { ...e, createdBy: x.memberId }] },
       }), { common: true, personal: true })
     } else { // personale → comune
       patchSession((x) => ({
         ...x,
-        personal: { entries: x.personal.entries.map((y) => (y.id === id ? tombstoneEntry(old) : y)) },
+        personal: { ...x.personal, entries: x.personal.entries.map((y) => (y.id === id ? tombstoneEntry(old) : y)) },
         common: { ...x.common, entries: [...x.common.entries, { ...e, createdBy: x.memberId }] },
       }), { common: true, personal: true })
     }
@@ -588,7 +591,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     if (!old) return
     if (scope === 'common' && !canEditCommon(old, s.memberId, ownerNow())) return
     if (scope === 'common') patchSession((x) => ({ ...x, common: { ...x.common, entries: x.common.entries.map((y) => (y.id === id ? tombstoneEntry(old) : y)) } }), { common: true })
-    else patchSession((x) => ({ ...x, personal: { entries: x.personal.entries.map((y) => (y.id === id ? tombstoneEntry(old) : y)) } }), { personal: true })
+    else patchSession((x) => ({ ...x, personal: { ...x.personal, entries: x.personal.entries.map((y) => (y.id === id ? tombstoneEntry(old) : y)) } }), { personal: true })
   }
 
   const importEntries: Ctx['importEntries'] = (items, scope) => {
@@ -598,7 +601,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     const known = new Set(s.common.categories.filter((c) => !c.deleted).map((c) => c.id))
     const made = items.map((i) => build(uid('e'), { ...i, categoryId: known.has(i.categoryId) ? i.categoryId : GENERAL_CATEGORY_ID }))
     if (scope === 'common') patchSession((x) => ({ ...x, common: { ...x.common, entries: [...x.common.entries, ...made] } }), { common: true })
-    else patchSession((x) => ({ ...x, personal: { entries: [...x.personal.entries, ...made] } }), { personal: true })
+    else patchSession((x) => ({ ...x, personal: { ...x.personal, entries: [...x.personal.entries, ...made] } }), { personal: true })
     return made.length
   }
 
@@ -622,7 +625,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
         // le voci comuni di questa categoria passano a «Generale» (le personali degli altri ricadono su «Generale» in visualizzazione)
         entries: s.common.entries.map((e) => (e.categoryId === id && !e.deleted ? { ...e, categoryId: GENERAL_CATEGORY_ID, updatedAt: now } : e)),
       },
-      personal: { entries: s.personal.entries.map((e) => (e.categoryId === id && !e.deleted ? { ...e, categoryId: GENERAL_CATEGORY_ID, updatedAt: now } : e)) },
+      personal: { ...s.personal, entries: s.personal.entries.map((e) => (e.categoryId === id && !e.deleted ? { ...e, categoryId: GENERAL_CATEGORY_ID, updatedAt: now } : e)) },
     }), { common: true, personal: true })
   }
 
@@ -674,6 +677,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     await queue.current
     const r = await changePersonalSecret(fileRef.current!, sessionRef.current!, newSecret)
     setSession(r.session); setFile(r.file); setMeta({ dirty: true }); persist()
+    clearBio() // la password salvata per l'impronta / Face ID non vale più
     await runSyncRef.current()
   }
 

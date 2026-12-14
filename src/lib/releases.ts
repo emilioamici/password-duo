@@ -17,6 +17,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.3.0', date: '2026-12-14',
+    it: [
+      'Per sbloccare la cassaforte basta la tua password personale: la Password di Famiglia si inserisce solo la prima volta (e quando il Capofamiglia la cambia), poi l\'app la ricorda, cifrata insieme alle tue password personali.',
+      'Sblocco con Face ID su iPhone e con l\'impronta su Android: si attiva in Impostazioni → Sicurezza e la password personale resta sempre la via di riserva.',
+      'La password personale per Face ID o impronta resta cifrata solo su questo dispositivo; se la cambi, lo sblocco si disattiva e va riattivato.',
+    ],
+    en: [
+      'Your personal password is now enough to unlock the vault: the Family Password is entered only the first time (and when the Head of family changes it), then the app remembers it, encrypted together with your personal passwords.',
+      'Unlock with Face ID on iPhone and with your fingerprint on Android: turn it on in Settings → Security; your personal password always remains the fallback.',
+      'The personal password used by Face ID or fingerprint stays encrypted on this device only; if you change it, the quick unlock turns off and must be turned on again.',
+    ],
+  },
+  {
     version: '1.2.0', date: '2026-12-14',
     it: [
       'Famiglia: il nome di ogni membro arriva dal suo account Google, non si scrive più a mano né quando crei la cassaforte né quando inviti qualcuno.',

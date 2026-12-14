@@ -1,6 +1,8 @@
-import { useState } from 'react'
-import { ChevronRight, Cloud, CloudOff, Database, Download, FileUp, KeyRound, Loader2, Lock, LogOut, Palette, RefreshCw, ShieldCheck, UserRound, Users } from 'lucide-react'
-import { activeMembers } from '../services/vaultModel'
+import { useEffect, useState } from 'react'
+import { ChevronRight, Fingerprint, ScanFace, Cloud, CloudOff, Database, Download, FileUp, KeyRound, Loader2, Lock, LogOut, Palette, RefreshCw, ShieldCheck, UserRound, Users } from 'lucide-react'
+import { activeMembers, verifyPersonalSecret } from '../services/vaultModel'
+import { bioAvailable, bioName, clearBio, enableBio, getBio } from '../lib/biometric'
+import { detectPlatform } from '../lib/platform'
 import { THEME_NAME, getTheme } from '../lib/theme'
 import { useVault } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
@@ -37,6 +39,63 @@ function ChangePassword({ label, min, onSave, hint }: { label: string; min: numb
       {ok && <p className="rounded-xl bg-inc/10 p-2 text-xs text-inc">Password cambiata.</p>}
       <button type="submit" className="btn-soft w-full" disabled={busy || !!bad}>{busy ? <Loader2 size={16} className="animate-spin" /> : <KeyRound size={16} />}Cambia</button>
     </form>
+  )
+}
+
+/** Sblocco con impronta o Face ID: si attiva reinserendo la password personale, che viene salvata cifrata solo su questo dispositivo. */
+function BiometricSetting() {
+  const { file, meta } = useVault()
+  const { showToast } = useUi()
+  const platform = detectPlatform(navigator.userAgent, navigator.maxTouchPoints)
+  const name = bioName(platform)
+  const Icon = platform === 'ios' ? ScanFace : Fingerprint
+  const me = file?.members.find((m) => m.id === meta.memberId)
+  const [on, setOn] = useState(() => !!(file && getBio(file.vaultId, meta.memberId)))
+  const [available, setAvailable] = useState<boolean | null>(null)
+  const [form, setForm] = useState(false)
+  const [per, setPer] = useState('')
+  const [verified, setVerified] = useState(false)
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
+  useEffect(() => { void bioAvailable().then(setAvailable) }, [])
+  const reset = () => { setForm(false); setPer(''); setVerified(false); setErr('') }
+
+  const flip = (v: boolean) => {
+    if (!v) { clearBio(); setOn(false); reset(); showToast(`Sblocco con ${name} disattivato`); return }
+    setForm(true); setErr('')
+  }
+  // 1° passo: controlla la password (richiede qualche istante)
+  const verify = async () => {
+    if (!file) return
+    setBusy(true); setErr('')
+    try { if (await verifyPersonalSecret(file, meta.memberId, per)) setVerified(true); else setErr('Password personale errata.') }
+    catch (e) { setErr(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
+  }
+  // 2° passo: tocco dedicato, così iPhone accetta di chiedere Face ID
+  const activate = async () => {
+    if (!file) return
+    setBusy(true); setErr('')
+    try {
+      await enableBio({ vaultId: file.vaultId, memberId: meta.memberId, userName: `${me?.name ?? 'Io'} · ${file.houseName}`, secrets: { personal: per } })
+      setOn(true); reset(); showToast(`Sblocco con ${name} attivo`)
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
+  }
+
+  return (
+    <div className="space-y-2" data-testid="bio-setting">
+      <Toggle checked={on || form} onChange={flip} label={`Sblocca con ${name}`}
+        hint={available === false && !on ? 'Non disponibile su questo browser: serve iOS 18 o più recente (Safari) oppure Android con Chrome.' : 'La password personale resta la via di riserva. Se la cambi, lo sblocco si disattiva e va riattivato.'} />
+      {form && !on && (
+        <form className="space-y-2 rounded-2xl bg-bg p-3" onSubmit={(e) => { e.preventDefault(); if (!busy && per && !verified) void verify() }}>
+          <p className="text-xs text-muted">Inserisci la tua password personale un'ultima volta: viene salvata <b>cifrata solo su questo dispositivo</b> e si apre solo con {name}.</p>
+          <PasswordInput value={per} onChange={(v) => { setPer(v); setVerified(false) }} autoComplete="current-password" placeholder="Password personale" ariaLabel="Password personale per lo sblocco biometrico" />
+          {err && <p role="alert" className="rounded-xl bg-exp/10 p-2 text-xs text-exp">{err}</p>}
+          {verified
+            ? <button type="button" className="btn-primary w-full" disabled={busy} onClick={() => void activate()}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Icon size={16} />}Attiva {name}</button>
+            : <button type="submit" className="btn-soft w-full" disabled={busy || !per}>{busy ? <Loader2 size={16} className="animate-spin" /> : <KeyRound size={16} />}Controlla la password</button>}
+          <button type="button" className="btn-ghost w-full !text-xs" onClick={reset}>Annulla</button>
+        </form>
+      )}
+    </div>
   )
 }
 
@@ -121,13 +180,14 @@ export function SettingsView() {
             </div>
             <Toggle checked={prefs.lockOnHide} onChange={(v) => setPrefs({ lockOnHide: v })} label="Blocca quando l’app va in background" hint="Dopo 20 secondi, il tempo di incollare una password altrove." />
             <Toggle checked={prefs.clearClipboard} onChange={(v) => setPrefs({ clearClipboard: v })} label="Svuota gli appunti dopo 30 secondi" hint="Se il browser lo consente: con l’app non in primo piano potrebbe non riuscire." />
+            <BiometricSetting />
             <button className="btn-soft w-full" onClick={() => void app.lock()}><Lock size={16} />Blocca ora</button>
             <hr className="border-line/60" />
             <ChangePassword label="Password personale" min={MIN_PERSONAL} hint="Cifra le tue password personali. Gli altri dispositivi con cui entri dovranno usare quella nuova." onSave={app.changePersonalPw} />
             {isOwner ? (
               <>
                 <hr className="border-line/60" />
-                <ChangePassword label="Password di Famiglia" min={MIN_FAMILY} hint="Ricifra le password comuni. Dopo il cambio tutti i familiari dovranno inserire la nuova password al prossimo sblocco: comunicala di persona." onSave={app.changeFamilyPw} />
+                <ChangePassword label="Password di Famiglia" min={MIN_FAMILY} hint="Ricifra le password comuni. Dopo il cambio ogni familiare dovrà inserire la nuova password una volta, al prossimo sblocco: comunicala di persona." onSave={app.changeFamilyPw} />
               </>
             ) : <p className="rounded-xl bg-bg p-3 text-xs text-muted">La Password di Famiglia può cambiarla solo il Capofamiglia.</p>}
           </div>

@@ -1,0 +1,60 @@
+// Sblocco con impronta / Face ID: passkey con estensione PRF su un autenticatore virtuale di Chrome (CDP WebAuthn).
+const { chromium, devices } = require('playwright')
+const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { recursive: true })
+;(async () => {
+  const browser = await chromium.launch()
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1 })
+  const page = await ctx.newPage()
+  const errs = []
+  page.on('pageerror', (e) => errs.push('pageerror: ' + e.message))
+  const cdp = await ctx.newCDPSession(page)
+  await cdp.send('WebAuthn.enable')
+  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', { options: {
+    protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, hasPrf: true, automaticPresenceSimulation: true,
+  } })
+  try {
+    await page.goto('http://localhost:4173/')
+    await page.click('text=Usa solo su questo dispositivo')
+    await page.fill('#hn', 'Casa Rossi'); await page.fill('#on', 'Anna')
+    await page.fill('[aria-label="Password di Famiglia"]', 'famiglia-segreta-2026')
+    await page.fill('[aria-label="Ripeti Password di Famiglia"]', 'famiglia-segreta-2026')
+    await page.fill('[aria-label="Password personale"]', 'personale-anna-123')
+    await page.fill('[aria-label="Ripeti password personale"]', 'personale-anna-123')
+    await page.click('button:has-text("Crea cassaforte")')
+    await page.waitForSelector('text=La cassaforte è vuota', { timeout: 20000 })
+    // Impostazioni → Sicurezza → attiva
+    await page.click('nav [aria-label="Impostazioni"]')
+    await page.click('button[aria-expanded]:has-text("Sicurezza")')
+    await page.click('[data-testid=bio-setting] [role=switch]')
+    await page.fill('[aria-label="Password personale per lo sblocco biometrico"]', 'sbagliata-sbagliata')
+    await page.click('button:has-text("Controlla la password")')
+    await page.waitForSelector('text=Password personale errata', { timeout: 20000 })
+    await page.fill('[aria-label="Password personale per lo sblocco biometrico"]', 'personale-anna-123')
+    await page.click('button:has-text("Controlla la password")')
+    await page.click('button:has-text("Attiva impronta")', { timeout: 20000 })
+    await page.waitForSelector('[data-testid=bio-setting] [role=switch][aria-checked=true]', { timeout: 20000 })
+    await page.waitForSelector('[data-testid=bio-setting] form', { state: 'detached' })
+    await page.screenshot({ path: `${S}/shots/bio-1-settings.png` })
+    const stored = await page.evaluate(() => localStorage.getItem('pwduo:bio') || '')
+    if (!stored) errs.push('nessun dato salvato per lo sblocco')
+    for (const s of ['famiglia-segreta', 'personale-anna']) if (stored.includes(s)) errs.push('PLAINTEXT nello sblocco: ' + s)
+    // blocca e sblocca con l'impronta
+    await page.click('button:has-text("Blocca ora")')
+    await page.waitForSelector('text=Cassaforte bloccata')
+    await page.screenshot({ path: `${S}/shots/bio-2-locked.png` })
+    await page.click('button:has-text("Sblocca con impronta")')
+    await page.waitForSelector('nav [aria-label="Cassaforte"]', { timeout: 20000 })
+    // passkey sparita: errore chiaro, le password restano
+    await page.click('button:has-text("Blocca ora")').catch(async () => { await page.click('[aria-label="Blocca ora"]') })
+    await page.waitForSelector('text=Cassaforte bloccata')
+    await cdp.send('WebAuthn.clearCredentials', { authenticatorId })
+    await page.click('button:has-text("Sblocca con impronta")')
+    await page.waitForSelector('[role=alert]', { timeout: 70000 })
+    await page.fill('[aria-label="Password personale"]', 'personale-anna-123')
+    await page.click('button[type=submit]:has-text("Sblocca")')
+    await page.waitForSelector('nav [aria-label="Cassaforte"]', { timeout: 20000 })
+  } catch (e) { errs.push('step: ' + e.message.split('\n')[0]); await page.screenshot({ path: `${S}/shots/bio-error.png` }) }
+  await browser.close()
+  if (errs.length) { console.error(errs.join('\n')); process.exit(1) }
+  console.log('biometric e2e OK')
+})()

@@ -4,7 +4,7 @@ import {
   randomInt, secureShuffle, setDefaultIterForTests, unb64,
 } from './cryptoService'
 import {
-  KeyMismatchError, UnlockError, canEditCommon, changeFamilyPassword, changePersonalSecret, createVault, makeMember, mergeFiles,
+  FamilyNeededError, KeyMismatchError, UnlockError, canEditCommon, changeFamilyPassword, changePersonalSecret, createVault, makeMember, mergeFiles,
   mergeRecords, removeMember, recoverFromStash, reopen, sealFile, tombstoneEntry, unlockVault, upsertMember, verifyPersonalSecret, type Session,
 } from './vaultModel'
 import type { Entry } from '../types'
@@ -222,6 +222,41 @@ describe('vaultModel', () => {
     expect(r.personal).toBe(true)
     expect(r.common).toBe(false) // cifrata con la chiave vecchia: non recuperabile
     expect(r.session.personal.entries.map((e) => e.id)).toEqual(['p1'])
+  })
+
+  it('basta la password personale: la Password di Famiglia è ricordata nel blocco personale', async () => {
+    const { file, annaSession, bruno } = await house()
+    const a = await unlockVault(file, annaSession.memberId, '', ANNA)
+    expect(a.resealPersonal).toBe(false)
+    expect(a.session.common.categories.length).toBeGreaterThan(0)
+    await expect(unlockVault(file, annaSession.memberId, '', 'sbagliata')).rejects.toMatchObject({ which: 'personal' })
+    // il primo accesso dopo l'invito chiede la Password di Famiglia, poi non più
+    await expect(unlockVault(file, bruno.id, '', BRUNO)).rejects.toBeInstanceOf(FamilyNeededError)
+    await expect(unlockVault(file, bruno.id, 'sbagliata', BRUNO)).rejects.toMatchObject({ which: 'common' })
+    const b0 = await unlockVault(file, bruno.id, FAM, BRUNO)
+    const b = await unlockVault(b0.file, bruno.id, '', BRUNO)
+    expect(b.session.personal.family?.pw).toBe(FAM)
+  })
+
+  it('cassaforte di una versione precedente: la Password di Famiglia si chiede una volta, poi viene ricordata', async () => {
+    const { file, annaSession } = await house()
+    const old = await sealFile(file, { ...annaSession, personal: { entries: [] } }, { personal: true })
+    await expect(unlockVault(old, annaSession.memberId, '', ANNA)).rejects.toBeInstanceOf(FamilyNeededError)
+    const r = await unlockVault(old, annaSession.memberId, FAM, ANNA)
+    expect(r.resealPersonal).toBe(true)
+    const sealed = await sealFile(old, r.session, { personal: true })
+    await expect(unlockVault(sealed, annaSession.memberId, '', ANNA)).resolves.toMatchObject({ resealPersonal: false })
+  })
+
+  it('cambio della Password di Famiglia: chi la cambia la ricorda, gli altri la inseriscono una volta', async () => {
+    const { file, annaSession, bruno } = await house()
+    const b0 = await unlockVault(file, bruno.id, FAM, BRUNO)
+    const { file: rotated } = await changeFamilyPassword(b0.file, annaSession, 'nuova-password-famiglia')
+    await expect(unlockVault(rotated, annaSession.memberId, '', ANNA)).resolves.toMatchObject({ resealPersonal: false })
+    await expect(unlockVault(rotated, bruno.id, '', BRUNO)).rejects.toBeInstanceOf(FamilyNeededError)
+    const b = await unlockVault(rotated, bruno.id, 'nuova-password-famiglia', BRUNO)
+    expect(b.resealPersonal).toBe(true)
+    expect(b.session.personal.family?.pw).toBe('nuova-password-famiglia')
   })
 
   it('cambio password personale', async () => {
