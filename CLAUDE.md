@@ -8,7 +8,7 @@
 - Dopo il deploy l'app mostra «È disponibile una nuova versione · Aggiorna» (service worker in attesa, `src/lib/appUpdate.ts`), poi le novità una sola volta (`pwduo:seenVersion` in localStorage); restano in Impostazioni → «Info sull'app» → «Novità».
 
 ## Controlli su GitHub
-- `ci.yml`: su ogni pull request verso `main` (anche Dependabot) due controlli, «Tipi, test e build» e «Prove nel browser (e2e)» (`e2e/locale.cjs` e `e2e/drive-e2e.cjs` con Playwright).
+- `ci.yml`: su ogni pull request verso `main` (anche Dependabot) due controlli, «Tipi, test e build» e «Prove nel browser (e2e)» (`e2e/locale.cjs`, `e2e/drive-e2e.cjs` ed `e2e/biometric.cjs` con Playwright; quest'ultimo usa un autenticatore virtuale con PRF).
 - `version-check.yml`: «Versione e novità» (vedi sopra; non sulle PR di Dependabot).
 - `audit.yml`: `npm audit` delle dipendenze di produzione (PR che toccano le dipendenze, ogni lunedì, a richiesta).
 - `deploy.yml`: test, build e pubblicazione su GitHub Pages a ogni push su `main`.

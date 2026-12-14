@@ -56,16 +56,17 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
     await page.click('[aria-label="Blocca ora"]')
     await page.waitForSelector('text=Cassaforte bloccata')
     await page.screenshot({ path: `${S}/shots/${scheme}-7-locked.png` })
-    await page.fill('[aria-label="Password di Famiglia"]', 'sbagliata-sbagliata')
-    await page.fill('[aria-label="Password personale"]', 'personale-anna-123')
+    // basta la password personale: la Password di Famiglia non si chiede
+    if (await page.locator('[aria-label="Password di Famiglia"]').count()) errs.push('lo sblocco chiede ancora la Password di Famiglia')
+    await page.fill('[aria-label="Password personale"]', 'sbagliata-sbagliata')
     await page.click('button:has-text("Sblocca")')
-    await page.waitForSelector('text=Password di Famiglia errata.', { timeout: 20000 })
-    await page.fill('[aria-label="Password di Famiglia"]', 'famiglia-segreta-2026')
+    await page.waitForSelector('text=Password personale errata.', { timeout: 20000 })
+    await page.fill('[aria-label="Password personale"]', 'personale-anna-123')
     await page.click('button:has-text("Sblocca")')
     await page.waitForSelector('[data-testid=count]:has-text("2")', { timeout: 20000 })
     // dopo ricarica la copia cifrata torna bloccata e si sblocca con i dati
     await page.reload(); await page.waitForSelector('text=Cassaforte bloccata')
-    await page.fill('[aria-label="Password di Famiglia"]', 'famiglia-segreta-2026'); await page.fill('[aria-label="Password personale"]', 'personale-anna-123')
+    await page.fill('[aria-label="Password personale"]', 'personale-anna-123')
     await page.click('button:has-text("Sblocca")'); await page.waitForSelector('[data-testid=count]:has-text("2")', { timeout: 20000 })
     // apri dettaglio e controlla mostra/nascondi
     await page.click('[aria-label="Apri Netflix"]'); await page.waitForSelector('[data-testid=pw-value]')

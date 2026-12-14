@@ -128,7 +128,7 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   await A.page.waitForTimeout(4500)
   ok(await A.page.locator('text=Cassaforte bloccata').count() === 1 && await A.page.locator('[data-testid=count]').count() === 0, 'una sync lenta non riapre la cassaforte bloccata')
   drive.delayMedia = 0
-  await A.page.fill('[aria-label="Password di Famiglia"]', FAM); await A.page.fill('[aria-label="Password personale"]', 'personale-anna-123')
+  await A.page.fill('[aria-label="Password personale"]', 'personale-anna-123')
   await A.page.click('button:has-text("Sblocca")'); await A.page.waitForSelector('[data-testid=count]', { timeout: 20000 })
   ok((await titles(A.page)).includes('Hulu'), 'dopo lo sblocco Anna vede la voce arrivata durante la sync lenta')
   // una bozza aperta non si azzera quando una sync in background porta novità
@@ -139,7 +139,7 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   await B.page.keyboard.press('Escape'); await B.page.waitForTimeout(500)
   // ricarica Anna: la copia locale cifrata torna e si sblocca
   await A.page.reload(); await A.page.waitForSelector('text=Cassaforte bloccata')
-  await A.page.fill('[aria-label="Password di Famiglia"]', FAM); await A.page.fill('[aria-label="Password personale"]', 'personale-anna-123')
+  await A.page.fill('[aria-label="Password personale"]', 'personale-anna-123')
   await A.page.click('button:has-text("Sblocca")'); await A.page.waitForSelector('[data-testid=count]', { timeout: 20000 })
   ok((await titles(A.page)).includes('Banca di Anna'), 'dopo la ricarica Anna ritrova le sue voci personali')
   // Bruno lavora offline (una voce personale e una comune), intanto Anna ruota la Password di Famiglia
@@ -153,7 +153,10 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   await B.page.click('[aria-label="Sincronizza"]'); await B.page.waitForSelector('text=La Password di Famiglia è stata cambiata', { timeout: 15000 })
   ok(await B.page.locator('text=messe da parte').count() > 0, 'Bruno è avvisato che le sue modifiche non sincronizzate sono state messe da parte')
   ok(true, 'Bruno viene bloccato e avvisato del cambio password (nessuna scrittura con la chiave vecchia)')
-  await B.page.fill('[aria-label="Password di Famiglia"]', 'nuova-famiglia-2027'); await B.page.fill('[aria-label="Password personale"]', 'personale-bruno-456')
+  // con la sola password personale non basta più: la nuova Password di Famiglia si chiede una volta
+  await B.page.fill('[aria-label="Password personale"]', 'personale-bruno-456'); await B.page.click('button:has-text("Sblocca")')
+  await B.page.waitForSelector('text=Inserisci la Password di Famiglia', { timeout: 20000 })
+  await B.page.fill('[aria-label="Password di Famiglia"]', 'nuova-famiglia-2027')
   await B.page.click('button:has-text("Sblocca")'); await B.page.waitForSelector('[data-testid=count]', { timeout: 20000 })
   ok((await titles(B.page)).includes('Segreto di Bruno'), 'con la nuova password Bruno ritrova anche le sue voci personali')
   ok((await titles(B.page)).includes('Offline personale'), 'la voce personale scritta offline prima del cambio password viene recuperata')

@@ -28,6 +28,10 @@ export class UnlockError extends Error {
     this.name = 'UnlockError'
   }
 }
+/** Per sbloccare serve (una volta) la Password di Famiglia: primo accesso con questa versione, oppure è stata cambiata. */
+export class FamilyNeededError extends Error {
+  constructor() { super('Inserisci la Password di Famiglia: serve solo questa volta, poi basterà la tua password personale.'); this.name = 'FamilyNeededError' }
+}
 /** Il blocco è stato cifrato con un'altra chiave (password cambiata altrove): serve reinserire la password. */
 export class KeyMismatchError extends Error {
   constructor(public which: 'common' | 'personal') {
@@ -76,7 +80,10 @@ export const mergeCommon = (a: CommonData, b: CommonData): CommonData => ({
   categories: mergeRecords(a.categories, b.categories),
   entries: mergeRecords(a.entries, b.entries),
 })
-export const mergePersonal = (a: PersonalData, b: PersonalData): PersonalData => ({ entries: mergeRecords(a.entries, b.entries) })
+export const mergePersonal = (a: PersonalData, b: PersonalData): PersonalData => {
+  const family = !a.family ? b.family : !b.family ? a.family : b.family.at > a.family.at ? b.family : a.family
+  return family ? { entries: mergeRecords(a.entries, b.entries), family } : { entries: mergeRecords(a.entries, b.entries) }
+}
 
 export function defaultCategories(now = Date.now()): Category[] {
   const c = (id: string, name: string, icon: string, color: string): Category => ({ id, name, icon, color, updatedAt: now })
@@ -151,7 +158,7 @@ export async function createVault(houseName: string, owner: NewMember, familyPas
   const commonKey: HeldKey = { key: ckey, kdf: ckdf }
   const personalKey: HeldKey = { key: pkey, kdf: pkdf }
   const common: CommonData = { categories: defaultCategories(), entries: [] }
-  const personal: PersonalData = { entries: [] }
+  const personal: PersonalData = { entries: [], family: { pw: familyPassword, at: Date.now() } }
   member.personal = await sealBlock(personalKey, personal, aadPersonal(vaultId, member.id), 1)
   const file: VaultFile = {
     schema: VAULT_SCHEMA, version: 1, vaultId, houseName: houseName.trim() || 'La nostra famiglia', lastUpdated: Date.now(),
@@ -170,30 +177,53 @@ export function parseVault(json: unknown): VaultFile {
 }
 
 /* ---------- sblocco ---------- */
-export interface UnlockResult { file: VaultFile; session: Session; /** true se è stata creata ora la password personale del membro */ setup: boolean }
+export interface UnlockResult {
+  file: VaultFile
+  session: Session
+  /** true se è stata creata ora la password personale del membro */
+  setup: boolean
+  /** true se il blocco personale va ricifrato (si è appena ricordata la Password di Famiglia) */
+  resealPersonal: boolean
+}
 
 /**
- * Sblocca con la Password di Famiglia e la password personale.
+ * Sblocca con la password personale. La Password di Famiglia è ricordata dentro il blocco personale (cifrato):
+ * si chiede solo al primo accesso o quando il Capofamiglia la cambia (`FamilyNeededError`), poi viene ricordata.
  * Se il membro non ha ancora un blocco personale (primo accesso dopo l'invito), lo crea con la password data.
  */
 export async function unlockVault(file: VaultFile, memberId: string, familyPassword: string, personalSecret: string): Promise<UnlockResult> {
   const rec = file.members.find((m) => m.id === memberId && !m.deleted)
   if (!rec) throw new Error('Membro non trovato nella cassaforte.')
+  if (!rec.personal && !familyPassword) throw new FamilyNeededError()
   const pkdf = rec.personal ? rec.personal.kdf : newKdf()
-  const [ckey, pkey] = await Promise.all([deriveKey(familyPassword, file.common.kdf), deriveKey(personalSecret, pkdf)])
-  const commonKey: HeldKey = { key: ckey, kdf: file.common.kdf }
+  // con la Password di Famiglia già digitata le due derivazioni (lente apposta) vanno in parallelo
+  const [pkey, typed] = await Promise.all([deriveKey(personalSecret, pkdf), familyPassword ? deriveKey(familyPassword, file.common.kdf) : Promise.resolve(null)])
   const personalKey: HeldKey = { key: pkey, kdf: pkdf }
-  let common: CommonData
-  try { common = await decryptJson<CommonData>(ckey, file.common, aadCommon(file.vaultId)) } catch { throw new UnlockError('common') }
-  if (rec.personal) {
-    let personal: PersonalData
-    try { personal = await decryptJson<PersonalData>(pkey, rec.personal, aadPersonal(file.vaultId, rec.id)) } catch { throw new UnlockError('personal') }
-    return { file, session: { memberId, commonKey, personalKey, common, personal }, setup: false }
+  const openCommon = async (key: CryptoKey) => { try { return await decryptJson<CommonData>(key, file.common, aadCommon(file.vaultId)) } catch { return null } }
+
+  if (!rec.personal) {
+    const common = await openCommon(typed!)
+    if (!common) throw new UnlockError('common')
+    const personal: PersonalData = { entries: [], family: { pw: familyPassword, at: Date.now() } }
+    const block = await sealBlock(personalKey, personal, aadPersonal(file.vaultId, rec.id), 1)
+    const next = { ...file, lastUpdated: Date.now(), members: file.members.map((m) => (m.id === rec.id ? { ...m, personal: block, updatedAt: Date.now() } : m)) }
+    return { file: next, session: { memberId, commonKey: { key: typed!, kdf: file.common.kdf }, personalKey, common, personal }, setup: true, resealPersonal: false }
   }
-  const personal: PersonalData = { entries: [] }
-  const block = await sealBlock(personalKey, personal, aadPersonal(file.vaultId, rec.id), 1)
-  const next = { ...file, lastUpdated: Date.now(), members: file.members.map((m) => (m.id === rec.id ? { ...m, personal: block, updatedAt: Date.now() } : m)) }
-  return { file: next, session: { memberId, commonKey, personalKey, common, personal }, setup: true }
+
+  let personal: PersonalData
+  try { personal = await decryptJson<PersonalData>(pkey, rec.personal, aadPersonal(file.vaultId, rec.id)) } catch { throw new UnlockError('personal') }
+  let ckey: CryptoKey; let common: CommonData | null; let used: string
+  if (typed) {
+    ckey = typed; used = familyPassword; common = await openCommon(typed)
+    if (!common) throw new UnlockError('common')
+  } else {
+    if (!personal.family?.pw) throw new FamilyNeededError()
+    used = personal.family.pw; ckey = await deriveKey(used, file.common.kdf); common = await openCommon(ckey)
+    if (!common) throw new FamilyNeededError() // cambiata dal Capofamiglia
+  }
+  const resealPersonal = personal.family?.pw !== used
+  if (resealPersonal) personal = { ...personal, family: { pw: used, at: Date.now() } }
+  return { file, session: { memberId, commonKey: { key: ckey, kdf: file.common.kdf }, personalKey, common, personal }, setup: false, resealPersonal }
 }
 
 /** Ricostruisce i dati in chiaro da un file usando le chiavi già in memoria (dopo aver adottato la copia di Drive). */
@@ -226,8 +256,8 @@ export async function sealFile(file: VaultFile, s: Session, parts: { common?: bo
 /** Cambia la Password di Famiglia: nuovo salt, nuova chiave, blocco comune ricifrato. */
 export async function changeFamilyPassword(file: VaultFile, s: Session, newPassword: string): Promise<{ file: VaultFile; session: Session }> {
   const kdf = newKdf()
-  const session: Session = { ...s, commonKey: { key: await deriveKey(newPassword, kdf), kdf } }
-  return { file: await sealFile(file, session, { common: true }), session }
+  const session: Session = { ...s, commonKey: { key: await deriveKey(newPassword, kdf), kdf }, personal: { ...s.personal, family: { pw: newPassword, at: Date.now() } } }
+  return { file: await sealFile(file, session, { common: true, personal: true }), session }
 }
 
 /** Cambia la password personale del membro: nuovo salt, nuova chiave, blocco personale ricifrato. */

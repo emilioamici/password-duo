@@ -56,7 +56,11 @@ export interface Entry {
 }
 
 export interface CommonData { categories: Category[]; entries: Entry[] }
-export interface PersonalData { entries: Entry[] }
+export interface PersonalData {
+  entries: Entry[]
+  /** Password di Famiglia ricordata dentro il blocco personale (cifrato): così per sbloccare basta la password personale. */
+  family?: { pw: string; at: number }
+}
 
 export type Scope = 'common' | 'personal'
 export type TabId = 'vault' | 'generator' | 'categories' | 'settings'
