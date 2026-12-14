@@ -283,11 +283,48 @@ function multipartBody(metadata: object, content: string, boundary: string): str
   ].join('\r\n')
 }
 
-/** Crea il file nel Drive del proprietario. `writersCanShare:false` → solo il proprietario può invitare o togliere persone. */
+/* ---------- cartella della cassaforte ---------- */
+const FOLDER_MIME = 'application/vnd.google-apps.folder'
+/** Cartella delle cassaforti nuove: «_password-duo-DB» nella radice del Drive di chi le crea. */
+export const DEFAULT_FOLDER_PATH = ['_password-duo-DB'] as const
+
+async function findFolder(name: string, parentId: string): Promise<string | null> {
+  const q = encodeURIComponent(`mimeType='${FOLDER_MIME}' and name='${name.replace(/'/g, "\\'")}' and '${parentId}' in parents and trashed=false`)
+  const res = await api(`/files?q=${q}&orderBy=createdTime&pageSize=10&fields=files(id,name)`)
+  return ((await res.json()).files as { id: string }[] | undefined)?.[0]?.id ?? null
+}
+
+async function createFolder(name: string, parentId: string): Promise<string> {
+  const res = await api('/files?fields=id', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, mimeType: FOLDER_MIME, ...(parentId !== 'root' ? { parents: [parentId] } : {}) }),
+  })
+  return (await res.json()).id as string
+}
+
+/**
+ * Trova (o crea) la cartella `_password-duo-DB` e ne dà l'id. Con il permesso `drive.file` l'app vede solo le cartelle che ha creato lei
+ * (o che l'utente le ha aperto con il selettore di Google): una cartella con lo stesso nome creata a mano non si vede e ne nasce un'altra.
+ * L'app ritrova comunque il file dal suo ID, ovunque venga spostato.
+ * Una sola ricerca alla volta (due creazioni insieme non fanno due cartelle).
+ */
+let folderJob: Promise<string> | null = null
+export function ensureDefaultFolder(): Promise<string> {
+  folderJob ??= (async () => {
+    let parent = 'root'
+    for (const name of DEFAULT_FOLDER_PATH) parent = (await findFolder(name, parent)) ?? (await createFolder(name, parent))
+    return parent
+  })().finally(() => { folderJob = null })
+  return folderJob
+}
+
+/** Crea il file nel Drive del proprietario, nella cartella `_password-duo-DB`. `writersCanShare:false` → solo il proprietario può invitare o togliere persone. */
 export async function createDb(file: VaultFile): Promise<DriveMeta> {
+  // se la cartella non si riesce a preparare (errore di Drive), il file nasce comunque nella radice: meglio che non crearlo
+  const folder = await ensureDefaultFolder().catch((e) => { if (e instanceof AuthError || e instanceof NetworkError) throw e; return null })
   const boundary = 'pwduo' + Math.random().toString(36).slice(2)
   const body = multipartBody(
-    { name: DB_FILE_NAME, mimeType: 'application/json', writersCanShare: false, properties: { [PROP_KEY]: PROP_VAL } },
+    { name: DB_FILE_NAME, mimeType: 'application/json', writersCanShare: false, properties: { [PROP_KEY]: PROP_VAL }, ...(folder ? { parents: [folder] } : {}) },
     JSON.stringify(file), boundary,
   )
   const res = await api(`/files?uploadType=multipart&fields=${META_FIELDS}`, {
