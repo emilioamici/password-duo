@@ -40,7 +40,7 @@ async function mockDrive(ctx, who) {
     if (m) {
       const f = drive.files[m[1]]
       if (!f || f.owner !== user.email) return json(403, {})
-      if (req.method() === 'POST') { const b = JSON.parse(req.postData()); f.writers.add(b.emailAddress.toLowerCase()); return json(200, { id: 'perm-' + b.emailAddress }) }
+      if (req.method() === 'POST') { const b = JSON.parse(req.postData()); const e = b.emailAddress.toLowerCase(); f.writers.add(e); const u = Object.values(USERS).find((x) => x.email === e); return json(200, { id: 'perm-' + b.emailAddress, ...(u ? { displayName: u.name } : {}) }) }
       if (req.method() === 'GET') return json(200, { permissions: [{ id: 'own', emailAddress: f.owner, role: 'owner' }, ...[...f.writers].map((e) => ({ id: 'perm-' + e, emailAddress: e, role: 'writer' }))] })
       if (req.method() === 'DELETE') { f.writers.delete(decodeURIComponent(m[2]).replace('perm-', '')); return route.fulfill({ status: 204, body: '' }) }
     }
@@ -74,7 +74,8 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   const A = await newDevice(browser, 'tok-anna')
   await A.page.goto('http://localhost:4173/'); await A.page.click('text=Accedi con Google')
   await A.page.waitForSelector('text=Nessuna cassaforte trovata', { timeout: 15000 })
-  await A.page.fill('#hn', 'Casa Rossi'); await A.page.fill('#on', 'Anna')
+  await A.page.fill('#hn', 'Casa Rossi')
+  ok(await A.page.locator('#on').count() === 0, 'su Drive il nome non si scrive a mano')
   await A.page.fill('[aria-label="Password di Famiglia"]', FAM); await A.page.fill('[aria-label="Ripeti Password di Famiglia"]', FAM)
   await A.page.fill('[aria-label="Password personale"]', 'personale-anna-123'); await A.page.fill('[aria-label="Ripeti password personale"]', 'personale-anna-123')
   await A.page.click('button:has-text("Crea cassaforte")'); await A.page.waitForSelector('text=La cassaforte è vuota', { timeout: 20000 })
@@ -84,9 +85,13 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   await addEntry(A.page, 'common', 'Wi-Fi Casa'); await addEntry(A.page, 'personal', 'Banca di Anna')
   // invito
   await openFamily(A.page); await A.page.waitForSelector('[aria-label="Email del familiare"]')
-  await A.page.fill('[aria-label="Email del familiare"]', 'bruno@example.com'); await A.page.fill('[aria-label="Nome del familiare"]', 'Bruno')
+  ok(await A.page.locator('[aria-label="Nome del familiare"]').count() === 0, 'l’invito non chiede il nome')
+  await A.page.fill('[aria-label="Email del familiare"]', 'bruno@example.com')
   await A.page.click('button:has-text("Invia invito")'); await A.page.waitForTimeout(2500)
   ok(drive.files[fid].writers.has('bruno@example.com'), 'permesso writer concesso a Bruno')
+  const names0 = JSON.parse(drive.files[fid].content).members.map((m) => m.name).sort()
+  ok(JSON.stringify(names0) === JSON.stringify(['Anna Rossi', 'Bruno Rossi']), 'i nomi vengono dagli account Google: ' + JSON.stringify(names0))
+  ok(await A.page.locator('[data-testid=family-members] >> text=Anna Rossi').count() === 1, 'Famiglia mostra il nome Google di Anna')
   await A.page.screenshot({ path: `${S}/shots/e2e-anna-family.png` })
   // ---- Bruno entra
   const B = await newDevice(browser, 'tok-bruno')
@@ -163,8 +168,8 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   ok(await B.page.locator('text=Recuperate le modifiche').count() > 0, 'Bruno vede l’avviso di recupero')
   // rimozione di Bruno
   await openFamily(A.page, false)
-  await A.page.waitForSelector('text=Bruno')
-  A.page.once('dialog', (d) => void d.accept()); await A.page.click('[aria-label="Rimuovi Bruno"]'); await A.page.waitForTimeout(2500)
+  await A.page.waitForSelector('text=Bruno Rossi')
+  A.page.once('dialog', (d) => void d.accept()); await A.page.click('[aria-label="Rimuovi Bruno Rossi"]'); await A.page.waitForTimeout(2500)
   ok(!drive.files[fid].writers.has('bruno@example.com'), 'rimozione: permesso di Bruno revocato su Drive')
   const rec = JSON.parse(drive.files[fid].content).members.find((m) => m.email === 'bruno@example.com')
   ok(rec && rec.deleted === true && rec.personal === null, 'rimozione: Bruno segnato come rimosso e blocco personale eliminato dal file')

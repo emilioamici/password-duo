@@ -350,12 +350,15 @@ export async function writeDb(fileId: string, file: VaultFile, expectedVersion: 
 }
 
 /* ---------- condivisione (solo il Capofamiglia) ---------- */
-export async function shareFile(fileId: string, email: string, message?: string): Promise<void> {
+/** Condivide il file e restituisce il nome dell'account Google della persona, se Drive lo conosce. */
+export async function shareFile(fileId: string, email: string, message?: string): Promise<{ displayName: string }> {
   const msg = message ? `&emailMessage=${encodeURIComponent(message)}` : ''
-  await api(`/files/${encodeURIComponent(fileId)}/permissions?sendNotificationEmail=true${msg}&fields=id`, {
+  const res = await api(`/files/${encodeURIComponent(fileId)}/permissions?sendNotificationEmail=true${msg}&fields=id,displayName`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type: 'user', role: 'writer', emailAddress: email }),
   })
+  const p = (await res.json().catch(() => ({}))) as { displayName?: string }
+  return { displayName: (p.displayName ?? '').trim() }
 }
 
 /** Toglie l'accesso al file a un account (il proprietario non si può togliere). */

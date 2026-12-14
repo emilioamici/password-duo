@@ -15,8 +15,8 @@ import {
 import { uid } from '../services/cryptoService'
 import {
   AVATARS, KeyMismatchError, MEMBER_COLORS, activeMembers, canEditCommon, changeFamilyPassword, changePersonalSecret, createVault,
-  makeMember, mergeFiles, parseVault, recoverFromStash, removeMember, reopen, sameFile, sealFile, tombstoneCategory, tombstoneEntry, unlockVault,
-  upsertMember, type Session,
+  googleName, makeMember, mergeFiles, parseVault, recoverFromStash, removeMember, reopen, sameFile, sealFile, tombstoneCategory, tombstoneEntry, unlockVault,
+  syncMemberName, upsertMember, type Session,
 } from '../services/vaultModel'
 import * as drive from '../services/googleDriveService'
 import { hasSession } from '../services/broker'
@@ -96,7 +96,7 @@ interface Ctx {
   saveCategory: (c: { id?: string; name: string; icon: string; color: string }) => void
   deleteCategory: (id: string) => void
   /* famiglia */
-  shareWith: (email: string, name?: string) => Promise<void>
+  shareWith: (email: string) => Promise<void>
   removeFamilyMember: (id: string) => Promise<void>
   renameHouse: (name: string) => Promise<void>
   changeFamilyPw: (newPassword: string) => Promise<void>
@@ -370,6 +370,15 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     void drive.getUser().then((u) => { setUser(u); try { localStorage.setItem(EMAIL_KEY, u.email) } catch { /* noop */ } }).catch(() => undefined)
   }, [ready, meta.mode, user, status])
 
+  // il mio nome nella famiglia segue quello del mio account Google (anche se lo cambio su Google)
+  useEffect(() => {
+    if (!ready || meta.mode !== 'drive' || !user || !meta.memberId) return
+    const f = fileRef.current
+    const mine = f?.members.find((m) => m.id === meta.memberId && !m.deleted)
+    if (!mine || mine.email.toLowerCase() !== user.email.toLowerCase() || mine.name === googleName(user)) return
+    void enqueueFile((x) => syncMemberName(x, meta.memberId, googleName(user)))
+  }, [ready, meta.mode, meta.memberId, user, file, enqueueFile])
+
   /* ---------- blocco automatico ---------- */
   useEffect(() => {
     if (!session) return
@@ -418,7 +427,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       const u = userRef.current ?? (await drive.getUser())
       setUser(u); email = u.email
     }
-    const name = a.ownerName.trim() || (toDrive ? userRef.current?.name.split(' ')[0] : '') || 'Io'
+    // su Drive il nome è quello dell'account Google; solo in locale lo si scrive a mano
+    const name = (toDrive && userRef.current ? googleName(userRef.current) : a.ownerName.trim()) || 'Io'
     const { file: f, session: s } = await createVault(a.houseName, { name, email, color: MEMBER_COLORS[0], avatar: AVATARS[0] }, a.familyPassword, a.personalSecret)
     if (toDrive) {
       const created = await drive.createDb(f)
@@ -444,7 +454,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     setUser(u)
     await queue.current
     const mine = f.members.find((m) => m.id === metaRef.current.memberId)
-    const withEmail = mine ? upsertMember(f, { ...mine, email: u.email, updatedAt: Date.now() }) : f
+    const withEmail = mine ? upsertMember(f, { ...mine, email: u.email, name: googleName(u), updatedAt: Date.now() }) : f
     const created = await drive.createDb(withEmail)
     setFile(withEmail)
     setMeta({ mode: 'drive', fileId: created.id, version: created.version, dirty: false, lastSyncAt: Date.now(), ownerEmail: created.ownerEmail || u.email, canShare: true })
@@ -474,8 +484,10 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     let me = remote.members.find((m) => !m.deleted && m.email.toLowerCase() === u.email.toLowerCase())
     if (!me) {
       const n = activeMembers(remote).length
-      me = makeMember({ name: u.name.split(' ')[0] || u.email.split('@')[0], email: u.email }, n)
+      me = makeMember({ name: googleName(u), email: u.email }, n)
       joined = upsertMember(remote, me); dirty = true
+    } else if (me.name !== googleName(u)) {
+      joined = syncMemberName(remote, me.id, googleName(u)); dirty = true
     }
     setFile(joined); setSession(null)
     setMeta({ mode: 'drive', fileId: id, version: rm.version, dirty, lastSyncAt: Date.now(), memberId: me.id, ownerEmail: rm.ownerEmail, canShare: rm.canShare })
@@ -618,7 +630,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   }
 
   /* ---------- famiglia ---------- */
-  const shareWith: Ctx['shareWith'] = async (email, name) => {
+  const shareWith: Ctx['shareWith'] = async (email) => {
     const id = metaRef.current.fileId
     const f = fileRef.current
     if (!id || !f) throw new Error('Collega prima la cassaforte a Google Drive.')
@@ -626,10 +638,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     if (!drive.hasValidToken()) await drive.signIn(configRef.current.clientId, true)
     const addr = email.trim().toLowerCase()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) throw new Error('Indirizzo email non valido.')
-    await drive.shareFile(id, addr, `Ti invito nella cassaforte di famiglia «${f.houseName}» su Password Duo. Apri questo link e accedi con questo account Google: ${inviteLink(id)} (oppure apri l’app e inserisci il codice famiglia: ${id}) — poi ti serviranno la Password di Famiglia (te la dà chi ti ha invitato di persona) e una tua password personale.`)
+    const { displayName } = await drive.shareFile(id, addr, `Ti invito nella cassaforte di famiglia «${f.houseName}» su Password Duo. Apri questo link e accedi con questo account Google: ${inviteLink(id)} (oppure apri l’app e inserisci il codice famiglia: ${id}) — poi ti serviranno la Password di Famiglia (te la dà chi ti ha invitato di persona) e una tua password personale.`)
     if (!f.members.some((m) => !m.deleted && m.email === addr)) {
       const n = activeMembers(f).length
-      await enqueueFile((x) => upsertMember(x, makeMember({ name: name?.trim() || addr.split('@')[0], email: addr }, n)))
+      // il nome dell'account Google, se Drive lo dà subito; altrimenti la parte prima della @, finché la persona non entra
+      await enqueueFile((x) => upsertMember(x, makeMember({ name: googleName({ name: displayName, email: addr }), email: addr }, n)))
     }
     registerOnBridge(id, metaRef.current.ownerEmail, true) // il nuovo invitato deve trovare subito la famiglia dal ponte
     void runSyncRef.current()
