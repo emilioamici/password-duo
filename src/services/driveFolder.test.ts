@@ -30,35 +30,29 @@ function fakeDrive(initial: { id: string; name: string; parent: string }[] = [])
 beforeEach(() => setToken('t', 3600))
 afterEach(() => vi.unstubAllGlobals())
 
-describe('cartella _duoDB/password-duo', () => {
-  it('crea _duoDB e password-duo se mancano', async () => {
+describe('cartella _password-duo-DB', () => {
+  it('crea _password-duo-DB nella radice se manca', async () => {
     const d = fakeDrive()
-    expect(await ensureDefaultFolder()).toBe('f2')
-    expect(d.created).toEqual(['root/_duoDB', 'f1/password-duo'])
+    expect(await ensureDefaultFolder()).toBe('f1')
+    expect(d.created).toEqual(['root/_password-duo-DB'])
   })
 
-  it('riusa le cartelle che esistono già', async () => {
-    const d = fakeDrive([{ id: 'a', name: '_duoDB', parent: 'root' }, { id: 'b', name: 'password-duo', parent: 'a' }])
-    expect(await ensureDefaultFolder()).toBe('b')
+  it('riusa la cartella che esiste già', async () => {
+    const d = fakeDrive([{ id: 'a', name: '_password-duo-DB', parent: 'root' }])
+    expect(await ensureDefaultFolder()).toBe('a')
     expect(d.created).toEqual([])
   })
 
-  it('crea solo password-duo se _duoDB c\'è già (accanto a moneyduo)', async () => {
-    const d = fakeDrive([{ id: 'a', name: '_duoDB', parent: 'root' }, { id: 'm', name: 'moneyduo', parent: 'a' }])
-    await ensureDefaultFolder()
-    expect(d.created).toEqual(['a/password-duo'])
-  })
-
-  it('due richieste insieme non duplicano le cartelle', async () => {
+  it('due richieste insieme non duplicano la cartella', async () => {
     const d = fakeDrive()
     const [x, y] = await Promise.all([ensureDefaultFolder(), ensureDefaultFolder()])
     expect(x).toBe(y)
-    expect(d.created).toHaveLength(2)
+    expect(d.created).toHaveLength(1)
   })
 
-  it('il file della cassaforte nasce dentro _duoDB/password-duo', async () => {
-    const d = fakeDrive([{ id: 'a', name: '_duoDB', parent: 'root' }])
+  it('il file della cassaforte nasce dentro _password-duo-DB', async () => {
+    const d = fakeDrive([{ id: 'a', name: '_password-duo-DB', parent: 'root' }])
     await createDb({ schema: 'family-vault', version: 1, vaultId: 'v', houseName: 'Casa', lastUpdated: 1, common: { rev: 1, updatedAt: 1, kdf: { alg: 'PBKDF2-SHA256', iter: 600000, salt: 's' }, iv: 'i', ct: 'c' }, members: [] } as VaultFile)
-    expect(d.files[0].parents).toEqual(['f2'])
+    expect(d.files[0].parents).toEqual(['a'])
   })
 })

@@ -84,7 +84,7 @@ La copia locale e quella su Drive sono **sempre** cifrate: ogni modifica ricifra
 
 ## Ruoli e regole di invito
 
-- **Dove sta il file:** nel Drive del Capofamiglia, nella cartella `_duoDB/password-duo` (la stessa `_duoDB` di MoneyDuo e Clean Duo). L'app usa le cartelle se ci sono e le crea se mancano. Con il permesso `drive.file` però vede solo le cartelle create da lei: se `_duoDB` l'ha creata un'altra app nasce una seconda `_duoDB`, e si può spostare a mano `password-duo` dentro quella giusta (l'app ritrova il file dal suo ID).
+- **Dove sta il file:** nel Drive del Capofamiglia, nella cartella `_password-duo-DB` (l'app la usa se c'è e la crea se manca). Con il permesso `drive.file` l'app vede solo le cartelle create da lei: una `_password-duo-DB` creata a mano non si vede e ne nasce un'altra. Se sposti il file l'app lo ritrova comunque dal suo ID.
 - **Capofamiglia = proprietario del file su Drive.** Il ruolo si ricava ogni volta dai metadati di Drive (`owners`) confrontati con l'email dell'account: non da un campo
   nel file, che qualunque familiare con permesso di scrittura potrebbe modificare. Il file è creato con `writersCanShare: false`: **solo il proprietario può invitare o togliere persone**.
 - **Invito:** *Famiglia → Membri e condivisione → Invita*. L'app condivide il file con ruolo `writer` (Drive manda l'email con il link) e aggiunge il membro all'elenco.
