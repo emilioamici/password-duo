@@ -17,6 +17,23 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.8.0', date: '2026-12-15',
+    it: [
+      'Oltre agli account puoi salvare note sicure, carte di pagamento, documenti d\'identità e reti Wi‑Fi: scegli il tipo quando tocchi +.',
+      'Le carte mostrano circuito e ultime quattro cifre; numero, CVV e PIN restano nascosti finché non tocchi l\'occhio, e un controllo ti avvisa se il numero sembra sbagliato.',
+      'Carte e documenti con una data di scadenza mostrano «In scadenza» due mesi prima e «Scaduta» dopo.',
+      'Per ogni rete Wi‑Fi puoi mostrare un QR: chi lo inquadra con la fotocamera entra nella rete senza scrivere la password.',
+      'Nella Cassaforte puoi filtrare per tipo, e la ricerca trova anche intestatari, tipi di documento e nomi delle reti.',
+    ],
+    en: [
+      'Besides accounts you can now save secure notes, payment cards, ID documents and Wi‑Fi networks: pick the type when you tap +.',
+      'Cards show the network and last four digits; number, CVV and PIN stay hidden until you tap the eye, and a check warns you if the number looks wrong.',
+      'Cards and documents with an expiry date show «Expiring soon» two months before and «Expired» afterwards.',
+      'Each Wi‑Fi network can show a QR code: whoever scans it with the camera joins the network without typing the password.',
+      'In the Vault you can filter by type, and search also finds holders, document types and network names.',
+    ],
+  },
+  {
     version: '1.7.0', date: '2026-12-15',
     it: [
       '«Cerca logo» prova più siti insieme: quello della voce, i servizi più comuni (Poste, banche, gestori, streaming…) e il nome con .it, .com e altri domini.',

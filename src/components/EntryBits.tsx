@@ -37,3 +37,8 @@ export function PeopleTags({ people, max = 4 }: { people: Pick<MemberRec, 'id' |
     </>
   )
 }
+
+/** «Scaduta» o «In scadenza» (entro 60 giorni) per carte e documenti. */
+export function ExpiryBadge({ state, small = false }: { state: 'soon' | 'expired'; small?: boolean }) {
+  return <span className={`rounded-full bg-exp/10 px-2 py-0.5 font-semibold text-exp ${small ? 'text-[11px]' : ''}`} data-testid="expiry-badge">{state === 'expired' ? 'Scaduta' : 'In scadenza'}</span>
+}

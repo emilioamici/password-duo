@@ -66,8 +66,15 @@ export interface Category {
   deleted?: boolean
 }
 
+/** Tipo di voce: account (predefinito, `kind` assente), nota sicura, carta, documento d'identità o rete Wi‑Fi. */
+export type EntryKind = 'login' | 'note' | 'card' | 'identity' | 'wifi'
+
 export interface Entry {
   id: string
+  /** assente = account (le voci create prima della 1.8 sono tutte account) */
+  kind?: Exclude<EntryKind, 'login'>
+  /** campi propri del tipo (numero della carta, scadenza, SSID…), cifrati con la voce: vedi lib/kinds */
+  fields?: Record<string, string>
   title: string
   categoryId: string
   username: string

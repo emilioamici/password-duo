@@ -10,8 +10,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { clearBio } from '../lib/biometric'
 import { isLogo } from '../lib/logo'
+import { cleanFields } from '../lib/kinds'
 import {
-  GENERAL_CATEGORY_ID, type Category, type Entry, type Loc, type Prefs, type Visibility, type VaultFile,
+  GENERAL_CATEGORY_ID, type Category, type Entry, type EntryKind, type Loc, type Prefs, type Visibility, type VaultFile,
 } from '../types'
 import { uid } from '../services/cryptoService'
 import {
@@ -54,7 +55,7 @@ function writeJson(key: string, v: unknown) { try { localStorage.setItem(key, JS
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-export interface NewEntryInput { title: string; categoryId: string; username: string; password: string; url: string; notes: string; color?: string; logo?: string; expired?: boolean }
+export interface NewEntryInput { kind?: EntryKind; fields?: Record<string, string>; title: string; categoryId: string; username: string; password: string; url: string; notes: string; color?: string; logo?: string; expired?: boolean }
 
 interface Ctx {
   ready: boolean
@@ -553,7 +554,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
   const build = (id: string, i: NewEntryInput, base?: Entry): Entry => {
     const now = Date.now()
-    return { id, title: i.title.trim(), categoryId: i.categoryId || GENERAL_CATEGORY_ID, username: i.username.trim(), password: i.password, url: i.url.trim(), notes: i.notes, color: i.color, ...(i.logo && isLogo(i.logo) ? { logo: i.logo } : {}), ...(i.expired ? { expired: true } : {}), createdBy: base?.createdBy ?? mine(), createdAt: base?.createdAt ?? now, updatedAt: now }
+    const kind = i.kind && i.kind !== 'login' ? i.kind : undefined
+    const fields = cleanFields(i.kind ?? 'login', i.fields)
+    return { id, ...(kind ? { kind } : {}), ...(fields ? { fields } : {}), title: i.title.trim(), categoryId: i.categoryId || GENERAL_CATEGORY_ID, username: i.username.trim(), password: i.password, url: i.url.trim(), notes: i.notes, color: i.color, ...(i.logo && isLogo(i.logo) ? { logo: i.logo } : {}), ...(i.expired ? { expired: true } : {}), createdBy: base?.createdBy ?? mine(), createdAt: base?.createdAt ?? now, updatedAt: now }
   }
 
   /* dove sta una voce: comune, personale o in un gruppo di condivisione */
