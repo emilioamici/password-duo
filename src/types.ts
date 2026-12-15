@@ -66,6 +66,17 @@ export interface Category {
   deleted?: boolean
 }
 
+/** Versione precedente di una voce (cronologia): i campi che contano, com'erano fino a `at`. */
+export interface EntryVersion {
+  title: string
+  username: string
+  password: string
+  url: string
+  notes: string
+  /** fino a quando la voce era così (il suo `updatedAt` di allora) */
+  at: number
+}
+
 export interface Entry {
   id: string
   title: string
@@ -83,6 +94,8 @@ export interface Entry {
   pwChangedAt?: number
   /** promemoria di cambio: ogni quanti giorni cambiare la password (assente = nessun promemoria) */
   rotateDays?: number
+  /** versioni precedenti (la più recente per prima, al massimo 10), cifrate con la voce: per tornare indietro */
+  history?: EntryVersion[]
   /** id del membro che l'ha creata (solo le voci comuni: chi le ha create, o il Capofamiglia, può modificarle) */
   createdBy: string
   createdAt: number

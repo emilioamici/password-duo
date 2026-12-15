@@ -17,7 +17,8 @@ Stile grafico, autenticazione Google e regole di invito derivano da [Clean Duo](
 - **Generatore:** casuale crittografico, lunghezza 8–64, maiuscole/minuscole/numeri/simboli, indicatore di robustezza, uso in un tocco; controllo di una password esistente.
 - **Categorie:** comuni a tutta la famiglia; solo il Capofamiglia le crea, rinomina, ricolora ed elimina (le voci di una categoria eliminata passano a «Generale»).
 - **Impostazioni (come Money Duo):** aspetto, famiglia e membri (inviti, codice famiglia), sincronizzazione e account, sicurezza, backup, privacy e «Info sull’app» con versione e novità. Blocco automatico configurabile, «Blocca ora», cambio delle password.
-- **Importazione/Esportazione:** CSV o JSON (KeePass, Bitwarden, Chrome…) con anteprima e mappatura dei campi; esportazione del file cifrato `.enc.json`.
+- **Importazione/Esportazione:** CSV o JSON (Chrome / Edge, Bitwarden, KeePass, KeePassXC: riconosciuti dalle intestazioni) con anteprima e mappatura dei campi; le voci già presenti (stesso titolo, username e password) si saltano. **Backup cifrato** portatile (`password-duo-backup-*.json`, PBKDF2 + AES-GCM con una password solo del backup) con le voci che vedi, categorie, loghi e cronologia, che si reimporta da «Importa»; resta anche la copia del file di famiglia `.enc.json`.
+- **Cronologia:** a ogni modifica di titolo, username, password, sito o note la versione precedente resta nella voce (ultime 10, cifrate con lei), da vedere, copiare e ripristinare. Nel merge tra dispositivi le cronologie si uniscono e la copia che perde entra in cronologia.
 - **Offline:** copia locale cifrata in IndexedDB; sincronizzazione automatica all'apertura, dopo ogni modifica (2 s), al ritorno in primo piano, quando torna la rete e ogni 2 minuti; pulsante «Sync» manuale.
 - **Solo locale:** si può usare anche senza Google (cassaforte solo sul dispositivo) e collegarla a Drive in seguito.
 

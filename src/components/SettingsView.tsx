@@ -3,6 +3,7 @@ import { ChevronRight, Fingerprint, ScanFace, Cloud, CloudOff, Database, Downloa
 import { activeMembers, verifyPersonalSecret } from '../services/vaultModel'
 import { bioAvailable, bioName, clearBio, enableBio, getBio } from '../lib/biometric'
 import { detectPlatform } from '../lib/platform'
+import { MIN_BACKUP_PW, backupFileName } from '../lib/backup'
 import { THEME_NAME, getTheme } from '../lib/theme'
 import { useVault } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
@@ -99,6 +100,45 @@ function BiometricSetting() {
   )
 }
 
+function saveFile(text: string, name: string) {
+  const blob = new Blob([text], { type: 'application/json' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  document.body.appendChild(a); a.click(); a.remove()
+  window.setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+}
+
+/** Backup cifrato con una password solo sua: si riapre con «Importa», anche su un'altra cassaforte. */
+function EncryptedBackup() {
+  const { exportEncrypted } = useVault()
+  const { showToast } = useUi()
+  const [open, setOpen] = useState(false)
+  const [a, setA] = useState(''); const [b, setB] = useState('')
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
+  const bad = a.length < MIN_BACKUP_PW ? `Almeno ${MIN_BACKUP_PW} caratteri.` : a !== b ? 'Le due password non coincidono.' : ''
+  if (!open) return <button className="btn-primary w-full" onClick={() => setOpen(true)} data-testid="backup-open"><ShieldCheck size={18} />Backup cifrato</button>
+  return (
+    <form className="space-y-2 rounded-2xl bg-bg p-3" onSubmit={async (e) => {
+      e.preventDefault(); if (bad || busy) return
+      setBusy(true); setErr('')
+      try { saveFile(await exportEncrypted(a), backupFileName()); showToast('Backup cifrato scaricato'); setA(''); setB(''); setOpen(false) } catch (x) { setErr(msg(x)) } finally { setBusy(false) }
+    }}>
+      <p className="text-sm font-semibold">Backup cifrato</p>
+      <p className="text-xs text-muted">Contiene le password che vedi (comuni, condivise con te e personali) con categorie, loghi e cronologia, cifrate con una password scelta ora. Si riapre da «Importa». Conserva la password a parte: senza, il backup non si apre.</p>
+      <PasswordInput value={a} onChange={setA} autoComplete="new-password" placeholder="Password del backup" ariaLabel="Password del backup" />
+      <StrengthBar password={a} />
+      <PasswordInput value={b} onChange={setB} autoComplete="new-password" placeholder="Ripetila" ariaLabel="Ripeti la password del backup" />
+      {err && <p role="alert" className="rounded-xl bg-exp/10 p-2 text-xs text-exp">{err}</p>}
+      {a && bad && <p className="px-1 text-xs text-muted">{bad}</p>}
+      <div className="flex gap-2">
+        <button type="button" className="btn-soft flex-1" onClick={() => { setOpen(false); setA(''); setB(''); setErr('') }}>Annulla</button>
+        <button type="submit" className="btn-primary flex-[2]" disabled={busy || !!bad}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}Scarica backup</button>
+      </div>
+    </form>
+  )
+}
+
 /** Impostazioni a schede, come in Money Duo: ognuna si apre e si chiude (lo stato si ricorda su questo dispositivo). */
 export function SettingsView() {
   const app = useVault()
@@ -113,13 +153,8 @@ export function SettingsView() {
   const drive = meta.mode === 'drive'
 
   const download = () => {
-    const blob = new Blob([app.exportBackup()], { type: 'application/json' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `family-vault-db-${new Date().toISOString().slice(0, 10)}.enc.json`
-    document.body.appendChild(a); a.click(); a.remove()
-    window.setTimeout(() => URL.revokeObjectURL(a.href), 2000)
-    showToast('Backup cifrato scaricato')
+    saveFile(app.exportBackup(), `family-vault-db-${new Date().toISOString().slice(0, 10)}.enc.json`)
+    showToast('Copia del file di famiglia scaricata')
   }
 
   const syncLabel = !drive ? 'Solo su questo dispositivo' : status === 'idle' ? 'Sincronizzata con Google Drive' : status === 'offline' ? 'Offline' : status === 'auth' ? 'Riconnessione necessaria' : status === 'error' ? 'Errore' : 'Sincronizzazione…'
@@ -197,12 +232,15 @@ export function SettingsView() {
           <ShieldCheck className="text-brand" /><span className="flex-1"><span className="block font-bold">Privacy e contatti</span><span className="text-xs text-muted">Dove stanno i tuoi dati e come scriverci</span></span><ChevronRight className="text-muted" />
         </a>
 
-        <Accordion title="Backup e dati" icon={<Database size={20} />} open={!!open.data} onToggle={() => flip('data')} summary="Esporta il file cifrato, importa da CSV/JSON">
-          <div className="grid grid-cols-2 gap-2">
-            <button className="btn-soft" onClick={download}><Download size={18} />Esporta</button>
-            <button className="btn-soft" onClick={() => openImport(true)}><FileUp size={18} />Importa</button>
+        <Accordion title="Backup e dati" icon={<Database size={20} />} open={!!open.data} onToggle={() => flip('data')} summary="Backup cifrato, importa da Chrome, Bitwarden, KeePass">
+          <div className="space-y-2">
+            <EncryptedBackup />
+            <div className="grid grid-cols-2 gap-2">
+              <button className="btn-soft" onClick={() => openImport(true)} data-testid="import-open"><FileUp size={18} />Importa</button>
+              <button className="btn-soft !text-xs" onClick={download}><Download size={16} />File di famiglia</button>
+            </div>
           </div>
-          <p className="mt-3 px-1 text-xs text-muted">«Esporta» scarica una copia del file <span className="font-mono">.enc.json</span>: resta cifrata e si apre solo con le vostre password. «Importa» legge un CSV o un JSON (KeePass, Bitwarden, Chrome…).</p>
+          <p className="mt-3 px-1 text-xs text-muted">«Importa» legge le esportazioni di Chrome, Bitwarden e KeePass (CSV o JSON) e i backup cifrati di Password Duo; le voci già presenti si saltano. «File di famiglia» scarica una copia del file <span className="font-mono">.enc.json</span> com’è su Drive: resta cifrata e si apre solo con le vostre password.</p>
         </Accordion>
 
         <AppInfo open={!!open.about} onToggle={() => flip('about')} />

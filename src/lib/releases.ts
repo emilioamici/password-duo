@@ -17,7 +17,7 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    version: '1.8.0', date: '2026-12-15',
+    version: '1.9.0', date: '2026-12-15',
     it: [
       'Nuova «Salute password» nella Cassaforte: un punteggio da 0 a 100 e l\'elenco delle password deboli, riusate su più account o che non cambi da più di un anno; tocca una voce per sistemarla.',
       '«Controlla violazioni» verifica con Have I Been Pwned se le tue password sono comparse in fughe di dati: dal dispositivo escono solo i primi 5 caratteri dell\'impronta di ogni password, mai la password.',
@@ -29,6 +29,21 @@ export const RELEASES: Release[] = [
       '«Check breaches» uses Have I Been Pwned to see whether your passwords appeared in data leaks: only the first 5 characters of each password\'s fingerprint leave the device, never the password.',
       'Each entry can have a change reminder (3 months, 6 months or 1 year): the Vault warns you when the deadline is near and when it is time to change it.',
       'Password cards show the problems found («Weak», «Reused», «Change now»…), and an entry\'s detail says how long ago the password was last changed.',
+    ],
+  },
+  {
+    version: '1.8.0', date: '2026-12-15',
+    it: [
+      'Cronologia delle password: quando cambi password, username, sito o note di una voce, la versione di prima resta salvata (fino a 10), cifrata insieme alla voce.',
+      'Dal dettaglio della voce apri «Cronologia» per vedere o copiare una password precedente e ripristinarla con due tocchi; la versione attuale resta in cronologia.',
+      'Importa riconosce le esportazioni di Chrome / Edge, Bitwarden, KeePass e KeePassXC (CSV o JSON) e salta le voci che hai già.',
+      'Nuovo «Backup cifrato» in Impostazioni → Backup e dati: scarica le password che vedi, con categorie, loghi e cronologia, protette da una password scelta per il backup; si riapre da «Importa».',
+    ],
+    en: [
+      'Password history: when you change an entry\'s password, username, website or notes, the previous version is kept (up to 10), encrypted together with the entry.',
+      'Open «History» in the entry details to view or copy a previous password and restore it with two taps; the current version stays in the history.',
+      'Import recognises exports from Chrome / Edge, Bitwarden, KeePass and KeePassXC (CSV or JSON) and skips the entries you already have.',
+      'New «Encrypted backup» in Settings → Backup and data: download the passwords you can see, with categories, logos and history, protected by a password chosen for the backup; restore it from «Import».',
     ],
   },
   {

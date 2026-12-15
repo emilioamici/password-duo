@@ -135,6 +135,48 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
     const shown = await page.textContent('[data-testid=pw-value]')
     if (!/^•+$/.test(hidden) || /•/.test(shown)) errs.push('mostra/nascondi non funziona')
     await page.screenshot({ path: `${S}/shots/${scheme}-8-detail.png` })
+    if (scheme === 'light') {
+      // cronologia: cambio la password, la vecchia resta in cronologia e si ripristina
+      const closeSheet = async () => { await page.click('[role=dialog] [aria-label="Chiudi"]'); await page.waitForSelector('[role=dialog]', { state: 'detached' }) }
+      await closeSheet()
+      await page.click('[aria-label="Apri Netflix"]'); await page.click('button:has-text("Modifica")')
+      await page.fill('[aria-label="Password della voce"]', 'nuova-password-e2e'); await page.click('button:has-text("Salva")')
+      await page.click('[aria-label="Apri Netflix"]'); await page.click('[data-testid=entry-history] button[aria-expanded]')
+      if (await page.locator('[data-testid=history-item]').count() !== 1) errs.push('cronologia: attesa 1 versione')
+      await page.click('[aria-label="Mostra password precedente"]')
+      if ((await page.textContent('[data-testid=history-pw]')) !== shown) errs.push('cronologia: password precedente sbagliata')
+      await page.screenshot({ path: `${S}/shots/${scheme}-9-history.png` })
+      await page.click('button:has-text("Ripristina questa versione")'); await page.click('button:has-text("Tocca ancora per ripristinare")')
+      await page.waitForSelector('text=Versione ripristinata')
+      await page.click('[aria-label="Mostra password"]')
+      if ((await page.textContent('[data-testid=pw-value]')) !== shown) errs.push('ripristino non riuscito')
+      if ((await page.textContent('[data-testid=history-item]')).includes('nuova-password-e2e')) errs.push('la password mostrata senza toccare «Mostra»')
+      await closeSheet()
+      // backup cifrato: si scarica e si reimporta (tutte le voci sono già presenti → nessun doppione)
+      await page.click('nav [aria-label="Impostazioni"]'); await page.waitForTimeout(300)
+      if (!(await page.locator('[data-testid=backup-open]').count())) await page.click('button[aria-expanded]:has-text("Backup e dati")')
+      await page.click('[data-testid=backup-open]')
+      await page.fill('[aria-label="Password del backup"]', 'backup-e2e-2026'); await page.fill('[aria-label="Ripeti la password del backup"]', 'backup-e2e-2026')
+      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('button:has-text("Scarica backup")')])
+      const bpath = `${S}/backup.json`; await dl.saveAs(bpath)
+      const btext = require('fs').readFileSync(bpath, 'utf8')
+      for (const x of ['Netflix', 'nuova-password-e2e', shown]) if (btext.includes(x)) errs.push('PLAINTEXT nel backup: ' + x)
+      await page.click('[data-testid=import-open]')
+      await page.setInputFiles('[data-testid=import-file]', bpath)
+      await page.fill('[aria-label="Password del backup"]', 'sbagliata-davvero'); await page.click('button:has-text("Apri il backup")')
+      await page.waitForSelector('text=Password del backup errata', { timeout: 20000 })
+      await page.fill('[aria-label="Password del backup"]', 'backup-e2e-2026'); await page.click('button:has-text("Apri il backup")')
+      await page.waitForSelector('[data-testid=import-dups]', { timeout: 20000 })
+      if (!(await page.locator('button:has-text("Importa 0 voci")').isDisabled())) errs.push('backup: doppioni non saltati')
+      await page.click('button:has-text("Indietro")')
+      // CSV esportato da Chrome
+      const csv = `${S}/chrome.csv`; require('fs').writeFileSync(csv, 'name,url,username,password,note\nposte.it,https://www.poste.it/,anna@example.com,pw-poste-1,\n')
+      await page.setInputFiles('[data-testid=import-file]', csv)
+      await page.waitForSelector('[data-testid=import-summary]:has-text("Chrome")')
+      await page.screenshot({ path: `${S}/shots/${scheme}-10-import.png` })
+      await page.click('button:has-text("Importa 1 voci")')
+      await page.click('nav [aria-label="Cassaforte"]'); await page.waitForSelector('[data-testid=count]:has-text("3")')
+    }
     // controlli di design
     const checks = await page.evaluate(() => {
       const bf = (el) => el ? getComputedStyle(el).backdropFilter : 'none'
@@ -145,6 +187,7 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
       }
     })
     console.log(scheme, JSON.stringify(checks), errs.length ? errs : 'no errors')
+    if (errs.some((e) => /cronologia|ripristino|backup|PLAINTEXT|Mostra/.test(e))) process.exitCode = 1
     await ctx.close()
   }
   await browser.close()
