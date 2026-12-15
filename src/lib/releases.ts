@@ -17,7 +17,7 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    version: '1.8.0', date: '2026-12-15',
+    version: '1.10.0', date: '2026-12-15',
     it: [
       'Oltre agli account puoi salvare note sicure, carte di pagamento, documenti d\'identità e reti Wi‑Fi: scegli il tipo quando tocchi +.',
       'Le carte mostrano circuito e ultime quattro cifre; numero, CVV e PIN restano nascosti finché non tocchi l\'occhio, e un controllo ti avvisa se il numero sembra sbagliato.',
@@ -31,6 +31,21 @@ export const RELEASES: Release[] = [
       'Cards and documents with an expiry date show «Expiring soon» two months before and «Expired» afterwards.',
       'Each Wi‑Fi network can show a QR code: whoever scans it with the camera joins the network without typing the password.',
       'In the Vault you can filter by type, and search also finds holders, document types and network names.',
+    ],
+  },
+  {
+    version: '1.8.0', date: '2026-12-15',
+    it: [
+      'Cronologia delle password: quando cambi password, username, sito o note di una voce, la versione di prima resta salvata (fino a 10), cifrata insieme alla voce.',
+      'Dal dettaglio della voce apri «Cronologia» per vedere o copiare una password precedente e ripristinarla con due tocchi; la versione attuale resta in cronologia.',
+      'Importa riconosce le esportazioni di Chrome / Edge, Bitwarden, KeePass e KeePassXC (CSV o JSON) e salta le voci che hai già.',
+      'Nuovo «Backup cifrato» in Impostazioni → Backup e dati: scarica le password che vedi, con categorie, loghi e cronologia, protette da una password scelta per il backup; si riapre da «Importa».',
+    ],
+    en: [
+      'Password history: when you change an entry\'s password, username, website or notes, the previous version is kept (up to 10), encrypted together with the entry.',
+      'Open «History» in the entry details to view or copy a previous password and restore it with two taps; the current version stays in the history.',
+      'Import recognises exports from Chrome / Edge, Bitwarden, KeePass and KeePassXC (CSV or JSON) and skips the entries you already have.',
+      'New «Encrypted backup» in Settings → Backup and data: download the passwords you can see, with categories, logos and history, protected by a password chosen for the backup; restore it from «Import».',
     ],
   },
   {

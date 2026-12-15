@@ -69,6 +69,19 @@ export interface Category {
 /** Tipo di voce: account (predefinito, `kind` assente), nota sicura, carta, documento d'identità o rete Wi‑Fi. */
 export type EntryKind = 'login' | 'note' | 'card' | 'identity' | 'wifi'
 
+/** Versione precedente di una voce (cronologia): i campi che contano, com'erano fino a `at`. */
+export interface EntryVersion {
+  title: string
+  username: string
+  password: string
+  url: string
+  notes: string
+  /** campi propri del tipo (carta, documento, Wi‑Fi), se la voce ne ha */
+  fields?: Record<string, string>
+  /** fino a quando la voce era così (il suo `updatedAt` di allora) */
+  at: number
+}
+
 export interface Entry {
   id: string
   /** assente = account (le voci create prima della 1.8 sono tutte account) */
@@ -86,6 +99,8 @@ export interface Entry {
   logo?: string
   /** account scaduto o non più usato: finisce in fondo agli elenchi, nella sezione «Account scaduti» */
   expired?: boolean
+  /** versioni precedenti (la più recente per prima, al massimo 10), cifrate con la voce: per tornare indietro */
+  history?: EntryVersion[]
   /** id del membro che l'ha creata (solo le voci comuni: chi le ha create, o il Capofamiglia, può modificarle) */
   createdBy: string
   createdAt: number

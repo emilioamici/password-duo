@@ -59,3 +59,15 @@ describe('tipi di voce', () => {
     expect(summary({ ...base, kind: 'note', notes: 'segreto' })).toBe('Nota sicura')
   })
 })
+
+describe('cronologia dei nuovi tipi', () => {
+  it('cambiare il numero della carta mette la versione di prima in cronologia, con i suoi campi', async () => {
+    const { withHistory, changedFields } = await import('./history')
+    const old: Entry = { ...base, kind: 'card', fields: { number: '4111111111111111' }, updatedAt: 1 }
+    const next = withHistory(old, { ...old, fields: { number: '5500000000000004' }, updatedAt: 2 })
+    expect(next.history).toHaveLength(1)
+    expect(next.history![0].fields).toEqual({ number: '4111111111111111' })
+    expect(changedFields(next.history![0], next)).toEqual(['fields'])
+    expect(withHistory(next, { ...next, updatedAt: 3 }).history).toHaveLength(1)
+  })
+})

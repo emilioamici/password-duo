@@ -15,6 +15,7 @@
 import {
   DecryptError, decryptJson, deriveKey, encryptJson, importGroupKey, importPrivateKey, newGroupKey, newKdf, newKeyPair, uid, unwrapGroupKey, wrapGroupKey,
 } from './cryptoService'
+import { mergeEntryCopies } from '../lib/history'
 import {
   GENERAL_CATEGORY_ID, type Block, type Category, type CommonData, type Entry, type Kdf, type KeyPairRec, type MemberRec,
   type PersonalData, type Sealed, type SharedData, type SharedRec, type VaultFile,
@@ -86,9 +87,17 @@ export function mergeRecords<T extends Rec>(a: T[], b: T[]): T[] {
   return [...map.values()].sort((x, y) => (x.id < y.id ? -1 : 1))
 }
 
+/** Come mergeRecords, ma per le voci: la copia che perde lascia la sua versione (e la sua cronologia) nella cronologia di quella che vince. */
+export function mergeEntries(a: Entry[], b: Entry[]): Entry[] {
+  const won = mergeRecords(a, b)
+  const all = new Map<string, Entry[]>()
+  for (const e of [...a, ...b]) all.set(e.id, [...(all.get(e.id) ?? []), e])
+  return won.map((w) => (all.get(w.id) ?? []).reduce((acc, x) => (x === w ? acc : mergeEntryCopies(acc, x)), w))
+}
+
 export const mergeCommon = (a: CommonData, b: CommonData): CommonData => ({
   categories: mergeRecords(a.categories, b.categories),
-  entries: mergeRecords(a.entries, b.entries),
+  entries: mergeEntries(a.entries, b.entries),
 })
 /** Le chiavi private non si buttano mai (servono ad aprire i gruppi creati per ciascuna): unione, la più vecchia per prima. */
 export function mergeKeys(a: KeyPairRec[] = [], b: KeyPairRec[] = []): KeyPairRec[] {
@@ -99,12 +108,12 @@ export function mergeKeys(a: KeyPairRec[] = [], b: KeyPairRec[] = []): KeyPairRe
 export const mergePersonal = (a: PersonalData, b: PersonalData): PersonalData => {
   const family = !a.family ? b.family : !b.family ? a.family : b.family.at > a.family.at ? b.family : a.family
   const keys = mergeKeys(a.keys, b.keys)
-  const out: PersonalData = { entries: mergeRecords(a.entries, b.entries) }
+  const out: PersonalData = { entries: mergeEntries(a.entries, b.entries) }
   if (family) out.family = family
   if (keys.length) out.keys = keys
   return out
 }
-export const mergeShared = (a: SharedData, b: SharedData): SharedData => ({ entries: mergeRecords(a.entries, b.entries) })
+export const mergeShared = (a: SharedData, b: SharedData): SharedData => ({ entries: mergeEntries(a.entries, b.entries) })
 
 export function defaultCategories(now = Date.now()): Category[] {
   const c = (id: string, name: string, icon: string, color: string): Category => ({ id, name, icon, color, updatedAt: now })
