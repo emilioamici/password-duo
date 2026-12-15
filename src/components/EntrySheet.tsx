@@ -4,7 +4,7 @@ import { GENERAL_CATEGORY_ID, type Entry, type Loc, type Scope, type Visibility 
 import { activeMembers, canEditCommon } from '../services/vaultModel'
 import { copyText } from '../lib/clipboard'
 import { liveCategories } from '../lib/entries'
-import { findLogo, guessDomain, toLogo } from '../lib/logo'
+import { domainCandidates, findLogos, toLogo, validDomain, type FoundLogo } from '../lib/logo'
 import { useVault, type NewEntryInput } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
 import { GeneratorPanel, quickGenerate } from './GeneratorPanel'
@@ -50,6 +50,8 @@ export function EntrySheet() {
   const [showPw, setShowPw] = useState(false)
   const [gen, setGen] = useState(false)
   const [logoBusy, setLogoBusy] = useState(false)
+  const [logoResults, setLogoResults] = useState<FoundLogo[] | null>(null)
+  const [logoSite, setLogoSite] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
 
   // Il form si azzera SOLO all'apertura del foglio (o su un'altra voce), mai perché una sincronizzazione in background
@@ -58,7 +60,7 @@ export function EntrySheet() {
   foundRef.current = found
   useEffect(() => {
     if (!entrySheet) return
-    setShowPw(false); setGen(false)
+    setShowPw(false); setGen(false); setLogoResults(null); setLogoSite('')
     const cur = foundRef.current
     if (cur) {
       const e: Entry = cur.entry
@@ -97,13 +99,17 @@ export function EntrySheet() {
     showToast(found ? 'Voce aggiornata' : scope === 'common' ? 'Voce comune salvata' : scope === 'shared' ? 'Voce condivisa salvata' : 'Voce personale salvata')
     close()
   }
-  const searchLogo = async () => {
-    const d = guessDomain(f.url, f.title)
-    if (!d) { showToast('Scrivi il titolo o il sito web per cercare il logo'); return }
+  /** cerca su più siti (dall'indirizzo, dai servizi noti e dal titolo con .it, .com…) e fa scegliere tra i loghi trovati */
+  const searchLogo = async (site?: string) => {
+    const s = site?.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '')
+    if (site !== undefined && !(s && validDomain(s))) { showToast('Scrivi un sito valido, per esempio poste.it'); return }
+    const ds = s ? [s] : domainCandidates(f.url, f.title)
+    if (!ds.length) { showToast('Scrivi il titolo o il sito web per cercare il logo'); return }
     setLogoBusy(true)
     try {
-      const logo = await findLogo(d)
-      if (logo) { set('logo', logo); showToast(`Logo di ${d} trovato`) } else showToast(`Nessun logo trovato per ${d}: caricalo tu`)
+      const found = await findLogos(ds)
+      setLogoResults((prev) => (s && prev ? [...found, ...prev.filter((p) => !found.some((x) => x.logo === p.logo))] : found))
+      if (!found.length) showToast(s ? `Nessun logo trovato su ${s}` : 'Nessun logo trovato: prova con il sito o caricalo tu')
     } finally { setLogoBusy(false) }
   }
   const uploadLogo = async (file: File | undefined) => {
@@ -157,7 +163,29 @@ export function EntrySheet() {
             {f.logo && <button type="button" className="chip !text-xs" onClick={() => set('logo', undefined)}><X size={14} />Togli logo</button>}
             <input ref={fileInput} type="file" accept="image/*" className="hidden" aria-label="File del logo" data-testid="logo-file" onChange={(e) => { void uploadLogo(e.target.files?.[0]); e.target.value = '' }} />
           </div>
-          {!f.logo && <p className="mt-1.5 px-1 text-xs text-muted">«Cerca logo» usa il sito web (o il titolo) per trovare il logo su internet; senza logo si usa l’iniziale sul colore che scegli.</p>}
+          {logoResults && (
+            <div className="mt-2 rounded-2xl border border-line bg-bg/60 p-3" data-testid="logo-results">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-muted">{logoResults.length ? 'Tocca il logo giusto' : 'Nessun logo trovato'}</p>
+                <button type="button" className="p-1 text-muted" onClick={() => setLogoResults(null)} aria-label="Chiudi i loghi trovati"><X size={16} /></button>
+              </div>
+              {logoResults.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {logoResults.map((r) => (
+                    <button key={r.domain} type="button" onClick={() => { set('logo', r.logo); setLogoResults(null) }} aria-label={`Usa il logo di ${r.domain}`} className={`flex w-[72px] flex-col items-center gap-1 rounded-xl p-1.5 active:scale-95 ${f.logo === r.logo ? 'bg-brand/10 ring-2 ring-brand' : ''}`}>
+                      <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl border border-line bg-white"><img src={r.logo} alt="" className="h-[78%] w-[78%] object-contain" /></span>
+                      <span className="w-full truncate text-center text-[10px] text-muted">{r.domain}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="mt-2 flex gap-2">
+                <input className="input !py-2 !text-sm" value={logoSite} onChange={(e) => setLogoSite(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void searchLogo(logoSite) } }} placeholder="Altro sito, es. poste.it" aria-label="Sito in cui cercare il logo" inputMode="url" autoCapitalize="none" autoCorrect="off" />
+                <button type="button" className="btn-soft !px-3 !text-xs" onClick={() => void searchLogo(logoSite)} disabled={logoBusy || !logoSite.trim()}>Cerca</button>
+              </div>
+            </div>
+          )}
+          {!f.logo && !logoResults && <p className="mt-1.5 px-1 text-xs text-muted">«Cerca logo» prova il sito web e il titolo con più domini (.it, .com…) e ti fa scegliere il logo giusto; senza logo si usa l’iniziale sul colore che scegli.</p>}
           <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Colore">
             {PICK_COLORS.map((c) => (
               <button key={c} type="button" aria-label={`Colore ${c}`} aria-pressed={color === c} onClick={() => set('color', c)} className={`h-7 w-7 rounded-full transition active:scale-90 ${color === c ? 'ring-2 ring-brand ring-offset-2 ring-offset-surface' : ''}`} style={{ background: c }} />
