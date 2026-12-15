@@ -47,4 +47,6 @@ export async function openBackup(file: BackupFile, password: string): Promise<Ba
 export const backupFileName = (d = new Date()) => `password-duo-backup-${d.toISOString().slice(0, 10)}.json`
 
 /** Chiave per riconoscere una voce già presente (stesso titolo, username e password). */
-export const dupKey = (e: { title: string; username: string; password: string }) => `${e.title.trim().toLowerCase()}\u0000${e.username.trim().toLowerCase()}\u0000${e.password}`
+import { fieldsKey } from './history'
+
+export const dupKey = (e: { title: string; username: string; password: string; kind?: string; fields?: Record<string, string> }) => `${e.title.trim().toLowerCase()}\u0000${e.username.trim().toLowerCase()}\u0000${e.password}\u0000${e.kind ?? ''}\u0000${fieldsKey(e.fields)}`

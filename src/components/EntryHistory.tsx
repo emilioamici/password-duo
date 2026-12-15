@@ -34,11 +34,11 @@ export function EntryHistory({ entry, canEdit, onCopy, onRestore }: { entry: Ent
                 <p className="text-xs text-muted">Versione del {when(v.at)}{fields.length ? ` · poi cambiato: ${fields.join(', ').toLowerCase()}` : ''}</p>
                 {v.title !== entry.title && <p className="mt-1 font-semibold">{v.title}</p>}
                 {v.username && <p className="truncate text-xs text-muted">{v.username}</p>}
-                <div className="mt-1.5 flex items-center gap-2">
+                {(v.password || !entry.kind) && <div className="mt-1.5 flex items-center gap-2">
                   <span className="min-w-0 flex-1 break-all font-mono text-[13px]" data-testid="history-pw">{shown === i ? v.password || '—' : '•'.repeat(Math.min(v.password.length || 6, 16))}</span>
                   <button type="button" className="p-1 text-muted" onClick={() => setShown(shown === i ? null : i)} aria-label={shown === i ? 'Nascondi password precedente' : 'Mostra password precedente'}>{shown === i ? <EyeOff size={16} /> : <Eye size={16} />}</button>
                   {v.password && <button type="button" className="p-1 text-brand" onClick={() => onCopy(v.password)} aria-label="Copia password precedente"><Copy size={16} /></button>}
-                </div>
+                </div>}
                 {canEdit && (
                   <button type="button" className="btn-soft mt-2 w-full !py-1.5 !text-xs" onClick={() => { if (armed === i) { setArmed(null); onRestore(v) } else setArmed(i) }}>
                     <RotateCcw size={14} />{armed === i ? 'Tocca ancora per ripristinare' : 'Ripristina questa versione'}

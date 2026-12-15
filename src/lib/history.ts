@@ -7,21 +7,25 @@ import type { Entry, EntryVersion } from '../types'
 export const HISTORY_MAX = 10
 const FIELDS = ['title', 'username', 'password', 'url', 'notes'] as const
 type Tracked = (typeof FIELDS)[number]
-export const FIELD_LABEL: Record<Tracked, string> = { title: 'Titolo', username: 'Username', password: 'Password', url: 'Sito web', notes: 'Note' }
+export const FIELD_LABEL: Record<Tracked | 'fields', string> = { title: 'Titolo', username: 'Username', password: 'Password', url: 'Sito web', notes: 'Note', fields: 'Dettagli' }
 
 /** La voce com'è adesso, come versione della cronologia. */
-export const snapshot = (e: Entry): EntryVersion => ({ title: e.title, username: e.username, password: e.password, url: e.url, notes: e.notes, at: e.updatedAt })
+export const snapshot = (e: Entry): EntryVersion => ({ title: e.title, username: e.username, password: e.password, url: e.url, notes: e.notes, ...(e.fields && Object.keys(e.fields).length ? { fields: { ...e.fields } } : {}), at: e.updatedAt })
 
-const key = (v: EntryVersion) => `${v.at}\u0000${FIELDS.map((f) => v[f]).join('\u0000')}`
-const sameFields = (a: Pick<Entry, Tracked>, b: Pick<Entry, Tracked>) => FIELDS.every((f) => a[f] === b[f])
+/** I campi propri del tipo (carta, documento, Wi‑Fi) come testo confrontabile. */
+export const fieldsKey = (f: Record<string, string> | undefined): string => (f ? Object.keys(f).filter((k) => f[k]).sort().map((k) => `${k}=${f[k]}`).join('\u0001') : '')
+type WithFields = Pick<Entry, Tracked> & { fields?: Record<string, string> }
+
+const key = (v: EntryVersion) => `${v.at}\u0000${FIELDS.map((f) => v[f]).join('\u0000')}\u0000${fieldsKey(v.fields)}`
+const sameFields = (a: WithFields, b: WithFields) => FIELDS.every((f) => a[f] === b[f]) && fieldsKey(a.fields) === fieldsKey(b.fields)
 
 /** Campi che cambiano tra una versione e la successiva (per dire «Password cambiata», «Username e note cambiati»…). */
-export const changedFields = (from: Pick<Entry, Tracked>, to: Pick<Entry, Tracked>): Tracked[] => FIELDS.filter((f) => from[f] !== to[f])
+export const changedFields = (from: WithFields, to: WithFields): (Tracked | 'fields')[] => [...FIELDS.filter((f) => from[f] !== to[f]), ...(fieldsKey(from.fields) !== fieldsKey(to.fields) ? ['fields' as const] : [])]
 
 /** Unisce più cronologie: senza doppioni, la più recente per prima, al massimo HISTORY_MAX. Scarta le versioni uguali alla voce attuale. */
-export function mergeHistory(current: Pick<Entry, Tracked> | null, ...lists: (EntryVersion[] | undefined)[]): EntryVersion[] {
+export function mergeHistory(current: WithFields | null, ...lists: (EntryVersion[] | undefined)[]): EntryVersion[] {
   const map = new Map<string, EntryVersion>()
-  for (const l of lists) for (const v of l ?? []) if (v && typeof v.at === 'number' && !map.has(key(v))) map.set(key(v), { title: v.title ?? '', username: v.username ?? '', password: v.password ?? '', url: v.url ?? '', notes: v.notes ?? '', at: v.at })
+  for (const l of lists) for (const v of l ?? []) if (v && typeof v.at === 'number' && !map.has(key(v))) map.set(key(v), { title: v.title ?? '', username: v.username ?? '', password: v.password ?? '', url: v.url ?? '', notes: v.notes ?? '', ...(v.fields && typeof v.fields === 'object' && Object.keys(v.fields).length ? { fields: { ...v.fields } } : {}), at: v.at })
   const all = [...map.values()].filter((v) => !current || !sameFields(v, current))
   // a parità di data, ordine deterministico (serve al merge tra dispositivi)
   all.sort((a, b) => b.at - a.at || (key(a) < key(b) ? -1 : 1))

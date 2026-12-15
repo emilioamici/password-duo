@@ -50,7 +50,7 @@ export function ImportSheet() {
       const byId = new Map(backup.categories.map((c) => [c.id, c.name]))
       return backup.entries.map((e) => {
         const catId = cats.some((c) => c.id === e.categoryId) ? e.categoryId : categoryFor(byId.get(e.categoryId) ?? '', cats)
-        return { title: e.title || 'Senza titolo', categoryId: catId, username: e.username ?? '', password: e.password ?? '', url: e.url ?? '', notes: e.notes ?? '', color: e.color, logo: e.logo, expired: e.expired, rotateDays: e.rotateDays, pwChangedAt: e.pwChangedAt, history: e.history, group: '' }
+        return { kind: e.kind, fields: e.fields, title: e.title || 'Senza titolo', categoryId: catId, username: e.username ?? '', password: e.password ?? '', url: e.url ?? '', notes: e.notes ?? '', color: e.color, logo: e.logo, expired: e.expired, rotateDays: e.rotateDays, pwChangedAt: e.pwChangedAt, history: e.history, group: '' }
       })
     }
     if (!table) return []
