@@ -10,8 +10,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { clearBio } from '../lib/biometric'
 import { isLogo } from '../lib/logo'
+import { mergeHistory, withHistory } from '../lib/history'
+import { makeBackup, type BackupEntry } from '../lib/backup'
 import {
-  GENERAL_CATEGORY_ID, type Category, type Entry, type Loc, type Prefs, type Visibility, type VaultFile,
+  GENERAL_CATEGORY_ID, type Category, type Entry, type EntryVersion, type Loc, type Prefs, type Visibility, type VaultFile,
 } from '../types'
 import { uid } from '../services/cryptoService'
 import {
@@ -55,6 +57,8 @@ function writeJson(key: string, v: unknown) { try { localStorage.setItem(key, JS
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 export interface NewEntryInput { title: string; categoryId: string; username: string; password: string; url: string; notes: string; color?: string; logo?: string; expired?: boolean }
+/** voce da importare: come una nuova, più l'eventuale cronologia (dai backup di Password Duo) */
+export interface ImportItem extends NewEntryInput { history?: EntryVersion[] }
 
 interface Ctx {
   ready: boolean
@@ -93,7 +97,7 @@ interface Ctx {
   addEntry: (vis: Visibility, input: NewEntryInput) => void
   updateEntry: (loc: Loc, id: string, input: NewEntryInput, vis?: Visibility) => void
   deleteEntry: (loc: Loc, id: string) => void
-  importEntries: (items: NewEntryInput[], scope: 'common' | 'personal') => number
+  importEntries: (items: ImportItem[], scope: 'common' | 'personal') => number
   saveCategory: (c: { id?: string; name: string; icon: string; color: string }) => void
   deleteCategory: (id: string) => void
   /* famiglia */
@@ -103,6 +107,8 @@ interface Ctx {
   changeFamilyPw: (newPassword: string) => Promise<void>
   changePersonalPw: (newSecret: string) => Promise<void>
   exportBackup: () => string
+  /** backup cifrato con una password a parte: le voci che vedo, con categorie, loghi e cronologia (JSON da scaricare) */
+  exportEncrypted: (password: string) => Promise<string>
   syncNow: () => Promise<void>
   resetLocal: () => Promise<void>
 }
@@ -602,7 +608,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     const old = listAt(s, loc).find((x) => x.id === id)
     if (!old) return
     if (loc.scope !== 'personal' && !canEditCommon(old, s.memberId, ownerNow())) return
-    const e = build(id, input, old)
+    const e = withHistory(old, build(id, input, old)) // la versione di prima entra nella cronologia
     const target = vis ?? (loc.scope === 'shared' ? null : { scope: loc.scope } as Visibility)
     if (!target) { patchSession((x) => editAt(x, loc, (l) => l.map((y) => (y.id === id ? e : y))), partsOf(loc)); return }
     withLoc(target, (to) => {
@@ -626,7 +632,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     if (!s || !items.length) return 0
     // un membro non può creare categorie: i gruppi sconosciuti finiscono in «Generale»
     const known = new Set(s.common.categories.filter((c) => !c.deleted).map((c) => c.id))
-    const made = items.map((i) => build(uid('e'), { ...i, categoryId: known.has(i.categoryId) ? i.categoryId : GENERAL_CATEGORY_ID }))
+    const made = items.map((i) => {
+      const e = build(uid('e'), { ...i, categoryId: known.has(i.categoryId) ? i.categoryId : GENERAL_CATEGORY_ID })
+      const history = mergeHistory(e, i.history)
+      return history.length ? { ...e, history } : e
+    })
     patchSession((x) => editAt(x, { scope }, (l) => [...l, ...made]), partsOf({ scope }))
     return made.length
   }
@@ -710,6 +720,15 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
   const exportBackup = useCallback(() => JSON.stringify(parseVault(fileRef.current), null, 2), [])
 
+  const exportEncrypted = useCallback(async (password: string) => {
+    const s = sessionRef.current; const f = fileRef.current
+    if (!s || !f) throw new Error('Sblocca prima la cassaforte.')
+    const live = (l: Entry[], scope: BackupEntry['scope']) => l.filter((e) => !e.deleted).map((e) => ({ ...e, scope }))
+    const entries = [...live(s.common.entries, 'common'), ...Object.values(s.groups).flatMap((g) => live(g.data.entries, 'shared')), ...live(s.personal.entries, 'personal')]
+    const categories = s.common.categories.filter((c) => !c.deleted).map((c) => ({ id: c.id, name: c.name }))
+    return JSON.stringify(await makeBackup({ houseName: f.houseName, exportedAt: Date.now(), categories, entries }, password), null, 2)
+  }, [])
+
   const resetLocal = useCallback(async () => { await disconnect() }, [disconnect])
 
   const isOwner = meta.mode === 'local' || (!!user && !!meta.ownerEmail && user.email === meta.ownerEmail)
@@ -719,7 +738,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     meId: meta.memberId, offlineSkipped, setOfflineSkipped, lockReason, notice, setNotice,
     connect, reconnect, createHouse, createLocal, upgradeToDrive, joinHouse, disconnect, unlock, lock,
     addEntry, updateEntry, deleteEntry, importEntries, saveCategory, deleteCategory,
-    shareWith, removeFamilyMember, renameHouse, changeFamilyPw, changePersonalPw, exportBackup, syncNow, resetLocal,
+    shareWith, removeFamilyMember, renameHouse, changeFamilyPw, changePersonalPw, exportBackup, exportEncrypted, syncNow, resetLocal,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [ready, meta, file, session, status, statusMessage, user, config, prefs, isOwner, offlineSkipped, lockReason, notice])
 

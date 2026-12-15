@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyMapping, autoMap, categoryFor, parseCsv, parseJsonTable } from './csv'
+import { applyMapping, autoMap, categoryFor, detectSource, parseCsv, parseJsonTable } from './csv'
 
 describe('csv', () => {
   it('gestisce virgolette, "" e a-capo nei campi', () => {
@@ -26,5 +26,24 @@ describe('csv', () => {
     const cats = [{ id: 'finance', name: 'Finanza & Banche' }]
     expect(categoryFor('finanza & banche', cats)).toBe('finance')
     expect(categoryFor('Root/Altro', cats)).toBe('general')
+  })
+  it('Chrome: name,url,username,password,note', () => {
+    const rows = parseCsv('name,url,username,password,note\nnetflix.com,https://www.netflix.com/login,me@x.it,pw1,nota\n')
+    expect(detectSource(rows[0])).toBe('chrome')
+    expect(applyMapping(rows.slice(1), autoMap(rows[0]))[0]).toEqual({ title: 'netflix.com', username: 'me@x.it', password: 'pw1', url: 'https://www.netflix.com/login', notes: 'nota', group: '' })
+  })
+  it('Bitwarden CSV: folder, name, login_uri, login_username, login_password', () => {
+    const rows = parseCsv('folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp\nBanche,,login,Intesa,n,,0,https://intesa.it,u,pw,\n')
+    expect(detectSource(rows[0])).toBe('bitwarden')
+    expect(applyMapping(rows.slice(1), autoMap(rows[0]))[0]).toEqual({ title: 'Intesa', username: 'u', password: 'pw', url: 'https://intesa.it', notes: 'n', group: 'Banche' })
+  })
+  it('KeePassXC e KeePass', () => {
+    const xc = parseCsv('"Group","Title","Username","Password","URL","Notes","TOTP","Icon","Last Modified","Created"\n"Root/Banche","Intesa","u","pw","https://x.it","","","0","",""')
+    expect(detectSource(xc[0])).toBe('keepassxc')
+    expect(applyMapping(xc.slice(1), autoMap(xc[0]))[0]).toMatchObject({ title: 'Intesa', group: 'Root/Banche' })
+    expect(categoryFor('Root/Finanza & Banche', [{ id: 'finance', name: 'Finanza & Banche' }])).toBe('finance')
+    const kp = parseCsv('"Account","Login Name","Password","Web Site","Comments"\n"Posta","me","pw","https://p.it","c"')
+    expect(detectSource(kp[0])).toBe('keepass')
+    expect(applyMapping(kp.slice(1), autoMap(kp[0]))[0]).toEqual({ title: 'Posta', username: 'me', password: 'pw', url: 'https://p.it', notes: 'c', group: '' })
   })
 })

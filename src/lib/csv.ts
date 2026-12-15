@@ -52,11 +52,24 @@ export const FIELDS: { id: Field; label: string }[] = [
 ]
 const HINTS: Record<Field, RegExp[]> = {
   title: [/^(title|name|account|account name|service|site|entry|titolo|nome)$/i, /^name$/i],
-  username: [/^(login name|username|user name|user|login|login\.username|email|e-mail|utente)$/i],
-  password: [/^(password|pass|login\.password|pwd)$/i],
-  url: [/^(web site|website|url|uri|site|login\.uri|login\.uris\.0\.uri|sito|sito web)$/i],
+  username: [/^(login name|username|user name|user|login|login\.username|login_username|email|e-mail|utente)$/i],
+  password: [/^(password|pass|login\.password|login_password|pwd)$/i],
+  url: [/^(web site|website|url|uri|site|login\.uri|login_uri|login\.uris\.0\.uri|sito|sito web)$/i],
   notes: [/^(comments?|notes?|note|extra|commenti|login\.notes)$/i],
   group: [/^(group|grouping|folder|category|cartella|gruppo|categoria|group tree)$/i],
+}
+
+export type Source = 'chrome' | 'bitwarden' | 'keepass' | 'keepassxc' | null
+export const SOURCE_NAME: Record<Exclude<Source, null>, string> = { chrome: 'Chrome / Edge', bitwarden: 'Bitwarden', keepass: 'KeePass', keepassxc: 'KeePassXC' }
+
+/** Riconosce da quale programma viene l'esportazione, dalle intestazioni. */
+export function detectSource(headers: string[]): Source {
+  const h = new Set(headers.map((x) => x.trim().toLowerCase()))
+  if (h.has('login_password') || h.has('login.password') || (h.has('login.uris.0.uri'))) return 'bitwarden'
+  if (h.has('name') && h.has('url') && h.has('username') && h.has('password')) return 'chrome'
+  if (h.has('group') && h.has('title') && h.has('username') && h.has('password') && (h.has('totp') || h.has('last modified'))) return 'keepassxc'
+  if ((h.has('account') && h.has('login name')) || (h.has('group') && h.has('title') && h.has('password'))) return 'keepass'
+  return null
 }
 
 /** Associa le colonne ai campi per nome (in modo largo). Restituisce l'indice di colonna per campo, o -1. */
