@@ -63,6 +63,38 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
     await page.screenshot({ path: `${S}/shots/${scheme}-5-vault-expired.png`, fullPage: true })
     await page.click('[aria-label="Apri Wi-Fi Casa"]'); await page.click('button:has-text("Riattiva account")')
     await page.waitForFunction(() => !document.querySelector('[data-testid=expired-section]'))
+    // salute password: una voce debole e riusata, promemoria di cambio e controllo violazioni (servizio finto, solo il prefisso dell'impronta)
+    await page.click('[aria-label="Nuova voce"]')
+    await page.fill('#et', 'Vecchio forum'); await page.fill('[aria-label="Password della voce"]', '1234')
+    await page.click('button:has-text("3 mesi")')
+    await page.click('button:has-text("Salva")')
+    await page.click('[aria-label="Nuova voce"]')
+    await page.fill('#et', 'Altro forum'); await page.fill('[aria-label="Password della voce"]', '1234'); await page.click('button:has-text("Salva")')
+    await page.waitForSelector('[data-testid=count]:has-text("4")')
+    await page.waitForSelector('[aria-label="Apri Vecchio forum"] [data-testid=tag-weak]')
+    const ranges = []
+    await page.route('https://api.pwnedpasswords.com/range/**', (r) => {
+      const u = r.request().url(); ranges.push(u)
+      // SHA-1 di «1234» = 7110EDA4D09E062AA5E4A390B0A572AC0D2C0220
+      return r.fulfill({ status: 200, contentType: 'text/plain', headers: { 'Access-Control-Allow-Origin': '*' }, body: u.endsWith('/7110E') ? 'DA4D09E062AA5E4A390B0A572AC0D2C0220:2584512\r\n0000000000000000000000000000000000A:0' : '0000000000000000000000000000000000A:0' })
+    })
+    await page.click('[data-testid=health-card]')
+    await page.waitForSelector('[data-testid=health-weak]'); await page.waitForSelector('[data-testid=health-reused]')
+    await page.click('button:has-text("Controlla violazioni")')
+    await page.waitForSelector('[data-testid=health-breached]')
+    if (ranges.some((u) => !/\/range\/[0-9A-F]{5}$/.test(u))) errs.push('violazioni: richiesta diversa dal solo prefisso: ' + ranges.join(' '))
+    if (ranges.some((u) => u.includes('1234'))) errs.push('violazioni: la password è uscita dal dispositivo')
+    await page.screenshot({ path: `${S}/shots/${scheme}-5-health.png` })
+    await page.click('[aria-label="Sistema Vecchio forum"]')
+    await page.waitForSelector('[data-testid=entry-reminder]:has-text("Da cambiare tra 90 giorni")')
+    await page.waitForSelector('[data-testid=entry-health]:has-text("violazioni")')
+    await page.screenshot({ path: `${S}/shots/${scheme}-5-entry-health.png` })
+    await page.unroute('https://api.pwnedpasswords.com/range/**')
+    // le due voci deboli si eliminano: il resto della prova conta 2 voci
+    const del = async () => { await page.click('button:has-text("Elimina")'); await page.click('button:has-text("Tocca ancora per confermare")'); await page.waitForTimeout(600) }
+    await del() // «Vecchio forum», già aperta
+    await page.click('[aria-label="Apri Altro forum"]'); await del()
+    await page.waitForSelector('[data-testid=count]:has-text("2")')
     for (const [name, shot] of [['Generatore', 'generator'], ['Categorie', 'categories'], ['Impostazioni', 'settings']]) {
       await page.click(`nav [aria-label="${name}"]`); await page.waitForTimeout(500)
       await page.screenshot({ path: `${S}/shots/${scheme}-6-${shot}.png` })

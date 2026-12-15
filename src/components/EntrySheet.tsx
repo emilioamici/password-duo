@@ -1,10 +1,14 @@
-import { Archive, ArchiveRestore, Check, Copy, ExternalLink, Eye, EyeOff, ImageUp, Loader2, Pencil, QrCode, Search, Sparkles, Trash2, X } from 'lucide-react'
+import { AlertTriangle, Archive, ArchiveRestore, BellRing, Check, Copy, ExternalLink, Eye, EyeOff, ImageUp, Loader2, Pencil, QrCode, Search, Sparkles, Trash2, X } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { GENERAL_CATEGORY_ID, type Entry, type EntryKind, type Loc, type Scope, type Visibility } from '../types'
 import { activeMembers, canEditCommon } from '../services/vaultModel'
 import { copyText } from '../lib/clipboard'
 import { liveCategories } from '../lib/entries'
 import { KINDS, KIND_ORDER, cardBrand, expiryState, fmtDate, formatCardNumber, kindOf, luhnOk, normExpiry, type FieldSpec } from '../lib/kinds'
+import { ISSUE_LABEL, ROTATE_OPTIONS, ageDays, reminderOf, reminderText } from '../lib/health'
+import { pwnedCount } from '../lib/hibp'
+import { putBreaches } from '../lib/breachStore'
+import { useHealth } from './useHealth'
 import { domainCandidates, findLogos, toLogo, validDomain, type FoundLogo } from '../lib/logo'
 import { useVault, type NewEntryInput } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
@@ -16,7 +20,7 @@ import { WifiQr } from './WifiQr'
 import { Avatar, ConfirmButton, PasswordInput, Segmented, Sheet, StrengthBar } from './ui'
 
 const EMPTY: NewEntryInput = { kind: 'login', fields: {}, title: '', categoryId: GENERAL_CATEGORY_ID, username: '', password: '', url: '', notes: '' }
-const toInput = (e: Entry): NewEntryInput => ({ kind: kindOf(e), fields: { ...e.fields }, title: e.title, categoryId: e.categoryId, username: e.username, password: e.password, url: e.url, notes: e.notes, color: e.color, logo: e.logo, expired: e.expired })
+const toInput = (e: Entry): NewEntryInput => ({ kind: kindOf(e), fields: { ...e.fields }, title: e.title, categoryId: e.categoryId, username: e.username, password: e.password, url: e.url, notes: e.notes, color: e.color, logo: e.logo, expired: e.expired, rotateDays: e.rotateDays })
 
 function safeUrl(u: string): string | null {
   const s = u.trim()
@@ -58,6 +62,8 @@ export function EntrySheet() {
   const fileInput = useRef<HTMLInputElement>(null)
   const [shown, setShown] = useState<Record<string, boolean>>({}) // campi segreti mostrati (in consultazione)
   const [qr, setQr] = useState(false)
+  const { report, breaches } = useHealth()
+  const [pwnBusy, setPwnBusy] = useState(false)
 
   // Il form si azzera SOLO all'apertura del foglio (o su un'altra voce), mai perché una sincronizzazione in background
   // ha rigenerato gli oggetti decifrati: altrimenti si perderebbe quanto stai scrivendo.
@@ -134,6 +140,19 @@ export function EntrySheet() {
     showToast(found.entry.expired ? (isLogin ? 'Account riattivato' : 'Rimessa in uso') : 'Spostata tra gli scaduti e non più in uso')
     close()
   }
+  /** controlla solo questa password (k-anonimato: escono solo 5 caratteri dell'impronta SHA-1) */
+  const checkOne = async () => {
+    if (!f.password) return
+    setPwnBusy(true)
+    try {
+      const n = await pwnedCount(f.password)
+      putBreaches(new Map([[f.password, n]]))
+      showToast(n ? `Compare ${n.toLocaleString('it-IT')} ${n === 1 ? 'volta' : 'volte'} in violazioni note: cambiala` : 'Non compare nelle violazioni note')
+    } catch { showToast('Servizio delle violazioni non raggiungibile: riprova più tardi') } finally { setPwnBusy(false) }
+  }
+  const health = found ? report.byId.get(found.entry.id) : undefined
+  const reminder = found ? reminderOf(found.entry) : null
+  const pwned = f.password ? breaches.get(f.password) : undefined
   const color = f.color ?? autoColor(f.title || 'x')
   const Cat = f.categoryId === GENERAL_CATEGORY_ID && !isLogin ? KIND_ICONS[spec.icon] : iconFor(cats.find((c) => c.id === f.categoryId)?.icon ?? 'Folder')
   const exp = found ? expiryState({ kind: kind === 'login' ? undefined : kind, fields: f.fields }) : null
@@ -266,6 +285,14 @@ export function EntrySheet() {
             </>
           )}
 
+          {isLogin && (
+            <>
+              <label className="label">Promemoria di cambio</label>
+              <Segmented<string> value={String(ROTATE_OPTIONS.some((o) => o.days === (f.rotateDays ?? 0)) ? (f.rotateDays ?? 0) : 0)} onChange={(v) => set('rotateDays', Number(v) || undefined)} options={ROTATE_OPTIONS.map((o) => ({ id: String(o.days), label: o.label }))} />
+              <p className="mt-1.5 px-1 text-xs text-muted">{f.rotateDays ? `Ti avvisa quando la password ha ${ROTATE_OPTIONS.find((o) => o.days === f.rotateDays)?.label ?? `${f.rotateDays} giorni`}: il conto riparte ogni volta che la cambi.` : 'Facoltativo: un avviso nella Cassaforte quando è ora di cambiarla.'}</p>
+            </>
+          )}
+
           <label className="label" htmlFor="en">{kind === 'note' ? 'Testo della nota' : 'Note sicure'}</label>
           <textarea id="en" className={`input ${kind === 'note' ? 'min-h-40' : 'min-h-24'}`} value={f.notes} onChange={(e) => set('notes', e.target.value)} placeholder={kind === 'note' ? 'Scrivi qui: è cifrata come le password.' : kind === 'login' ? 'PIN, domande di sicurezza, codici di recupero 2FA…' : 'Altri dettagli…'} />
 
@@ -303,8 +330,22 @@ export function EntrySheet() {
                   <button className="p-1.5 text-brand active:scale-90" onClick={() => void copy('Password', f.password)} aria-label="Copia password"><Copy size={18} /></button>
                 </div>
                 {showPw && <div className="mt-2"><StrengthBar password={f.password} /></div>}
+                {!!f.password && !f.expired && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5" data-testid="entry-health">
+                    {health?.issues.map((k) => <span key={k} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${k === 'breached' || k === 'weak' ? 'bg-exp/10 text-exp' : 'bg-warn/15 text-warn'}`}><AlertTriangle size={11} />{k === 'reused' ? (health.reusedWith === 1 ? 'Uguale a un’altra voce' : `Uguale ad altre ${health.reusedWith} voci`) : k === 'breached' ? `In ${pwned?.toLocaleString('it-IT')} violazioni` : ISSUE_LABEL[k]}</span>)}
+                    {pwned === 0 && <span className="rounded-full bg-inc/10 px-2 py-0.5 text-[11px] font-semibold text-inc">Mai vista in violazioni</span>}
+                    {pwned === undefined && <button className="chip !py-0.5 !text-[11px]" onClick={() => void checkOne()} disabled={pwnBusy}>{pwnBusy ? <Loader2 size={12} className="animate-spin" /> : <Search size={12} />}Controlla violazioni</button>}
+                  </div>
+                )}
               </div>
             </>
+          )}
+          {isLogin && found && !f.expired && !!f.password && (
+            <p className={`flex items-center gap-1.5 px-1 text-xs ${reminder?.due || reminder?.soon ? 'font-semibold text-warn' : 'text-muted'}`} data-testid="entry-reminder">
+              {reminder && <BellRing size={13} />}
+              {reminder ? `${reminderText(reminder)} · promemoria ogni ${ROTATE_OPTIONS.find((o) => o.days === found.entry.rotateDays)?.label ?? `${found.entry.rotateDays} giorni`}` : 'Nessun promemoria di cambio'}
+              {` · password di ${ageDays(found.entry) < 1 ? 'oggi' : `${ageDays(found.entry)} ${ageDays(found.entry) === 1 ? 'giorno' : 'giorni'} fa`}`}
+            </p>
           )}
           {kind === 'wifi' && fv('ssid') && (
             qr

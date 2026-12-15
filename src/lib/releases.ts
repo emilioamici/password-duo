@@ -34,6 +34,21 @@ export const RELEASES: Release[] = [
     ],
   },
   {
+    version: '1.9.0', date: '2026-12-15',
+    it: [
+      'Nuova «Salute password» nella Cassaforte: un punteggio da 0 a 100 e l\'elenco delle password deboli, riusate su più account o che non cambi da più di un anno; tocca una voce per sistemarla.',
+      '«Controlla violazioni» verifica con Have I Been Pwned se le tue password sono comparse in fughe di dati: dal dispositivo escono solo i primi 5 caratteri dell\'impronta di ogni password, mai la password.',
+      'Ogni voce può avere un promemoria di cambio (3 mesi, 6 mesi o 1 anno): la Cassaforte ti avvisa quando si avvicina la scadenza e quando è ora di cambiarla.',
+      'Le schede delle password mostrano i problemi trovati («Debole», «Riusata», «Da cambiare»…), e il dettaglio di una voce dice da quanto tempo non cambi la password.',
+    ],
+    en: [
+      'New «Password health» in the Vault: a score from 0 to 100 and the list of passwords that are weak, reused on several accounts or unchanged for over a year; tap an entry to fix it.',
+      '«Check breaches» uses Have I Been Pwned to see whether your passwords appeared in data leaks: only the first 5 characters of each password\'s fingerprint leave the device, never the password.',
+      'Each entry can have a change reminder (3 months, 6 months or 1 year): the Vault warns you when the deadline is near and when it is time to change it.',
+      'Password cards show the problems found («Weak», «Reused», «Change now»…), and an entry\'s detail says how long ago the password was last changed.',
+    ],
+  },
+  {
     version: '1.8.0', date: '2026-12-15',
     it: [
       'Cronologia delle password: quando cambi password, username, sito o note di una voce, la versione di prima resta salvata (fino a 10), cifrata insieme alla voce.',
