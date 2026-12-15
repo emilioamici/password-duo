@@ -13,8 +13,12 @@ export function CategoriesView() {
   const { openCategorySheet, setTab } = useUi()
   const cats = session ? liveCategories(session) : []
   const counts = useMemo(() => {
-    const m = new Map<string, number>()
-    if (session && file) for (const i of listItems(session, file.members)) m.set(i.category.id, (m.get(i.category.id) ?? 0) + 1)
+    const m = new Map<string, { n: number; exp: number }>()
+    if (session && file) for (const i of listItems(session, file.members, file.shared)) {
+      const c = m.get(i.category.id) ?? { n: 0, exp: 0 }
+      if (i.entry.expired) c.exp++; else c.n++
+      m.set(i.category.id, c)
+    }
     return m
   }, [session, file])
 
@@ -34,11 +38,11 @@ export function CategoriesView() {
       <ul className="mt-3 space-y-3">
         {cats.map((c) => {
           const I = iconFor(c.icon)
-          const n = counts.get(c.id) ?? 0
+          const { n, exp } = counts.get(c.id) ?? { n: 0, exp: 0 }
           const inner = (
             <>
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-inner" style={{ background: `linear-gradient(135deg, ${c.color}, ${c.color}aa)` }}><I size={20} /></span>
-              <span className="min-w-0 flex-1 text-left"><span className="block truncate font-semibold">{c.name}</span><span className="block text-xs text-muted">{n} {n === 1 ? 'voce' : 'voci'}</span></span>
+              <span className="min-w-0 flex-1 text-left"><span className="block truncate font-semibold">{c.name}</span><span className="block text-xs text-muted">{n} {n === 1 ? 'voce' : 'voci'}{exp > 0 && ` · ${exp} ${exp === 1 ? 'scaduta' : 'scadute'}`}</span></span>
               {isOwner && <ChevronRight size={18} className="text-muted" />}
             </>
           )

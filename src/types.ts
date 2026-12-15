@@ -75,6 +75,10 @@ export interface Entry {
   url: string
   notes: string
   color?: string
+  /** logo dell'account: PNG 64×64 in data URL (cercato su internet su richiesta o caricato), cifrato con la voce */
+  logo?: string
+  /** account scaduto o non più usato: finisce in fondo agli elenchi, nella sezione «Account scaduti» */
+  expired?: boolean
   /** id del membro che l'ha creata (solo le voci comuni: chi le ha create, o il Capofamiglia, può modificarle) */
   createdBy: string
   createdAt: number

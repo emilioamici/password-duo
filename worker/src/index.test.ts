@@ -53,3 +53,30 @@ describe('worker di accesso', () => {
     expect(await e.SUBS.get(`sess:${sid}`)).toBeNull()
   })
 })
+
+describe('loghi dei siti', () => {
+  const origin = { Origin: 'https://app.example.com', 'Content-Type': 'application/json' }
+  const req = (domain: unknown, h: Record<string, string> = origin) => new Request('https://w/icon', { method: 'POST', headers: h, body: JSON.stringify({ domain }) })
+
+  it('restituisce l\'icona del sito, o quella di Google se il sito non ne ha', async () => {
+    const png = new Uint8Array([137, 80, 78, 71])
+    const f = vi.spyOn(globalThis, 'fetch').mockImplementation(async (u) => String(u).includes('apple-touch-icon')
+      ? new Response('no', { status: 404 })
+      : new Response(png, { headers: { 'Content-Type': 'image/png' } }))
+    const r = await worker.fetch(req('netflix.com'), env())
+    expect(r.status).toBe(200)
+    expect(r.headers.get('Content-Type')).toBe('image/png')
+    expect(r.headers.get('Access-Control-Allow-Origin')).toBe('https://app.example.com')
+    expect(new Uint8Array(await r.arrayBuffer())).toEqual(png)
+    expect(f.mock.calls.map((c) => String(c[0]))).toEqual(['https://netflix.com/apple-touch-icon.png', expect.stringContaining('gstatic.com/faviconV2')])
+  })
+
+  it('rifiuta siti non validi, risposte che non sono immagini e origini non autorizzate', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('<html>', { headers: { 'Content-Type': 'text/html' } }))
+    expect((await worker.fetch(req('localhost'), env())).status).toBe(400)
+    expect((await worker.fetch(req('10.0.0.1'), env())).status).toBe(400)
+    expect((await worker.fetch(req('a.com/../x'), env())).status).toBe(400)
+    expect((await worker.fetch(req('esempio.it'), env())).status).toBe(404)
+    expect((await worker.fetch(req('esempio.it', { 'Content-Type': 'application/json' }), env())).status).toBe(403)
+  })
+})

@@ -17,6 +17,21 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.6.0', date: '2026-12-15',
+    it: [
+      'Puoi segnare un account come «Scaduto»: resta salvato ma finisce in fondo all\'elenco (anche filtrando per categoria), nella sezione chiusa «Account scaduti»; lo riattivi quando vuoi.',
+      'Le password comuni e quelle condivise con alcuni mostrano un badge colorato con il nome di ciascun familiare che le vede.',
+      'Ogni voce può avere il logo dell\'account: «Cerca logo» lo trova su internet dal sito web o dal titolo, oppure lo carichi tu dal dispositivo.',
+      'Il logo è salvato cifrato insieme alla voce e si cerca solo quando lo chiedi: l\'elenco delle password non contatta nessun sito.',
+    ],
+    en: [
+      'You can mark an account as «Expired»: it stays saved but moves to the bottom of the list (also when filtering by category), in the collapsed «Expired accounts» section; reactivate it any time.',
+      'Shared and «With some» passwords show a coloured badge with the name of each family member who can see them.',
+      'Each entry can have the account\'s logo: «Find logo» looks it up online from the website or the title, or you can upload it from your device.',
+      'The logo is stored encrypted with the entry and is only looked up when you ask: the password list never contacts any website.',
+    ],
+  },
+  {
     version: '1.5.0', date: '2026-12-15',
     it: [
       'Nuova pagina «Privacy, cookie e condizioni d\'uso», raggiungibile anche dalla schermata di accesso: spiega quali dati usa l\'app, dove restano, per quanto tempo e come cancellarli.',
