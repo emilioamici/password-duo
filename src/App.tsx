@@ -8,6 +8,7 @@ import { EntrySheet } from './components/EntrySheet'
 import { SettingsView } from './components/SettingsView'
 import { Gate } from './components/Gate'
 import { GeneratorView } from './components/GeneratorView'
+import { HealthSheet } from './components/HealthSheet'
 import { ImportSheet } from './components/ImportSheet'
 import { UnlockScreen } from './components/UnlockScreen'
 import { UpdateBanner } from './components/UpdateBanner'
@@ -15,12 +16,15 @@ import { VaultView } from './components/VaultView'
 import { WhatsNewAuto } from './components/WhatsNew'
 import { useUi } from './store/UiContext'
 import { useVault } from './store/VaultContext'
+import { clearBreaches } from './lib/breachStore'
 
 export default function App() {
   const { tab } = useUi()
   const { ready, file, session, meta, status, offlineSkipped, notice, setNotice } = useVault()
   // cambiando scheda (o sbloccando) si riparte dall'alto: la pagina è una sola e manterrebbe la posizione di quella prima
   useEffect(() => { window.scrollTo(0, 0) }, [tab, !!session])
+  // i risultati del controllo violazioni restano solo finché la cassaforte è sbloccata
+  useEffect(() => { if (!session) clearBreaches() }, [session])
   // effetto bordo di scorrimento: la sfocatura sotto la barra in alto compare solo quando la pagina è scorsa
   useEffect(() => {
     const f = () => { if (window.scrollY > 6) document.documentElement.setAttribute('data-scrolled', ''); else document.documentElement.removeAttribute('data-scrolled') }
@@ -67,7 +71,7 @@ export default function App() {
           <BottomNav />
         </div>
       )}
-      {session && <><EntrySheet /><CategorySheet /><ImportSheet /></>}
+      {session && <><EntrySheet /><CategorySheet /><ImportSheet /><HealthSheet /></>}
       {inApp && <WhatsNewAuto />}
       <Toast />
       <UpdateBanner />

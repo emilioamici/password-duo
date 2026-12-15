@@ -54,7 +54,7 @@ function writeJson(key: string, v: unknown) { try { localStorage.setItem(key, JS
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-export interface NewEntryInput { title: string; categoryId: string; username: string; password: string; url: string; notes: string; color?: string; logo?: string; expired?: boolean }
+export interface NewEntryInput { title: string; categoryId: string; username: string; password: string; url: string; notes: string; color?: string; logo?: string; expired?: boolean; rotateDays?: number }
 
 interface Ctx {
   ready: boolean
@@ -553,7 +553,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
   const build = (id: string, i: NewEntryInput, base?: Entry): Entry => {
     const now = Date.now()
-    return { id, title: i.title.trim(), categoryId: i.categoryId || GENERAL_CATEGORY_ID, username: i.username.trim(), password: i.password, url: i.url.trim(), notes: i.notes, color: i.color, ...(i.logo && isLogo(i.logo) ? { logo: i.logo } : {}), ...(i.expired ? { expired: true } : {}), createdBy: base?.createdBy ?? mine(), createdAt: base?.createdAt ?? now, updatedAt: now }
+    return { id, title: i.title.trim(), categoryId: i.categoryId || GENERAL_CATEGORY_ID, username: i.username.trim(), password: i.password, url: i.url.trim(), notes: i.notes, color: i.color, ...(i.logo && isLogo(i.logo) ? { logo: i.logo } : {}), ...(i.expired ? { expired: true } : {}), ...(i.rotateDays && i.rotateDays > 0 ? { rotateDays: Math.round(i.rotateDays) } : {}),
+      // la data di cambio della password resta quella di prima se la password non cambia
+      pwChangedAt: base && base.password === i.password ? (base.pwChangedAt ?? base.updatedAt) : now, createdBy: base?.createdBy ?? mine(), createdAt: base?.createdAt ?? now, updatedAt: now }
   }
 
   /* dove sta una voce: comune, personale o in un gruppo di condivisione */

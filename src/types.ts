@@ -79,6 +79,10 @@ export interface Entry {
   logo?: string
   /** account scaduto o non più usato: finisce in fondo agli elenchi, nella sezione «Account scaduti» */
   expired?: boolean
+  /** quando è cambiata la password l'ultima volta (assente nelle voci create prima della 1.8: vale l'ultima modifica) */
+  pwChangedAt?: number
+  /** promemoria di cambio: ogni quanti giorni cambiare la password (assente = nessun promemoria) */
+  rotateDays?: number
   /** id del membro che l'ha creata (solo le voci comuni: chi le ha create, o il Capofamiglia, può modificarle) */
   createdBy: string
   createdAt: number
