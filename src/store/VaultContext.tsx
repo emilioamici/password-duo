@@ -56,9 +56,9 @@ function writeJson(key: string, v: unknown) { try { localStorage.setItem(key, JS
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-export interface NewEntryInput { title: string; categoryId: string; username: string; password: string; url: string; notes: string; color?: string; logo?: string; expired?: boolean }
+export interface NewEntryInput { title: string; categoryId: string; username: string; password: string; url: string; notes: string; color?: string; logo?: string; expired?: boolean; rotateDays?: number }
 /** voce da importare: come una nuova, più l'eventuale cronologia (dai backup di Password Duo) */
-export interface ImportItem extends NewEntryInput { history?: EntryVersion[] }
+export interface ImportItem extends NewEntryInput { history?: EntryVersion[]; /** dai backup: quando era cambiata la password (per i promemoria) */ pwChangedAt?: number }
 
 interface Ctx {
   ready: boolean
@@ -559,7 +559,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
   const build = (id: string, i: NewEntryInput, base?: Entry): Entry => {
     const now = Date.now()
-    return { id, title: i.title.trim(), categoryId: i.categoryId || GENERAL_CATEGORY_ID, username: i.username.trim(), password: i.password, url: i.url.trim(), notes: i.notes, color: i.color, ...(i.logo && isLogo(i.logo) ? { logo: i.logo } : {}), ...(i.expired ? { expired: true } : {}), createdBy: base?.createdBy ?? mine(), createdAt: base?.createdAt ?? now, updatedAt: now }
+    return { id, title: i.title.trim(), categoryId: i.categoryId || GENERAL_CATEGORY_ID, username: i.username.trim(), password: i.password, url: i.url.trim(), notes: i.notes, color: i.color, ...(i.logo && isLogo(i.logo) ? { logo: i.logo } : {}), ...(i.expired ? { expired: true } : {}), ...(i.rotateDays && i.rotateDays > 0 ? { rotateDays: Math.round(i.rotateDays) } : {}),
+      // la data di cambio della password resta quella di prima se la password non cambia
+      pwChangedAt: base && base.password === i.password ? (base.pwChangedAt ?? base.updatedAt) : now, createdBy: base?.createdBy ?? mine(), createdAt: base?.createdAt ?? now, updatedAt: now }
   }
 
   /* dove sta una voce: comune, personale o in un gruppo di condivisione */
@@ -633,7 +635,8 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     // un membro non può creare categorie: i gruppi sconosciuti finiscono in «Generale»
     const known = new Set(s.common.categories.filter((c) => !c.deleted).map((c) => c.id))
     const made = items.map((i) => {
-      const e = build(uid('e'), { ...i, categoryId: known.has(i.categoryId) ? i.categoryId : GENERAL_CATEGORY_ID })
+      const b = build(uid('e'), { ...i, categoryId: known.has(i.categoryId) ? i.categoryId : GENERAL_CATEGORY_ID })
+      const e = i.pwChangedAt && i.pwChangedAt > 0 && i.pwChangedAt <= b.pwChangedAt! ? { ...b, pwChangedAt: i.pwChangedAt } : b
       const history = mergeHistory(e, i.history)
       return history.length ? { ...e, history } : e
     })

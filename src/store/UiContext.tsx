@@ -12,6 +12,8 @@ interface UiCtx {
   openCategorySheet: (s: { id?: string } | null) => void
   importOpen: boolean
   openImport: (o: boolean) => void
+  healthOpen: boolean
+  openHealth: (o: boolean) => void
   toast: string
   showToast: (m: string) => void
 }
@@ -28,11 +30,12 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const [entrySheet, openEntrySheet] = useState<EntrySheetState | null>(null)
   const [categorySheet, openCategorySheet] = useState<{ id?: string } | null>(null)
   const [importOpen, openImport] = useState(false)
+  const [healthOpen, openHealth] = useState(false)
   const [toast, setToast] = useState('')
   const timer = useRef<number | undefined>(undefined)
   const showToast = useCallback((m: string) => {
     setToast(m); window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => setToast(''), 3200)
   }, [])
-  return <Ctx.Provider value={{ tab, setTab, entrySheet, openEntrySheet, categorySheet, openCategorySheet, importOpen, openImport, toast, showToast }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ tab, setTab, entrySheet, openEntrySheet, categorySheet, openCategorySheet, importOpen, openImport, healthOpen, openHealth, toast, showToast }}>{children}</Ctx.Provider>
 }

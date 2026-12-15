@@ -1,20 +1,36 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ChevronDown, KeyRound, Search, User } from 'lucide-react'
+import { BellRing, ChevronDown, ChevronRight, HeartPulse, KeyRound, Search, User } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { Scope } from '../types'
 import { copyText } from '../lib/clipboard'
-import { listItems, liveCategories, splitExpired, type Item } from '../lib/entries'
+import { liveCategories, splitExpired, type Item } from '../lib/entries'
+import { ISSUE_LABEL, reminderOf, scoreLabel, type EntryHealth, type Issue } from '../lib/health'
 import { useVault } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
 import { Fab, LockButton, SyncPill } from './Chrome'
 import { EntryLogo, PeopleTags } from './EntryBits'
 import { autoColor, iconFor } from './icons'
 import { MascotImg, MascotPeek } from './Mascots'
+import { ScoreRing } from './HealthSheet'
+import { useHealth } from './useHealth'
 import { Avatar, PageHeader, Segmented } from './ui'
 
 type Filter = 'all' | Scope
 
-function EntryCard({ item }: { item: Item }) {
+/** Badge dei problemi più gravi di una voce (al massimo due), più il promemoria in arrivo. */
+function HealthTags({ item, health }: { item: Item; health?: EntryHealth }) {
+  if (item.entry.expired) return null
+  const shown: Issue[] = (health?.issues ?? []).slice(0, 2)
+  const r = reminderOf(item.entry)
+  return (
+    <>
+      {shown.map((k) => <span key={k} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${k === 'breached' || k === 'weak' ? 'bg-exp/10 text-exp' : 'bg-warn/15 text-warn'}`} data-testid={`tag-${k}`}>{ISSUE_LABEL[k]}</span>)}
+      {r?.soon && !shown.includes('due') && <span className="inline-flex items-center gap-1 rounded-full bg-warn/15 px-2 py-0.5 text-[11px] font-semibold text-warn" data-testid="tag-soon"><BellRing size={11} />Tra {r.left} g</span>}
+    </>
+  )
+}
+
+function EntryCard({ item, health }: { item: Item; health?: EntryHealth }) {
   const { openEntrySheet, showToast } = useUi()
   const { prefs } = useVault()
   const { entry: e, category: c } = item
@@ -40,6 +56,7 @@ function EntryCard({ item }: { item: Item }) {
                 {item.people.length ? <PeopleTags people={item.people} /> : item.scope === 'shared' && <span className="rounded-full bg-line/70 px-2 py-0.5 text-[11px] font-semibold text-muted">Solo tu</span>}
               </>}
             {e.expired && <span className="rounded-full bg-exp/10 px-2 py-0.5 text-[11px] font-semibold text-exp">Scaduto</span>}
+            <HealthTags item={item} health={health} />
           </span>
         </span>
       </button>
@@ -53,13 +70,13 @@ function EntryCard({ item }: { item: Item }) {
 
 export function VaultView() {
   const { session, file } = useVault()
-  const { openEntrySheet } = useUi()
+  const { openEntrySheet, openHealth } = useUi()
+  const { items, report } = useHealth()
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [cat, setCat] = useState<string>('all')
   const [who, setWho] = useState<string>('all') // voci condivise: con quale familiare
 
-  const items = useMemo(() => (session && file ? listItems(session, file.members, file.shared) : []), [session, file])
   // i familiari con cui ho almeno una voce condivisa
   const partners = useMemo(() => {
     const map = new Map<string, NonNullable<Item['with']>[number]>()
@@ -78,6 +95,8 @@ export function VaultView() {
   const [showExpired, setShowExpired] = useState(false)
   const nCommon = items.filter((i) => i.scope === 'common').length
   const nShared = items.filter((i) => i.scope === 'shared').length
+  const toFix = [...report.byId.values()].filter((h) => h.issues.length).length
+  const nDue = report.counts.due
 
   return (
     <>
@@ -104,6 +123,17 @@ export function VaultView() {
         </div>
       </MascotPeek>
 
+      {report.total > 0 && (
+        <button className="card mt-3 flex w-full items-center gap-3 p-3 text-left active:scale-[.99]" onClick={() => openHealth(true)} aria-label="Salute password" data-testid="health-card">
+          <ScoreRing score={report.score} size={48} />
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1.5 font-semibold"><HeartPulse size={16} className="text-brand" />Salute password · {scoreLabel(report.score)}</span>
+            <span className="block truncate text-xs text-muted">{toFix ? `${toFix} ${toFix === 1 ? 'password da sistemare' : 'password da sistemare'}` : 'Nessun problema trovato'}{nDue ? ` · ${nDue} da cambiare (promemoria)` : ''}</span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-muted" />
+        </button>
+      )}
+
       <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
         <button className={`chip ${cat === 'all' ? 'chip-on' : ''}`} onClick={() => setCat('all')}>Tutte le categorie</button>
         {cats.map((c) => { const I = iconFor(c.icon); return <button key={c.id} className={`chip ${cat === c.id ? 'chip-on' : ''}`} onClick={() => setCat(c.id)}><I size={14} />{c.name}</button> })}
@@ -119,7 +149,7 @@ export function VaultView() {
         <>
           {active.length > 0 && (
             <ul className="mt-3 space-y-3">
-              <AnimatePresence initial={false}>{active.map((i) => <EntryCard key={i.entry.id} item={i} />)}</AnimatePresence>
+              <AnimatePresence initial={false}>{active.map((i) => <EntryCard key={i.entry.id} item={i} health={report.byId.get(i.entry.id)} />)}</AnimatePresence>
             </ul>
           )}
           {expired.length > 0 && (
@@ -131,7 +161,7 @@ export function VaultView() {
               </button>
               {showExpired && (
                 <ul className="mt-2 space-y-3">
-                  <AnimatePresence initial={false}>{expired.map((i) => <EntryCard key={i.entry.id} item={i} />)}</AnimatePresence>
+                  <AnimatePresence initial={false}>{expired.map((i) => <EntryCard key={i.entry.id} item={i} health={report.byId.get(i.entry.id)} />)}</AnimatePresence>
                 </ul>
               )}
             </section>
