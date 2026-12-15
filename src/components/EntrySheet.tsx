@@ -9,6 +9,7 @@ import { useVault, type NewEntryInput } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
 import { GeneratorPanel, quickGenerate } from './GeneratorPanel'
 import { EntryLogo, PeopleTags } from './EntryBits'
+import { EntryHistory } from './EntryHistory'
 import { PICK_COLORS, autoColor, iconFor } from './icons'
 import { Avatar, ConfirmButton, PasswordInput, Segmented, Sheet, StrengthBar } from './ui'
 
@@ -252,6 +253,12 @@ export function EntrySheet() {
           )}
           {f.notes && <div><p className="label !mt-0">Note sicure</p><p className="whitespace-pre-wrap rounded-2xl border border-line bg-bg px-3.5 py-2.5 text-sm">{f.notes}</p></div>}
           {found && <p className="px-1 text-xs text-muted">Aggiornata il {new Date(found.entry.updatedAt).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
+          {found && (
+            <EntryHistory entry={found.entry} canEdit={canEdit} onCopy={(pw) => void copy('Password', pw)} onRestore={(v) => {
+              updateEntry(found.loc, found.entry.id, { ...toInput(found.entry), title: v.title, username: v.username, password: v.password, url: v.url, notes: v.notes })
+              showToast('Versione ripristinata')
+            }} />
+          )}
           {canEdit && found && (
             <button className="btn-soft w-full" onClick={toggleExpired}>{found.entry.expired ? <><ArchiveRestore size={16} />Riattiva account</> : <><Archive size={16} />Segna come scaduto</>}</button>
           )}
