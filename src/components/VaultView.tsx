@@ -1,12 +1,13 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { KeyRound, Search, User } from 'lucide-react'
+import { ChevronDown, KeyRound, Search, User } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { Scope } from '../types'
 import { copyText } from '../lib/clipboard'
-import { listItems, liveCategories, withLabel, type Item } from '../lib/entries'
+import { listItems, liveCategories, splitExpired, type Item } from '../lib/entries'
 import { useVault } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
 import { Fab, LockButton, SyncPill } from './Chrome'
+import { EntryLogo, PeopleTags } from './EntryBits'
 import { autoColor, iconFor } from './icons'
 import { MascotImg, MascotPeek } from './Mascots'
 import { Avatar, PageHeader, Segmented } from './ui'
@@ -24,17 +25,21 @@ function EntryCard({ item }: { item: Item }) {
     showToast(ok ? `${what} copiato${what === 'Password' && prefs.clearClipboard ? ' · appunti svuotati tra 30 s' : ''}` : 'Copia non riuscita')
   }
   return (
-    <motion.li layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90, scale: 0.92 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }} className="card p-3">
+    <motion.li layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90, scale: 0.92 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }} className={`card p-3 ${e.expired ? 'opacity-80' : ''}`}>
       <button className="flex w-full items-center gap-3 text-left" onClick={() => openEntrySheet({ id: e.id })} aria-label={`Apri ${e.title}`}>
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold text-white shadow-inner" style={{ background: `linear-gradient(135deg, ${color}, ${color}aa)` }}>
-          {e.title.trim().charAt(0).toUpperCase() || <Icon size={20} />}
-        </span>
+        <EntryLogo title={e.title} logo={e.logo} color={color} Icon={Icon} dim={!!e.expired} />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold leading-tight">{e.title}</span>
           <span className="block truncate text-xs text-muted">{e.username || 'Nessun username'}</span>
           <span className="mt-1 flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 rounded-full bg-line/70 px-2 py-0.5 text-[11px] font-semibold text-muted"><Icon size={11} />{c.name}</span>
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${item.scope === 'personal' ? 'bg-line/70 text-muted' : 'bg-brand/10 text-brand'}`}>{item.scope === 'common' ? 'Comune' : item.scope === 'shared' ? withLabel(item.with ?? []) : 'Personale'}</span>
+            {item.scope === 'personal'
+              ? <span className="rounded-full bg-line/70 px-2 py-0.5 text-[11px] font-semibold text-muted">Personale</span>
+              : <>
+                {item.scope === 'common' && <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-semibold text-brand">Comune</span>}
+                {item.people.length ? <PeopleTags people={item.people} /> : item.scope === 'shared' && <span className="rounded-full bg-line/70 px-2 py-0.5 text-[11px] font-semibold text-muted">Solo tu</span>}
+              </>}
+            {e.expired && <span className="rounded-full bg-exp/10 px-2 py-0.5 text-[11px] font-semibold text-exp">Scaduto</span>}
           </span>
         </span>
       </button>
@@ -69,6 +74,8 @@ export function VaultView() {
       (filter !== 'shared' || who === 'all' || !!i.with?.some((m) => m.id === who)) &&
       (!t || i.entry.title.toLowerCase().includes(t) || i.entry.username.toLowerCase().includes(t) || i.entry.url.toLowerCase().includes(t)))
   }, [items, q, filter, cat, who])
+  const { active, expired } = useMemo(() => splitExpired(shown), [shown])
+  const [showExpired, setShowExpired] = useState(false)
   const nCommon = items.filter((i) => i.scope === 'common').length
   const nShared = items.filter((i) => i.scope === 'shared').length
 
@@ -109,9 +116,27 @@ export function VaultView() {
           <p className="text-sm text-muted">{items.length === 0 ? 'Tocca + per aggiungere la prima password.' : 'Prova con un’altra ricerca o un altro filtro.'}</p>
         </div>
       ) : (
-        <ul className="mt-3 space-y-3">
-          <AnimatePresence initial={false}>{shown.map((i) => <EntryCard key={i.entry.id} item={i} />)}</AnimatePresence>
-        </ul>
+        <>
+          {active.length > 0 && (
+            <ul className="mt-3 space-y-3">
+              <AnimatePresence initial={false}>{active.map((i) => <EntryCard key={i.entry.id} item={i} />)}</AnimatePresence>
+            </ul>
+          )}
+          {expired.length > 0 && (
+            <section className="mt-5" data-testid="expired-section">
+              <button className="flex w-full items-center gap-2 px-1 py-1.5 text-left text-sm font-bold text-muted" onClick={() => setShowExpired((x) => !x)} aria-expanded={showExpired}>
+                <ChevronDown size={18} className={`transition-transform ${showExpired ? '' : '-rotate-90'}`} />
+                <span className="flex-1">Account scaduti</span>
+                <span className="rounded-full bg-line/70 px-2 py-0.5 text-xs">{expired.length}</span>
+              </button>
+              {showExpired && (
+                <ul className="mt-2 space-y-3">
+                  <AnimatePresence initial={false}>{expired.map((i) => <EntryCard key={i.entry.id} item={i} />)}</AnimatePresence>
+                </ul>
+              )}
+            </section>
+          )}
+        </>
       )}
       <Fab label="Nuova voce" onClick={() => openEntrySheet({ scope: filter === 'all' ? 'personal' : filter, with: filter === 'shared' && who !== 'all' ? [who] : undefined })} />
     </>

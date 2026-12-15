@@ -1,4 +1,5 @@
 import { authCallback, authConfigured, authLogout, authRefresh, authStart } from './auth'
+import { icon } from './icon'
 import { bridgeEnabled, dbMeta, dbRead, dbWrite, houseJoin, houseMine, houseRegister } from './bridge'
 
 /**
@@ -6,6 +7,7 @@ import { bridgeEnabled, dbMeta, dbRead, dbWrite, houseJoin, houseMine, houseRegi
  * - accesso persistente a Google (broker OAuth): tiene il token di rinnovo di Google, cifrato, e dà all'app token d'accesso freschi;
  * - «ponte» e codice famiglia (come MoneyDuo e Clean Duo): chi è invitato apre il file della cassaforte senza il Selettore di Google.
  * Non vede mai il contenuto della cassaforte: il file che passa dal ponte è sempre cifrato e il Worker non ha le password.
+ * - loghi dei siti per le voci (POST /icon): solo il nome del sito, niente dati della cassaforte.
  * (A differenza di Clean Duo qui non ci sono notifiche push né dispositivi.)
  */
 
@@ -97,6 +99,7 @@ export default {
       if (pathname === '/db/meta') return json(200, await dbMeta(env, req))
       if (pathname === '/db/read') return await dbRead(env, req, headers)
       if (pathname === '/db/write') return json(200, await dbWrite(env, req))
+      if (pathname === '/icon') return await icon(req, headers)
       return json(404, { error: 'Non trovato' })
     } catch (e) {
       if (e instanceof HttpError) return json(e.status, { error: e.message })

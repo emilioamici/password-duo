@@ -130,7 +130,7 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   await A.page.locator('[data-testid=share-with]').scrollIntoViewIfNeeded(); await A.page.waitForTimeout(300)
   await A.page.screenshot({ path: `${S}/shots/e2e-anna-shared-entry.png` })
   await A.page.click('button:has-text("Salva")'); await A.page.waitForTimeout(400); await sync(A.page)
-  ok(await A.page.locator('text=Con Bruno').count() > 0, 'la voce mostra con chi è condivisa')
+  ok(await A.page.locator('[aria-label="Apri Conto cointestato"] [data-testid=person-tag]:has-text("Bruno")').count() > 0, 'la voce mostra con chi è condivisa (badge con il nome)')
   await A.page.locator('#root').getByRole('button', { name: 'Con alcuni', exact: true }).click(); await A.page.waitForTimeout(300)
   await A.page.waitForTimeout(600); const tf = await titles(A.page); ok(JSON.stringify(tf) === '["Conto cointestato"]', 'il filtro «Con alcuni» mostra solo le condivise: ' + JSON.stringify(tf))
   await A.page.screenshot({ path: `${S}/shots/e2e-anna-shared-filter.png` })

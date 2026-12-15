@@ -1,16 +1,19 @@
-import { Check, Copy, ExternalLink, Eye, EyeOff, Pencil, Sparkles, Trash2 } from 'lucide-react'
+import { Archive, ArchiveRestore, Check, Copy, ExternalLink, Eye, EyeOff, ImageUp, Loader2, Pencil, Search, Sparkles, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { GENERAL_CATEGORY_ID, type Entry, type Loc, type Scope, type Visibility } from '../types'
 import { activeMembers, canEditCommon } from '../services/vaultModel'
 import { copyText } from '../lib/clipboard'
-import { liveCategories, withLabel } from '../lib/entries'
+import { liveCategories } from '../lib/entries'
+import { findLogo, guessDomain, toLogo } from '../lib/logo'
 import { useVault, type NewEntryInput } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
 import { GeneratorPanel, quickGenerate } from './GeneratorPanel'
+import { EntryLogo, PeopleTags } from './EntryBits'
 import { PICK_COLORS, autoColor, iconFor } from './icons'
 import { Avatar, ConfirmButton, PasswordInput, Segmented, Sheet, StrengthBar } from './ui'
 
 const EMPTY: NewEntryInput = { title: '', categoryId: GENERAL_CATEGORY_ID, username: '', password: '', url: '', notes: '' }
+const toInput = (e: Entry): NewEntryInput => ({ title: e.title, categoryId: e.categoryId, username: e.username, password: e.password, url: e.url, notes: e.notes, color: e.color, logo: e.logo, expired: e.expired })
 
 function safeUrl(u: string): string | null {
   const s = u.trim()
@@ -46,6 +49,8 @@ export function EntrySheet() {
   const [f, setF] = useState<NewEntryInput>(EMPTY)
   const [showPw, setShowPw] = useState(false)
   const [gen, setGen] = useState(false)
+  const [logoBusy, setLogoBusy] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
 
   // Il form si azzera SOLO all'apertura del foglio (o su un'altra voce), mai perché una sincronizzazione in background
   // ha rigenerato gli oggetti decifrati: altrimenti si perderebbe quanto stai scrivendo.
@@ -57,7 +62,7 @@ export function EntrySheet() {
     const cur = foundRef.current
     if (cur) {
       const e: Entry = cur.entry
-      setF({ title: e.title, categoryId: e.categoryId, username: e.username, password: e.password, url: e.url, notes: e.notes, color: e.color })
+      setF(toInput(e))
       setScope(cur.scope); setSel(cur.members.filter((id) => id !== meId)); setEditing(false)
     } else {
       setF({ ...EMPTY, password: entrySheet.password ?? '' }); setScope(entrySheet.scope ?? 'personal'); setSel(entrySheet.with ?? []); setEditing(true)
@@ -67,13 +72,13 @@ export function EntrySheet() {
   useEffect(() => {
     if (editing || !found) return
     const e = found.entry
-    setF({ title: e.title, categoryId: e.categoryId, username: e.username, password: e.password, url: e.url, notes: e.notes, color: e.color })
+    setF(toInput(e))
     setScope(found.scope); setSel(found.members.filter((id) => id !== meId))
   }, [found, editing, meId])
 
   const close = () => openEntrySheet(null)
   const canEdit = !found || found.scope === 'personal' || canEditCommon(found.entry, meId, isOwner)
-  const sharedWith = found?.scope === 'shared' ? others.filter((m) => found.members.includes(m.id)) : []
+  const sharedWith = found?.scope === 'shared' ? others.filter((m) => found.members.includes(m.id)) : found?.scope === 'common' ? others : []
   // un familiare rimosso nel frattempo non conta
   const picked = sel.filter((id) => others.some((m) => m.id === id))
   const vis: Visibility = scope === 'shared' ? { scope: 'shared', members: picked } : { scope }
@@ -90,6 +95,25 @@ export function EntrySheet() {
     if (!valid) return
     if (found) updateEntry(found.loc, found.entry.id, f, vis); else addEntry(vis, f)
     showToast(found ? 'Voce aggiornata' : scope === 'common' ? 'Voce comune salvata' : scope === 'shared' ? 'Voce condivisa salvata' : 'Voce personale salvata')
+    close()
+  }
+  const searchLogo = async () => {
+    const d = guessDomain(f.url, f.title)
+    if (!d) { showToast('Scrivi il titolo o il sito web per cercare il logo'); return }
+    setLogoBusy(true)
+    try {
+      const logo = await findLogo(d)
+      if (logo) { set('logo', logo); showToast(`Logo di ${d} trovato`) } else showToast(`Nessun logo trovato per ${d}: caricalo tu`)
+    } finally { setLogoBusy(false) }
+  }
+  const uploadLogo = async (file: File | undefined) => {
+    if (!file) return
+    try { set('logo', await toLogo(file)) } catch (e) { showToast(e instanceof Error ? e.message : 'Immagine non valida') }
+  }
+  const toggleExpired = () => {
+    if (!found) return
+    updateEntry(found.loc, found.entry.id, { ...toInput(found.entry), expired: !found.entry.expired })
+    showToast(found.entry.expired ? 'Account riattivato' : 'Spostato negli account scaduti')
     close()
   }
   const color = f.color ?? autoColor(f.title || 'x')
@@ -124,11 +148,16 @@ export function EntrySheet() {
 
           <label className="label" htmlFor="et">Titolo / Servizio</label>
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-inner" style={{ background: `linear-gradient(135deg, ${color}, ${color}aa)` }}>
-              <Cat size={20} />
-            </span>
+            <EntryLogo title="" logo={f.logo} color={color} Icon={Cat} />
             <input id="et" className="input" value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="Netflix, Banca, Wi-Fi casa…" autoFocus={!found} />
           </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className="chip !text-xs" onClick={() => void searchLogo()} disabled={logoBusy || (!f.title.trim() && !f.url.trim())}>{logoBusy ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}Cerca logo</button>
+            <button type="button" className="chip !text-xs" onClick={() => fileInput.current?.click()}><ImageUp size={14} />Carica logo</button>
+            {f.logo && <button type="button" className="chip !text-xs" onClick={() => set('logo', undefined)}><X size={14} />Togli logo</button>}
+            <input ref={fileInput} type="file" accept="image/*" className="hidden" aria-label="File del logo" data-testid="logo-file" onChange={(e) => { void uploadLogo(e.target.files?.[0]); e.target.value = '' }} />
+          </div>
+          {!f.logo && <p className="mt-1.5 px-1 text-xs text-muted">«Cerca logo» usa il sito web (o il titolo) per trovare il logo su internet; senza logo si usa l’iniziale sul colore che scegli.</p>}
           <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Colore">
             {PICK_COLORS.map((c) => (
               <button key={c} type="button" aria-label={`Colore ${c}`} aria-pressed={color === c} onClick={() => set('color', c)} className={`h-7 w-7 rounded-full transition active:scale-90 ${color === c ? 'ring-2 ring-brand ring-offset-2 ring-offset-surface' : ''}`} style={{ background: c }} />
@@ -158,6 +187,11 @@ export function EntrySheet() {
           <label className="label" htmlFor="en">Note sicure</label>
           <textarea id="en" className="input min-h-24" value={f.notes} onChange={(e) => set('notes', e.target.value)} placeholder="PIN, domande di sicurezza, codici di recupero 2FA…" />
 
+          <label className="mt-4 flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-bg/60 px-3.5 py-3">
+            <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--brand))]" checked={!!f.expired} onChange={(e) => set('expired', e.target.checked)} />
+            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Account scaduto</span><span className="block text-xs text-muted">Non lo usi più: resta salvato in fondo all’elenco, nella sezione «Account scaduti».</span></span>
+          </label>
+
           <div className="mt-5 flex gap-2">
             {found && <button type="button" className="btn-soft flex-1" onClick={() => setEditing(false)}>Annulla</button>}
             <button type="submit" className="btn-primary flex-[2] !py-3" disabled={!valid}>Salva</button>
@@ -166,7 +200,9 @@ export function EntrySheet() {
       ) : (
         <div className="space-y-3 pt-1">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-full bg-brand/10 px-2 py-0.5 font-semibold text-brand">{scope === 'common' ? 'Comune' : scope === 'shared' ? withLabel(sharedWith) : 'Personale'}</span>
+            <span className="rounded-full bg-brand/10 px-2 py-0.5 font-semibold text-brand">{scope === 'common' ? 'Comune' : scope === 'shared' ? 'Con alcuni' : 'Personale'}</span>
+            <PeopleTags people={sharedWith} max={8} />
+            {f.expired && <span className="rounded-full bg-exp/10 px-2 py-0.5 font-semibold text-exp">Scaduto</span>}
             <span className="rounded-full bg-line/70 px-2 py-0.5 font-semibold text-muted">{cats.find((c) => c.id === f.categoryId)?.name ?? 'Generale'}</span>
             {scope !== 'personal' && authorName && <span className="text-muted">di {authorName}</span>}
           </div>
@@ -188,6 +224,9 @@ export function EntrySheet() {
           )}
           {f.notes && <div><p className="label !mt-0">Note sicure</p><p className="whitespace-pre-wrap rounded-2xl border border-line bg-bg px-3.5 py-2.5 text-sm">{f.notes}</p></div>}
           {found && <p className="px-1 text-xs text-muted">Aggiornata il {new Date(found.entry.updatedAt).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
+          {canEdit && found && (
+            <button className="btn-soft w-full" onClick={toggleExpired}>{found.entry.expired ? <><ArchiveRestore size={16} />Riattiva account</> : <><Archive size={16} />Segna come scaduto</>}</button>
+          )}
           {canEdit ? (
             <div className="flex gap-2 pt-2">
               <ConfirmButton label="Elimina" icon={<Trash2 size={16} />} className="flex-1" onConfirm={() => { if (found) { deleteEntry(found.loc, found.entry.id); showToast('Voce eliminata'); close() } }} />
