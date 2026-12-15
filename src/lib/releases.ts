@@ -17,6 +17,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.7.0', date: '2026-12-15',
+    it: [
+      '«Cerca logo» prova più siti insieme: quello della voce, i servizi più comuni (Poste, banche, gestori, streaming…) e il nome con .it, .com e altri domini.',
+      'Ti mostra tutti i loghi trovati e scegli tu quello giusto; se manca, puoi scrivere il sito in cui cercarlo (per esempio poste.it).',
+    ],
+    en: [
+      '«Find logo» tries several sites at once: the entry\'s website, the most common services (post office, banks, carriers, streaming…) and the name with .it, .com and other domains.',
+      'It shows every logo it finds and you pick the right one; if it is missing, you can type the site to search (for example poste.it).',
+    ],
+  },
+  {
     version: '1.6.0', date: '2026-12-15',
     it: [
       'Puoi segnare un account come «Scaduto»: resta salvato ma finisce in fondo all\'elenco (anche filtrando per categoria), nella sezione chiusa «Account scaduti»; lo riattivi quando vuoi.',

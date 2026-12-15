@@ -9,21 +9,55 @@ export const LOGO_PX = 64
 /** tetto di sicurezza per un logo salvato (un PNG 64×64 pesa pochi KB) */
 export const MAX_LOGO_CHARS = 60_000
 
-/** Dominio da un indirizzo («https://www.netflix.com/it» → «netflix.com») o, se non c'è, un'ipotesi dal titolo («Netflix» → «netflix.com»). */
-export function guessDomain(url: string, title: string): string | null {
-  const u = url.trim()
-  if (u) {
-    try {
-      const h = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(u) ? u : `https://${u}`).hostname.toLowerCase().replace(/^www\./, '')
-      if (validDomain(h)) return h
-    } catch { /* indirizzo non valido: si prova col titolo */ }
-  }
-  const t = title.trim().toLowerCase()
-  if (!t) return null
-  if (validDomain(t)) return t.replace(/^www\./, '')
-  const slug = t.normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[\s(/,–-]+/)[0].replace(/[^a-z0-9]/g, '')
-  return slug.length >= 2 ? `${slug}.com` : null
+/** Servizi comuni (soprattutto italiani) il cui sito non è semplicemente «nome.com». Chiave: il titolo senza spazi né accenti. */
+const KNOWN: Record<string, string> = {
+  poste: 'poste.it', posteitaliane: 'poste.it', postepay: 'postepay.it', bancoposta: 'poste.it',
+  intesa: 'intesasanpaolo.com', intesasanpaolo: 'intesasanpaolo.com', unicredit: 'unicredit.it', fineco: 'finecobank.com',
+  bper: 'bper.it', bnl: 'bnl.it', mps: 'mps.it', montedeipaschi: 'mps.it', ing: 'ing.it', mediolanum: 'bancamediolanum.it',
+  hype: 'hype.it', satispay: 'satispay.com', revolut: 'revolut.com', n26: 'n26.com', paypal: 'paypal.com',
+  inps: 'inps.it', spid: 'spid.gov.it', agenziaentrate: 'agenziaentrate.gov.it', entrate: 'agenziaentrate.gov.it', cie: 'cartaidentita.interno.gov.it',
+  tim: 'tim.it', vodafone: 'vodafone.it', windtre: 'windtre.it', wind: 'windtre.it', iliad: 'iliad.it', fastweb: 'fastweb.it', ho: 'ho-mobile.it', homobile: 'ho-mobile.it', verymobile: 'verymobile.it', kena: 'kenamobile.it', kenamobile: 'kenamobile.it',
+  enel: 'enel.it', enelenergia: 'enel.it', eni: 'eniplenitude.com', plenitude: 'eniplenitude.com', edison: 'edisonenergia.it', a2a: 'a2a.it', hera: 'gruppohera.it', iren: 'irenlucegas.it', sorgenia: 'sorgenia.it',
+  trenitalia: 'trenitalia.com', italo: 'italotreno.com', italotreno: 'italotreno.com', ita: 'ita-airways.com', itaairways: 'ita-airways.com', ryanair: 'ryanair.com', easyjet: 'easyjet.com', telepass: 'telepass.com', autostrade: 'autostrade.it',
+  esselunga: 'esselunga.it', coop: 'e-coop.it', conad: 'conad.it', carrefour: 'carrefour.it', mediaworld: 'mediaworld.it', unieuro: 'unieuro.it', zalando: 'zalando.it', vinted: 'vinted.it', subito: 'subito.it', ikea: 'ikea.com',
+  amazon: 'amazon.it', amazonprime: 'amazon.it', primevideo: 'primevideo.com', ebay: 'ebay.it', aliexpress: 'aliexpress.com', glovo: 'glovoapp.com', deliveroo: 'deliveroo.it', justeat: 'justeat.it',
+  netflix: 'netflix.com', disney: 'disneyplus.com', disneyplus: 'disneyplus.com', dazn: 'dazn.com', sky: 'sky.it', skygo: 'sky.it', now: 'nowtv.it', nowtv: 'nowtv.it', infinity: 'mediasetinfinity.mediaset.it', raiplay: 'raiplay.it', spotify: 'spotify.com', youtube: 'youtube.com', twitch: 'twitch.tv', appletv: 'tv.apple.com',
+  google: 'google.com', gmail: 'gmail.com', apple: 'apple.com', icloud: 'icloud.com', appleid: 'apple.com', microsoft: 'microsoft.com', outlook: 'outlook.com', hotmail: 'outlook.com', office: 'office.com', xbox: 'xbox.com', playstation: 'playstation.com', psn: 'playstation.com', nintendo: 'nintendo.com', steam: 'steampowered.com', epic: 'epicgames.com', epicgames: 'epicgames.com',
+  facebook: 'facebook.com', instagram: 'instagram.com', whatsapp: 'whatsapp.com', x: 'x.com', twitter: 'x.com', tiktok: 'tiktok.com', linkedin: 'linkedin.com', telegram: 'telegram.org', reddit: 'reddit.com', pinterest: 'pinterest.com', discord: 'discord.com', snapchat: 'snapchat.com',
+  libero: 'libero.it', virgilio: 'virgilio.it', aruba: 'aruba.it', pec: 'aruba.it', dropbox: 'dropbox.com', github: 'github.com', booking: 'booking.com', airbnb: 'airbnb.it', uber: 'uber.com', freenow: 'free-now.com',
 }
+const TLDS = ['it', 'com', 'net', 'eu', 'org', 'io']
+
+const hostOf = (u: string): string | null => {
+  try {
+    const h = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(u) ? u : `https://${u}`).hostname.toLowerCase().replace(/^www\./, '')
+    return validDomain(h) ? h : null
+  } catch { return null }
+}
+
+/**
+ * Siti da provare per il logo, dal più probabile: quello dell'indirizzo, poi un servizio noto, poi il titolo con
+ * diversi domini («Poste Italiane» → poste.it, posteitaliane.it, poste.com, posteitaliane.com, poste-italiane.it…).
+ */
+export function domainCandidates(url: string, title: string, max = 10): string[] {
+  const out: string[] = []
+  const add = (d: string | null) => { if (d && validDomain(d) && !out.includes(d)) out.push(d) }
+  if (url.trim()) add(hostOf(url.trim()))
+  const t = title.trim().toLowerCase()
+  if (t) {
+    add(validDomain(t) ? t.replace(/^www\./, '') : null)
+    const words = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' ').split(/[^a-z0-9]+/).filter(Boolean)
+    const joined = words.join('')
+    const first = words[0] ?? ''
+    add(KNOWN[joined] ?? null); add(KNOWN[first] ?? null)
+    const bases = [...new Set([first, joined, words.join('-')].filter((b) => b.length >= 2))]
+    for (const tld of TLDS) for (const b of bases) add(`${b}.${tld}`)
+  }
+  return out.slice(0, max)
+}
+
+/** Il sito più probabile (il primo dei candidati). */
+export const guessDomain = (url: string, title: string): string | null => domainCandidates(url, title, 1)[0] ?? null
 
 export const validDomain = (d: string): boolean =>
   d.length <= 253 && /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*\.[a-z]{2,63}$/.test(d)
@@ -78,4 +112,13 @@ export async function findLogo(domain: string, fetcher: typeof fetch = fetch): P
     } catch { /* rete, CORS o immagine non valida: si prova la prossima */ }
   }
   return null
+}
+
+export interface FoundLogo { domain: string; logo: string }
+
+/** Cerca il logo su più siti insieme e restituisce quelli trovati (senza doppioni), nell'ordine dei candidati. */
+export async function findLogos(domains: string[], fetcher: typeof fetch = fetch): Promise<FoundLogo[]> {
+  const res = await Promise.all(domains.map(async (domain) => ({ domain, logo: await findLogo(domain, fetcher).catch(() => null) })))
+  const seen = new Set<string>()
+  return res.filter((r): r is FoundLogo => !!r.logo && !seen.has(r.logo) && !!seen.add(r.logo))
 }

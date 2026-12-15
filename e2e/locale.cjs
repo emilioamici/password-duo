@@ -37,6 +37,20 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
     await page.screenshot({ path: `${S}/shots/${scheme}-5-vault.png` })
     // logo caricato dal dispositivo e account scaduto in fondo, nella sezione collassata
     await page.click('[aria-label="Apri Netflix"]'); await page.click('button:has-text("Modifica")')
+    // «Cerca logo»: il servizio delle icone (finto) risponde solo per netflix.com e netflix.it → due loghi tra cui scegliere
+    const png = require('fs').readFileSync('public/favicon.png'), png2 = require('fs').readFileSync('public/apple-touch-icon.png')
+    await page.route('https://t1.gstatic.com/**', (r) => {
+      const u = decodeURIComponent(r.request().url())
+      const body = u.includes('netflix.com') ? png : u.includes('netflix.it') ? png2 : null
+      return body ? r.fulfill({ status: 200, contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body }) : r.fulfill({ status: 200, contentType: 'text/plain', headers: { 'Access-Control-Allow-Origin': '*' }, body: '' })
+    })
+    await page.click('button:has-text("Cerca logo")')
+    await page.waitForSelector('[data-testid=logo-results] [aria-label="Usa il logo di netflix.it"]')
+    const nFound = await page.locator('[data-testid=logo-results] [aria-label^="Usa il logo di"]').count()
+    if (nFound !== 2) errs.push('loghi trovati: ' + nFound + ' invece di 2')
+    await page.screenshot({ path: `${S}/shots/${scheme}-4-logo-results.png` })
+    await page.click('[aria-label="Usa il logo di netflix.it"]')
+    await page.unroute('https://t1.gstatic.com/**')
     await page.setInputFiles('[data-testid=logo-file]', 'public/favicon.png')
     await page.waitForSelector('[role=dialog] [data-testid=entry-logo], [data-testid=entry-logo]')
     await page.click('button:has-text("Salva")')
