@@ -17,6 +17,21 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.11.0', date: '2026-12-16',
+    it: [
+      'Quando il Capofamiglia toglie un membro, l\'app gli toglie davvero l\'accesso al file su Drive; se su Drive non trova una condivisione da revocare, te lo dice invece di far finta di niente.',
+      'Nuova voce «Accessi al file su Drive» nella scheda Famiglia: il Capofamiglia vede chi può aprire la cassaforte, nota chi non è tra i membri e può togliergli l\'accesso con un tocco.',
+      'Chi è stato tolto dalla famiglia non può più rientrare col codice famiglia: gli serve un nuovo invito del Capofamiglia.',
+      'I membri che salvano tramite il codice famiglia possono di nuovo salvare anche quando usate le voci condivise «Con alcuni».',
+    ],
+    en: [
+      'When the Head of the family removes a member, the app really takes away their access to the file on Drive; if it finds no Drive share to revoke, it tells you instead of pretending it worked.',
+      'New «Access to the file on Drive» section in the Family tab: the Head of the family sees who can open the vault, spots anyone who is not a member and can revoke their access with one tap.',
+      'Someone removed from the family can no longer rejoin with the family code: they need a new invite from the Head of the family.',
+      'Members who save through the family code can save again when you use entries shared «With some».',
+    ],
+  },
+  {
     version: '1.10.0', date: '2026-12-15',
     it: [
       'Oltre agli account puoi salvare note sicure, carte di pagamento, documenti d\'identità e reti Wi‑Fi: scegli il tipo quando tocchi +.',

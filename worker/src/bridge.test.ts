@@ -164,6 +164,31 @@ describe('ponte verso il database', () => {
     expect(full.state.shares).toEqual([])
   })
 
+  it('chi il Capofamiglia ha tolto dalla famiglia non rientra con il codice finché non viene invitato di nuovo', async () => {
+    const t = setup(); await t.seed(); await t.call('/house/register', 'tok-owner', { fileId: FILE, session: SID })
+    expect((await t.call('/house/deny', 'tok-anna', { fileId: FILE, add: ['nuovo@example.com'] })).status).toBe(403) // solo il proprietario
+    expect((await t.call('/house/deny', 'tok-owner', { fileId: FILE })).status).toBe(400)
+    const d = await t.call('/house/deny', 'tok-owner', { fileId: FILE, add: ['Nuovo@Example.com', 'owner@example.com'] })
+    expect(d.status).toBe(200)
+    expect(d.json.denied).toBe(1) // il Capofamiglia non si blocca da solo
+    expect(t.kv.get(`deny:${FILE}`)).not.toContain('nuovo@example.com') // l'elenco è cifrato
+    const j = await t.call('/house/join', 'tok-nuovo', { fileId: FILE })
+    expect(j.status).toBe(403)
+    expect(j.json.error).toMatch(/nuovo invito/)
+    expect(t.state.shares).toEqual([])
+    expect((await t.call('/house/deny', 'tok-owner', { fileId: FILE, remove: ['nuovo@example.com'] })).status).toBe(200)
+    expect(t.kv.has(`deny:${FILE}`)).toBe(false)
+    expect((await t.call('/house/join', 'tok-nuovo', { fileId: FILE })).status).toBe(200)
+  })
+
+  it('la scrittura accetta anche le cassaforti versione 2 (con i gruppi «Con alcuni»)', async () => {
+    const t = setup(); await t.seed(); await t.call('/house/register', 'tok-owner', { fileId: FILE, session: SID })
+    const v2 = JSON.stringify({ ...JSON.parse(VALID), version: 2, shared: [] })
+    expect((await t.call(`/db/write?fileId=${FILE}&expectedVersion=5`, 'tok-anna', null, v2)).status).toBe(200)
+    const v3 = JSON.stringify({ ...JSON.parse(VALID), version: 3 })
+    expect((await t.call(`/db/write?fileId=${FILE}&expectedVersion=6`, 'tok-anna', null, v3)).status).toBe(400)
+  })
+
   it('le chiamate dal browser solo dalle origini autorizzate', async () => {
     const t = setup(); await t.seed()
     const res = await worker.fetch(new Request('https://w.example/house/join', { method: 'POST', headers: { Origin: 'https://evil.test', Authorization: 'Bearer tok-nuovo', 'Content-Type': 'application/json' }, body: JSON.stringify({ fileId: FILE }) }), t.env)
