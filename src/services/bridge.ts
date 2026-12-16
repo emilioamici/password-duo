@@ -59,6 +59,15 @@ export async function joinHouse(fileId: string, token: string): Promise<JoinResu
   } catch { return { ok: false, status: 0 } }
 }
 
+/**
+ * Il Capofamiglia dice al ponte chi non può più rientrare con il codice famiglia (`add`, dopo averlo tolto dalle condivisioni)
+ * e chi sì (`remove`, quando lo invita di nuovo). Silenzioso se il ponte non c'è: senza ponte il codice da solo non fa entrare nessuno.
+ */
+export async function denyOnBridge(fileId: string, token: string, change: { add?: string[]; remove?: string[] }): Promise<boolean> {
+  if (!(await bridgeAvailable())) return false
+  try { return (await bridgeFetch('/house/deny', token, JSON.stringify({ fileId, ...change }))).ok } catch { return false }
+}
+
 /** Il Capofamiglia ha già registrato questa famiglia sul ponte (da questo dispositivo, di recente)? */
 export const isRegistered = (fileId: string): boolean => { try { return !!localStorage.getItem(REG_KEY + fileId) } catch { return false } }
 

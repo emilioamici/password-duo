@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Copy, Crown, FolderOpen, KeyRound, Loader2, Mail, Share2, UserMinus } from 'lucide-react'
+import { Copy, Crown, FolderOpen, KeyRound, Loader2, Mail, Share2, ShieldCheck, UserMinus } from 'lucide-react'
 import { activeMembers } from '../services/vaultModel'
 import { inviteLink } from '../services/invite'
 import { bridgeAvailable, isRegistered } from '../services/bridge'
 import { hasSession } from '../services/broker'
 import { copyText } from '../lib/clipboard'
-import { useVault } from '../store/VaultContext'
+import { useVault, type DriveAccess } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
 import { Avatar } from './ui'
 import { SubSection } from './SubSection'
@@ -40,7 +40,11 @@ export function FamilyCard() {
 
   const remove = (id: string, label: string) => {
     if (!window.confirm(`Rimuovere ${label}? Perderà l'accesso al file su Drive.`)) return
-    void guard(async () => { await app.removeFamilyMember(id); setRotate(true) })
+    void guard(async () => {
+      const { warning } = await app.removeFamilyMember(id)
+      setRotate(true)
+      if (warning) setErr(warning)
+    })
   }
 
   return (
@@ -51,7 +55,8 @@ export function FamilyCard() {
       <p className="label">Membri</p>
       <ul className="mb-2 divide-y divide-line/50" data-testid="family-members">
         {members.map((m) => {
-          const chief = meta.mode === 'local' ? m.id === meId : !!m.email && m.email.toLowerCase() === meta.ownerEmail.toLowerCase()
+          // per il Capofamiglia conta il suo ID (l'email nell'elenco la può cambiare chiunque scriva nel file); per gli altri è solo un'etichetta
+          const chief = meta.mode === 'local' || isOwner ? m.id === meId : !!m.email && m.email.toLowerCase() === meta.ownerEmail.toLowerCase()
           return (
             <li key={m.id} className="flex items-center gap-3 py-2.5">
               <Avatar member={m} size={34} />
@@ -82,6 +87,7 @@ export function FamilyCard() {
       ) : (
         <p className="rounded-xl bg-bg p-3 text-xs text-muted">Solo il Capofamiglia ({meta.ownerEmail || 'proprietario del file'}) può invitare o rimuovere membri.</p>
       ))}
+      {drive && isOwner && <DriveAccessList onError={setErr} />}
       {drive && meta.fileId && <FamilyCode fileId={meta.fileId} family={file?.houseName ?? ''} owner={isOwner} />}
       {err && <p role="alert" className="mt-3 rounded-xl bg-exp/10 p-3 text-sm text-exp">{err}</p>}
       {info && <p className="mt-3 rounded-xl bg-inc/10 p-3 text-sm text-inc">{info}</p>}
@@ -94,6 +100,49 @@ export function FamilyCard() {
         )}
       </SubSection>
     </div>
+  )
+}
+
+/**
+ * Le condivisioni reali del file su Drive: sono queste (non l'elenco dei membri, che chiunque scriva nel file può modificare)
+ * a decidere chi può leggere e scrivere la cassaforte, anche passando dal ponte. Un account senza membro corrispondente va tolto.
+ */
+function DriveAccessList({ onError }: { onError: (m: string) => void }) {
+  const app = useVault()
+  const { showToast } = useUi()
+  const [list, setList] = useState<DriveAccess[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const load = async () => { setBusy(true); try { setList(await app.listDriveAccess()) } catch (e) { onError(msg(e)) } finally { setBusy(false) } }
+  const revoke = async (a: DriveAccess) => {
+    if (!window.confirm(`Togliere l'accesso al file a ${a.email || a.name}? Non potrà più leggerlo né rientrare con il codice famiglia.`)) return
+    setBusy(true)
+    try { await app.revokeDriveAccess(a.id, a.email); showToast('Accesso tolto'); setList(await app.listDriveAccess()) } catch (e) { onError(msg(e)) } finally { setBusy(false) }
+  }
+  const strangers = list?.filter((a) => a.role !== 'owner' && !a.member).length ?? 0
+  return (
+    <SubSection storageKey={SECTIONS} id="access" testId="family-access" icon={<ShieldCheck size={16} className="text-brand" />} title="Accessi al file su Drive" summary="Chi può davvero aprire il file">
+      <p className="text-xs text-muted">Sono le condivisioni del file su Google Drive. Se c’è un account che non riconosci, o che non è tra i membri, toglilo.</p>
+      {list === null ? (
+        <button className="btn-soft w-full" disabled={busy} onClick={() => void load()}>{busy ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}Controlla gli accessi</button>
+      ) : (
+        <>
+          {strangers > 0 && <p role="alert" className="rounded-xl bg-exp/10 p-3 text-xs text-exp">{strangers === 1 ? '1 account può aprire il file ma non è tra i membri.' : `${strangers} account possono aprire il file ma non sono tra i membri.`}</p>}
+          <ul className="divide-y divide-line/50" data-testid="family-access-list">
+            {list.map((a) => (
+              <li key={a.id} className="flex items-center gap-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">{a.email || a.name || 'Account sconosciuto'}</p>
+                  <p className="text-xs text-muted">{a.role === 'owner' ? 'Proprietario (Capofamiglia)' : a.member ? `Membro: ${a.member}` : <span className="font-semibold text-exp">Non è tra i membri</span>}</p>
+                </div>
+                {a.role !== 'owner' && (
+                  <button className="rounded-full p-2 text-muted hover:bg-exp/10 hover:text-exp" aria-label={`Togli l'accesso a ${a.email || a.name}`} disabled={busy} onClick={() => void revoke(a)}><UserMinus size={18} /></button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </SubSection>
   )
 }
 

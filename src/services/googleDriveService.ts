@@ -361,12 +361,20 @@ export async function shareFile(fileId: string, email: string, message?: string)
   return { displayName: (p.displayName ?? '').trim() }
 }
 
-/** Toglie l'accesso al file a un account (il proprietario non si può togliere). */
-export async function removeShare(fileId: string, email: string): Promise<boolean> {
+/**
+ * Toglie l'accesso al file a un account (il proprietario non si può togliere).
+ * Ritorna le email (come le conosce Drive) a cui l'accesso è stato tolto davvero: vuoto = nessuna condivisione con quell'email.
+ */
+export async function removeShare(fileId: string, email: string): Promise<string[]> {
   const perms = await listPermissions(fileId)
   const hit = perms.filter((p) => p.emailAddress?.toLowerCase() === email.toLowerCase() && p.role !== 'owner')
-  for (const p of hit) await api(`/files/${encodeURIComponent(fileId)}/permissions/${encodeURIComponent(p.id)}`, { method: 'DELETE' })
-  return hit.length > 0
+  for (const p of hit) await removePermission(fileId, p.id)
+  return hit.map((p) => p.emailAddress!.toLowerCase())
+}
+
+/** Toglie una condivisione precisa del file (per ID del permesso di Drive). */
+export async function removePermission(fileId: string, permissionId: string): Promise<void> {
+  await api(`/files/${encodeURIComponent(fileId)}/permissions/${encodeURIComponent(permissionId)}`, { method: 'DELETE' })
 }
 
 export async function listPermissions(fileId: string): Promise<DrivePermission[]> {

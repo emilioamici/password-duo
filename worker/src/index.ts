@@ -1,6 +1,6 @@
 import { authCallback, authConfigured, authLogout, authRefresh, authStart } from './auth'
 import { icon } from './icon'
-import { bridgeEnabled, dbMeta, dbRead, dbWrite, houseJoin, houseMine, houseRegister } from './bridge'
+import { bridgeEnabled, dbMeta, dbRead, dbWrite, houseDeny, houseJoin, houseMine, houseRegister } from './bridge'
 
 /**
  * Worker di Password Duo:
@@ -96,6 +96,7 @@ export default {
       if (pathname === '/house/register') return json(200, await houseRegister(env, req))
       if (pathname === '/house/join') return json(200, await houseJoin(env, req))
       if (pathname === '/house/mine') return json(200, await houseMine(env, req))
+      if (pathname === '/house/deny') return json(200, await houseDeny(env, req))
       if (pathname === '/db/meta') return json(200, await dbMeta(env, req))
       if (pathname === '/db/read') return await dbRead(env, req, headers)
       if (pathname === '/db/write') return json(200, await dbWrite(env, req))

@@ -24,7 +24,7 @@ import {
 } from '../services/vaultModel'
 import * as drive from '../services/googleDriveService'
 import { hasSession } from '../services/broker'
-import { ensureRegistered } from '../services/bridge'
+import { denyOnBridge, ensureRegistered } from '../services/bridge'
 import { clearInvite, inviteLink } from '../services/invite'
 import { loadCache, loadStash, saveCache, saveStash } from '../services/cache'
 
@@ -58,6 +58,9 @@ function writeJson(key: string, v: unknown) { try { localStorage.setItem(key, JS
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 export interface NewEntryInput { kind?: EntryKind; fields?: Record<string, string>; title: string; categoryId: string; username: string; password: string; url: string; notes: string; color?: string; logo?: string; expired?: boolean; rotateDays?: number }
+/** una condivisione del file su Drive, come la vede il Capofamiglia */
+export interface DriveAccess { id: string; email: string; name: string; role: string; member?: string }
+
 /** voce da importare: come una nuova, più l'eventuale cronologia (dai backup di Password Duo) */
 export interface ImportItem extends NewEntryInput { history?: EntryVersion[]; /** dai backup: quando era cambiata la password (per i promemoria) */ pwChangedAt?: number }
 
@@ -103,7 +106,12 @@ interface Ctx {
   deleteCategory: (id: string) => void
   /* famiglia */
   shareWith: (email: string) => Promise<void>
-  removeFamilyMember: (id: string) => Promise<void>
+  /** toglie il membro dalla famiglia e il suo accesso al file su Drive; `warning` se su Drive non c'era una condivisione con la sua email */
+  removeFamilyMember: (id: string) => Promise<{ warning?: string }>
+  /** le condivisioni reali del file su Drive (solo il Capofamiglia), con il membro della famiglia che corrisponde a ciascuna */
+  listDriveAccess: () => Promise<DriveAccess[]>
+  /** toglie una condivisione del file su Drive (per esempio di un account che non è nell'elenco dei membri) */
+  revokeDriveAccess: (permissionId: string, email: string) => Promise<void>
   renameHouse: (name: string) => Promise<void>
   changeFamilyPw: (newPassword: string) => Promise<void>
   changePersonalPw: (newSecret: string) => Promise<void>
@@ -681,6 +689,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     if (!drive.hasValidToken()) await drive.signIn(configRef.current.clientId, true)
     const addr = email.trim().toLowerCase()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) throw new Error('Indirizzo email non valido.')
+    void denyOnBridge(id, drive.currentToken() ?? '', { remove: [addr] }) // se era stato tolto, ora può rientrare anche con il codice
     const { displayName } = await drive.shareFile(id, addr, `Ti invito nella cassaforte di famiglia «${f.houseName}» su Password Duo. Apri questo link e accedi con questo account Google: ${inviteLink(id)} (oppure apri l’app e inserisci il codice famiglia: ${id}) — poi ti serviranno la Password di Famiglia (te la dà chi ti ha invitato di persona) e una tua password personale.`)
     if (!f.members.some((m) => !m.deleted && m.email === addr)) {
       const n = activeMembers(f).length
@@ -694,14 +703,47 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   const removeFamilyMember: Ctx['removeFamilyMember'] = async (id) => {
     const f = fileRef.current
     const m = f?.members.find((x) => x.id === id)
-    if (!f || !m || !ownerNow()) return
-    if (m.email.toLowerCase() === metaRef.current.ownerEmail) throw new Error('Il Capofamiglia non si può rimuovere.')
-    if (metaRef.current.mode === 'drive' && m.email) {
+    if (!f || !m || !ownerNow()) return {}
+    // per ID, non per email: l'email dell'elenco dei membri la può cambiare chiunque scriva nel file
+    if (m.id === metaRef.current.memberId) throw new Error('Il Capofamiglia non si può rimuovere.')
+    let warning: string | undefined
+    if (metaRef.current.mode === 'drive') {
+      const fileId = metaRef.current.fileId
       if (!drive.hasValidToken()) await drive.signIn(configRef.current.clientId, true)
-      await drive.removeShare(metaRef.current.fileId, m.email)
+      const revoked = m.email ? await drive.removeShare(fileId, m.email) : []
+      if (revoked.length) void denyOnBridge(fileId, drive.currentToken() ?? '', { add: revoked }) // e non rientra con il codice famiglia
+      else warning = `Su Drive non c'è una condivisione con l'email ${m.email || 'di questo membro'}: controlla «Accessi al file su Drive» e togli gli accessi che non riconosci.`
     }
     await enqueueFile((x) => removeMember(x, id))
     void runSyncRef.current()
+    return { warning }
+  }
+
+  const listDriveAccess: Ctx['listDriveAccess'] = async () => {
+    const f = fileRef.current
+    if (!f || metaRef.current.mode !== 'drive' || !ownerNow()) return []
+    if (!drive.hasValidToken()) await drive.signIn(configRef.current.clientId, true)
+    const perms = await drive.listPermissions(metaRef.current.fileId)
+    const byEmail = new Map(activeMembers(f).filter((m) => m.email).map((m) => [m.email.toLowerCase(), m.name]))
+    return perms.map((p) => {
+      const email = (p.emailAddress ?? '').toLowerCase()
+      return { id: p.id, email, name: p.displayName ?? '', role: p.role, member: byEmail.get(email) }
+    })
+  }
+
+  const revokeDriveAccess: Ctx['revokeDriveAccess'] = async (permissionId, email) => {
+    if (metaRef.current.mode !== 'drive' || !ownerNow()) throw new Error('Solo il Capofamiglia può togliere gli accessi.')
+    const fileId = metaRef.current.fileId
+    if (!drive.hasValidToken()) await drive.signIn(configRef.current.clientId, true)
+    const perm = (await drive.listPermissions(fileId)).find((p) => p.id === permissionId)
+    if (!perm) return
+    if (perm.role === 'owner') throw new Error('Il proprietario del file non si può togliere.')
+    await drive.removePermission(fileId, permissionId)
+    const addr = (perm.emailAddress ?? email).toLowerCase()
+    if (addr) void denyOnBridge(fileId, drive.currentToken() ?? '', { add: [addr] })
+    // se un membro attivo ha quell'email, esce anche dall'elenco
+    const m = fileRef.current?.members.find((x) => !x.deleted && x.email.toLowerCase() === addr && x.id !== metaRef.current.memberId)
+    if (m) { await enqueueFile((x) => removeMember(x, m.id)); void runSyncRef.current() }
   }
 
   const renameHouse: Ctx['renameHouse'] = async (name) => { await enqueueFile((f) => ({ ...f, houseName: name.trim() || f.houseName, lastUpdated: Date.now() })) }
@@ -744,7 +786,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     meId: meta.memberId, offlineSkipped, setOfflineSkipped, lockReason, notice, setNotice,
     connect, reconnect, createHouse, createLocal, upgradeToDrive, joinHouse, disconnect, unlock, lock,
     addEntry, updateEntry, deleteEntry, importEntries, saveCategory, deleteCategory,
-    shareWith, removeFamilyMember, renameHouse, changeFamilyPw, changePersonalPw, exportBackup, exportEncrypted, syncNow, resetLocal,
+    shareWith, removeFamilyMember, listDriveAccess, revokeDriveAccess, renameHouse, changeFamilyPw, changePersonalPw, exportBackup, exportEncrypted, syncNow, resetLocal,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [ready, meta, file, session, status, statusMessage, user, config, prefs, isOwner, offlineSkipped, lockReason, notice])
 
