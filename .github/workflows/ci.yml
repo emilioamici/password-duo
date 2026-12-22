@@ -31,6 +31,10 @@ jobs:
   e2e:
     name: Prove nel browser (e2e)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # In Actions vite.config.ts userebbe il base path di GitHub Pages (/password-duo/): qui il sito è servito dalla radice.
+    env:
+      VITE_BASE: /
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -56,3 +60,11 @@ jobs:
             echo "::endgroup::"
           done
           exit $fail
+      - name: Screenshot degli e2e
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-screenshots
+          path: /tmp/e2e-out
+          if-no-files-found: ignore
+          retention-days: 7

@@ -16,6 +16,8 @@ const errs = []
 const ok = (c, m) => { console.log(c ? '  ok  ' : '  FAIL', m); if (!c) errs.push(m) }
 
 ;(async () => {
+  // le attese del service worker non hanno un limite proprio: senza questo, se qualcosa non va la prova resterebbe ferma per ore
+  setTimeout(() => { console.error('  FAIL tempo scaduto (la build deve avere come base «/»)', errs); process.exit(1) }, 120_000)
   await new Promise((r) => server.listen(PORT, r))
   const browser = await chromium.launch()
   const ctx = await browser.newContext({ ...devices['iPhone 14'], deviceScaleFactor: 1 })
