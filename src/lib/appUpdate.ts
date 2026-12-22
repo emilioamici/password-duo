@@ -1,32 +1,30 @@
 /**
- * Aggiornamenti dell'app (come in Money Duo): quando il server pubblica una versione nuova, il browser scarica il nuovo service worker e lo tiene
- * «in attesa». Qui lo si rileva (all'apertura, quando si torna sull'app e ogni mezz'ora) e si espone `available`: l'interfaccia mostra il tasto
- * «Aggiorna», che attiva la versione nuova e ricarica la pagina. Nessun ricaricamento automatico: non si perde ciò che si sta scrivendo.
- * Il service worker lo genera vite-plugin-pwa (`registerType: 'prompt'`).
+ * Aggiornamenti dell'app: quando il server pubblica una versione nuova, il browser scarica il nuovo service worker e lo tiene «in attesa». Qui lo si
+ * rileva (all'apertura, quando si torna sull'app e ogni mezz'ora) e lo si applica da soli, senza chiedere nulla, appena nessuno sta usando l'app:
+ * di fatto a cassaforte bloccata, così non si perde ciò che si sta scrivendo e non si deve sbloccare una volta in più (vedi `autoUpdate.ts`).
+ * Il service worker lo genera vite-plugin-pwa con `registerType: 'prompt'`: con 'autoUpdate' ricaricherebbe subito, anche a metà di una voce.
  */
+import { useEffect } from 'react'
 import { registerSW } from 'virtual:pwa-register'
+import { createAutoUpdate } from './autoUpdate'
 
-type Listener = () => void
+let update: (() => Promise<void>) | null = null
+const auto = createAutoUpdate({ activate: () => { void update?.() }, reload: () => location.reload() })
 
-let available = false
-let update: ((reload?: boolean) => Promise<void>) | null = null
-const listeners = new Set<Listener>()
+/** Ferma gli aggiornamenti finché non si chiama la funzione restituita. */
+export const holdUpdate = auto.hold
 
-export const updateAvailable = (): boolean => available
-export const subscribeUpdate = (l: Listener): (() => void) => { listeners.add(l); return () => { listeners.delete(l) } }
-const set = (v: boolean) => { if (available !== v) { available = v; listeners.forEach((l) => l()) } }
-
-/** Attiva la versione nuova e ricarica. */
-export function applyUpdate(): void {
-  if (!update) return void location.reload()
-  void update(true)
+/** Ferma gli aggiornamenti finché `active` è vero (cassaforte sbloccata, modulo compilato, operazione in corso). */
+export function useHoldUpdate(active: boolean): void {
+  useEffect(() => (active ? holdUpdate() : undefined), [active])
 }
 
 /** Registra il service worker e inizia a controllare gli aggiornamenti. */
 export function startUpdateWatch(): void {
   if (!('serviceWorker' in navigator)) return
   update = registerSW({
-    onNeedRefresh: () => set(true),
+    onNeedRefresh: auto.waiting,
+    onNeedReload: auto.activated,
     onRegisteredSW: (_url, reg) => {
       if (!reg) return
       const ask = () => { void reg.update().catch(() => undefined) }

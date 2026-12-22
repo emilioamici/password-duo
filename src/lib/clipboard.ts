@@ -1,5 +1,8 @@
 /** Copia negli appunti e, se richiesto, li svuota dopo 30 secondi (best effort: il browser può rifiutare se la pagina non ha il focus). */
+import { holdUpdate } from './appUpdate'
+
 let timer: number | undefined
+let release: (() => void) | undefined
 export const CLIPBOARD_CLEAR_MS = 30_000
 
 export async function copyText(text: string, clearAfter: boolean): Promise<boolean> {
@@ -15,7 +18,10 @@ export async function copyText(text: string, clearAfter: boolean): Promise<boole
       if (!ok) return false
     } catch { return false }
   }
-  window.clearTimeout(timer)
-  if (clearAfter) timer = window.setTimeout(() => { navigator.clipboard?.writeText('').catch(() => undefined) }, CLIPBOARD_CLEAR_MS)
+  window.clearTimeout(timer); release?.(); release = undefined
+  if (clearAfter) {
+    const done = release = holdUpdate() // ricaricando la pagina gli appunti non si svuoterebbero più
+    timer = window.setTimeout(() => { void Promise.resolve(navigator.clipboard?.writeText('')).catch(() => undefined).finally(done) }, CLIPBOARD_CLEAR_MS)
+  }
   return true
 }

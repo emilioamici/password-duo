@@ -204,6 +204,7 @@ Servono Playwright e Chromium. Costruisci e avvia l'anteprima, poi lancia gli sc
 npm run build && npx vite preview --port 4173 &
 node e2e/locale.cjs       # cassaforte locale: crea, aggiungi, blocca/sblocca, temi chiaro e scuro
 node e2e/drive-e2e.cjs    # due dispositivi (Capofamiglia + invitato) contro un Google Drive simulato in memoria
+node e2e/update.cjs       # aggiornamento automatico: due versioni una dopo l'altra (usa dist/, serve solo la build)
 ```
 
 ## Cosa è stato verificato (e cosa no)

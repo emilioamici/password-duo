@@ -50,7 +50,7 @@ jobs:
       - name: Esegui gli e2e
         run: |
           fail=0
-          for f in locale drive-e2e biometric; do
+          for f in locale drive-e2e biometric update; do
             echo "::group::e2e/$f"
             if ! node e2e/$f.cjs /tmp/e2e-out; then echo "::error::e2e/$f è fallito"; fail=1; fi
             echo "::endgroup::"

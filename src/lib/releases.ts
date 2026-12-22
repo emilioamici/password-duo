@@ -17,6 +17,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.13.0', date: '2026-12-22',
+    it: [
+      'L\'app si aggiorna da sola: non devi più toccare «Aggiorna». La versione nuova si installa quando la cassaforte è bloccata, così non perdi mai quello che stai scrivendo.',
+    ],
+    en: [
+      'The app now updates itself: no more tapping «Aggiorna» (Update). The new version is installed while the vault is locked, so you never lose what you are writing.',
+    ],
+  },
+  {
     version: '1.11.0', date: '2026-12-16',
     it: [
       'Quando il Capofamiglia toglie un membro, l\'app gli toglie davvero l\'accesso al file su Drive; se su Drive non trova una condivisione da revocare, te lo dice invece di far finta di niente.',

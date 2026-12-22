@@ -1,6 +1,7 @@
 import { Folder, Loader2, RefreshCw, ShieldCheck, Smartphone, UserRound, Users } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import * as drive from '../services/googleDriveService'
+import { useHoldUpdate } from '../lib/appUpdate'
 import { hasSession } from '../services/broker'
 import { clearInvite, pendingInvite } from '../services/invite'
 import { useVault } from '../store/VaultContext'
@@ -65,6 +66,7 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [joinId, setJoinId] = useState('')
+  useHoldUpdate(busy || phase !== 'login') // accesso o creazione in corso: niente aggiornamento automatico
   const pickerOk = drive.pickerAvailable(config)
 
   const guard = async (fn: () => Promise<void>) => {

@@ -11,16 +11,18 @@ import { GeneratorView } from './components/GeneratorView'
 import { HealthSheet } from './components/HealthSheet'
 import { ImportSheet } from './components/ImportSheet'
 import { UnlockScreen } from './components/UnlockScreen'
-import { UpdateBanner } from './components/UpdateBanner'
 import { VaultView } from './components/VaultView'
 import { WhatsNewAuto } from './components/WhatsNew'
 import { useUi } from './store/UiContext'
 import { useVault } from './store/VaultContext'
 import { clearBreaches } from './lib/breachStore'
+import { useHoldUpdate } from './lib/appUpdate'
 
 export default function App() {
   const { tab } = useUi()
   const { ready, file, session, meta, status, offlineSkipped, notice, setNotice } = useVault()
+  // niente aggiornamento automatico con la cassaforte sbloccata, durante una sincronizzazione o con un avviso ancora da leggere
+  useHoldUpdate(!ready || !!session || status === 'syncing' || !!notice)
   // cambiando scheda (o sbloccando) si riparte dall'alto: la pagina è una sola e manterrebbe la posizione di quella prima
   useEffect(() => { window.scrollTo(0, 0) }, [tab, !!session])
   // i risultati del controllo violazioni restano solo finché la cassaforte è sbloccata
@@ -74,7 +76,6 @@ export default function App() {
       {session && <><EntrySheet /><CategorySheet /><ImportSheet /><HealthSheet /></>}
       {inApp && <WhatsNewAuto />}
       <Toast />
-      <UpdateBanner />
     </>
   )
 }

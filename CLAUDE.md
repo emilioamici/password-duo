@@ -5,10 +5,10 @@
 - Ogni pull request aggiunge **in cima** a `RELEASES` in `src/lib/releases.ts` una voce con la versione, la data e le novità **in italiano e in inglese** (stesso numero di righe, scritte per chi usa l'app, non per chi sviluppa).
 - Nella stessa pull request porta `package.json` e `package-lock.json` alla stessa versione (`npm version 1.N.0 --no-git-tag-version`). Un test (`src/lib/releases.test.ts`) controlla che coincidano con l'ultima voce.
 - Le PR di Dependabot (solo dipendenze) non cambiano versione né novità. A ogni merge su `main` il workflow `release.yml` crea il tag `v<versione>` e la GitHub Release con le novità della voce corrispondente (se manca la voce, il workflow fallisce).
-- Dopo il deploy l'app mostra «È disponibile una nuova versione · Aggiorna» (service worker in attesa, `src/lib/appUpdate.ts`), poi le novità una sola volta (`pwduo:seenVersion` in localStorage); restano in Impostazioni → «Info sull'app» → «Novità».
+- Dopo il deploy l'app si aggiorna da sola, senza tasti: il service worker nuovo resta in attesa e si attiva quando nessuno sta usando l'app, cioè a cassaforte bloccata (`src/lib/appUpdate.ts`, `src/lib/autoUpdate.ts`). Chi ha qualcosa da non interrompere (moduli, operazioni in corso) usa `useHoldUpdate(…)`. Poi mostra le novità una sola volta (`pwduo:seenVersion` in localStorage); restano in Impostazioni → «Info sull'app» → «Novità».
 
 ## Controlli su GitHub
-- `ci.yml`: su ogni pull request verso `main` (anche Dependabot) due controlli, «Tipi, test e build» e «Prove nel browser (e2e)» (`e2e/locale.cjs`, `e2e/drive-e2e.cjs` ed `e2e/biometric.cjs` con Playwright; quest'ultimo usa un autenticatore virtuale con PRF).
+- `ci.yml`: su ogni pull request verso `main` (anche Dependabot) due controlli, «Tipi, test e build» e «Prove nel browser (e2e)» (`e2e/locale.cjs`, `e2e/drive-e2e.cjs`, `e2e/biometric.cjs` ed `e2e/update.cjs` con Playwright; `biometric.cjs` usa un autenticatore virtuale con PRF).
 - `version-check.yml`: «Versione e novità» (vedi sopra; non sulle PR di Dependabot).
 - `audit.yml`: `npm audit` delle dipendenze di produzione (PR che toccano le dipendenze, ogni lunedì, a richiesta).
 - `deploy.yml`: test, build e pubblicazione su GitHub Pages a ogni push su `main`.

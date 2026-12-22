@@ -9,7 +9,7 @@ import { consumeInviteFromUrl } from './services/invite'
 import { startUpdateWatch } from './lib/appUpdate'
 
 consumeInviteFromUrl() // link d'invito: si ricorda l'ID del file
-startUpdateWatch() // «È disponibile una nuova versione · Aggiorna»
+startUpdateWatch() // le versioni nuove si installano da sole
 consumeSessionFromUrl() // ritorno dal login con il server: salva la sessione e ripulisce l'indirizzo
 
 createRoot(document.getElementById('root')!).render(

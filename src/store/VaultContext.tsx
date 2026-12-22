@@ -46,6 +46,7 @@ const PREFS_KEY = 'pwduo:prefs'
 const CONFIG_KEY = 'pwduo:config'
 const EMAIL_KEY = 'pwduo:email'
 const STASH_KEY = 'pwduo:stash'
+const LOCK_REASON_KEY = 'pwduo:lockReason'
 const DEFAULT_PREFS: Prefs = { autoLockMin: 2, lockOnHide: true, clearClipboard: true }
 /** Tolleranza prima di bloccare quando l'app va in background (serve a incollare altrove una password appena copiata). */
 const HIDE_GRACE_MS = 20_000
@@ -145,7 +146,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   }))
   const [prefs, setPrefsState] = useState<Prefs>(() => readJson(PREFS_KEY, DEFAULT_PREFS))
   const [offlineSkipped, setOfflineSkipped] = useState(false)
-  const [lockReason, setLockReason] = useState('')
+  const [lockReason, setLockReasonState] = useState(() => { try { return sessionStorage.getItem(LOCK_REASON_KEY) ?? '' } catch { return '' } })
   const [notice, setNotice] = useState('')
 
   // copie "vive" per le funzioni asincrone
@@ -156,6 +157,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   const setMeta = useCallback((patch: Partial<Meta> | Meta) => {
     metaRef.current = { ...metaRef.current, ...patch }
     setMetaState(metaRef.current); writeJson(META_KEY, metaRef.current)
+  }, [])
+  /** Il motivo del blocco resta anche se, a cassaforte bloccata, l'app si aggiorna da sola e la pagina si ricarica. */
+  const setLockReason = useCallback((r: string) => {
+    setLockReasonState(r)
+    try { if (r) sessionStorage.setItem(LOCK_REASON_KEY, r); else sessionStorage.removeItem(LOCK_REASON_KEY) } catch { /* noop */ }
   }, [])
   const setFile = useCallback((f: VaultFile | null) => { fileRef.current = f; setFileState(f) }, [])
   const setSession = useCallback((s: Session | null) => { sessionRef.current = s; setSessionState(s) }, [])
