@@ -17,6 +17,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.13.0', date: '2026-12-22',
+    it: [
+      'L\'app si aggiorna da sola: non devi più toccare «Aggiorna». La versione nuova si installa quando la cassaforte è bloccata, così non perdi mai quello che stai scrivendo.',
+    ],
+    en: [
+      'The app now updates itself: no more tapping «Aggiorna» (Update). The new version is installed while the vault is locked, so you never lose what you are writing.',
+    ],
+  },
+  {
     version: '1.12.0', date: '2026-12-22',
     it: [
       'Aspetto tutto nuovo, secondo le linee guida Material Design 3 di Google: colori, caratteri, icone, pulsanti, campi e finestre.',

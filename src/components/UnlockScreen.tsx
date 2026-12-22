@@ -1,5 +1,6 @@
 import { Fingerprint, Loader2, LockKeyhole, ScanFace } from './symbols'
 import { useState } from 'react'
+import { useHoldUpdate } from '../lib/appUpdate'
 import { bioName, clearBio, getBio, readBio } from '../lib/biometric'
 import { askConfirm } from '../lib/confirm'
 import { detectPlatform } from '../lib/platform'
@@ -23,6 +24,7 @@ export function UnlockScreen() {
   const [per, setPer] = useState(''); const [per2, setPer2] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  useHoldUpdate(busy || !!(fam || per || per2)) // si sta sbloccando: niente aggiornamento automatico
   const problem = setup && (per.length < MIN_PERSONAL ? `La password personale deve avere almeno ${MIN_PERSONAL} caratteri.` : per !== per2 ? 'Le due password personali non coincidono.' : '')
   const platform = detectPlatform(navigator.userAgent, navigator.maxTouchPoints)
   const [bio, setBio] = useState(() => (file && me && !setup ? getBio(file.vaultId, me.id) : null))
