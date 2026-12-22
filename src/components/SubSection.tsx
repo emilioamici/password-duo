@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from './symbols'
 
 const load = (key: string): Record<string, boolean> => { try { return JSON.parse(localStorage.getItem(key) ?? '{}') } catch { return {} } }
 
@@ -17,17 +17,17 @@ export function SubSection({ storageKey, id, testId, icon, title, summary, badge
     return n
   })
   return (
-    <div data-testid={testId} data-open={open || undefined} className="mt-3 rounded-xl bg-bg">
-      <button type="button" onClick={flip} aria-expanded={open} className="flex w-full items-center gap-2 p-3 text-left active:bg-line/30">
-        <span className="shrink-0 text-muted">{icon}</span>
+    <div data-testid={testId} data-open={open || undefined} className="mt-2 overflow-hidden rounded-2xl bg-surface-container-high">
+      <button type="button" onClick={flip} aria-expanded={open} className="state flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left">
+        <span className="shrink-0 text-on-surface-variant">{icon}</span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">{title}</span>
-          {!open && summary && <span className="block truncate text-xs text-muted">{summary}</span>}
+          <span className="block text-title-sm">{title}</span>
+          {!open && summary && <span className="block truncate text-body-sm text-on-surface-variant">{summary}</span>}
         </span>
         {badge}
-        <ChevronDown size={18} className={`shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown size={24} className={`shrink-0 text-on-surface-variant transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && <div className="space-y-2 px-3 pb-3">{children}</div>}
+      {open && <div className="space-y-3 px-4 pb-4 pt-1">{children}</div>}
     </div>
   )
 }

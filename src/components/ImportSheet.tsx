@@ -1,11 +1,11 @@
-import { FileUp, KeyRound, Loader2 } from 'lucide-react'
+import { FileUp, KeyRound, Loader2 } from './symbols'
 import { useMemo, useRef, useState } from 'react'
 import { FIELDS, SOURCE_NAME, applyMapping, autoMap, categoryFor, detectSource, parseCsv, parseJsonTable, type Field, type Source } from '../lib/csv'
 import { dupKey, isBackup, openBackup, type BackupData, type BackupFile } from '../lib/backup'
 import { liveCategories } from '../lib/entries'
 import { useVault, type ImportItem } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
-import { PasswordInput, Segmented, Sheet } from './ui'
+import { PasswordInput, Segmented, SelectField, Sheet } from './ui'
 
 const NO_MAP: Record<Field, number> = { title: -1, username: -1, password: -1, url: -1, notes: -1, group: -1 }
 const HOW: { name: string; how: string }[] = [
@@ -97,28 +97,28 @@ export function ImportSheet() {
     <Sheet open={importOpen} onClose={close} title="Importa password">
       {locked && !backup ? (
         <form className="space-y-3 pt-1" onSubmit={(e) => { e.preventDefault(); void unlockBackup() }}>
-          <p className="text-sm text-muted">{name} · backup cifrato di Password Duo{locked.count ? ` con ${locked.count} voci` : ''}, del {new Date(locked.createdAt).toLocaleDateString('it-IT', { dateStyle: 'medium' })}.</p>
-          <PasswordInput value={bpw} onChange={setBpw} autoComplete="off" placeholder="Password del backup" ariaLabel="Password del backup" />
-          {err && <p role="alert" className="rounded-xl bg-exp/10 p-3 text-sm text-exp">{err}</p>}
+          <p className="text-body-md text-on-surface-variant">{name} · backup cifrato di Password Duo{locked.count ? ` con ${locked.count} voci` : ''}, del {new Date(locked.createdAt).toLocaleDateString('it-IT', { dateStyle: 'medium' })}.</p>
+          <PasswordInput value={bpw} onChange={setBpw} autoComplete="off" label="Password del backup" />
+          {err && <p role="alert" className="notice bg-error-container text-on-error-container">{err}</p>}
           <div className="flex gap-2">
             <button type="button" className="btn-soft flex-1" onClick={reset}>Indietro</button>
-            <button type="submit" className="btn-primary flex-[2]" disabled={!bpw || busy}>{busy ? <Loader2 size={16} className="animate-spin" /> : <KeyRound size={16} />}Apri il backup</button>
+            <button type="submit" className="btn-primary flex-[2]" disabled={!bpw || busy}>{busy ? <Loader2 size={18} className="animate-spin" /> : <KeyRound size={18} />}Apri il backup</button>
           </div>
         </form>
       ) : !ready ? (
         <div className="space-y-3 pt-1">
-          <p className="text-sm text-muted">Esporta le password dal vecchio programma e scegli qui il file. Il file viene letto solo su questo dispositivo.</p>
-          <ul className="space-y-1.5 rounded-2xl border border-line bg-bg/60 p-3 text-xs text-muted">
-            {HOW.map((h) => <li key={h.name}><b className="text-ink">{h.name}</b>: {h.how}</li>)}
+          <p className="text-body-md text-on-surface-variant">Esporta le password dal vecchio programma e scegli qui il file. Il file viene letto solo su questo dispositivo.</p>
+          <ul className="space-y-2 rounded-2xl bg-surface-container-high p-4 text-body-md text-on-surface-variant">
+            {HOW.map((h) => <li key={h.name}><b className="text-on-surface">{h.name}</b>: {h.how}</li>)}
           </ul>
-          <button className="btn-primary w-full !py-3" onClick={() => input.current?.click()}><FileUp size={18} />Scegli file CSV o JSON</button>
+          <button className="btn-primary btn-lg w-full" onClick={() => input.current?.click()}><FileUp size={18} />Scegli file CSV o JSON</button>
           <input ref={input} type="file" accept=".csv,.json,text/csv,application/json,text/plain" className="hidden" data-testid="import-file" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = '' }} />
-          {err && <p role="alert" className="rounded-xl bg-exp/10 p-3 text-sm text-exp">{err}</p>}
-          <p className="rounded-xl bg-brand/10 p-3 text-xs text-muted">Poi cancella il file esportato dal vecchio programma: contiene le password in chiaro.</p>
+          {err && <p role="alert" className="notice bg-error-container text-on-error-container">{err}</p>}
+          <p className="notice bg-secondary-container text-on-secondary-container">Poi cancella il file esportato dal vecchio programma: contiene le password in chiaro.</p>
         </div>
       ) : (
         <div className="pt-1">
-          <p className="text-sm text-muted" data-testid="import-summary">
+          <p className="text-body-md text-on-surface-variant" data-testid="import-summary">
             {name} · {items.length} voci{backup ? ` · backup${backup.houseName ? ` di «${backup.houseName}»` : ''}` : source ? ` · riconosciuto: ${SOURCE_NAME[source]}` : ''}
           </p>
           {table && (
@@ -126,34 +126,31 @@ export function ImportSheet() {
               <p className="label">Mappatura dei campi</p>
               <div className="space-y-2">
                 {FIELDS.map((f) => (
-                  <label key={f.id} className="flex items-center gap-3 text-sm">
-                    <span className="w-32 shrink-0 font-semibold">{f.label}</span>
-                    <select className="input !py-1.5" value={map[f.id]} onChange={(e) => setMap((m) => ({ ...m, [f.id]: Number(e.target.value) }))} aria-label={f.label}>
-                      <option value={-1}>— nessuna —</option>
-                      {headers.map((h, i) => <option key={i} value={i}>{h || `Colonna ${i + 1}`}</option>)}
-                    </select>
-                  </label>
+                  <SelectField key={f.id} label={f.label} value={map[f.id]} onChange={(e) => setMap((m) => ({ ...m, [f.id]: Number(e.target.value) }))}>
+                    <option value={-1}>— nessuna —</option>
+                    {headers.map((h, i) => <option key={i} value={i}>{h || `Colonna ${i + 1}`}</option>)}
+                  </SelectField>
                 ))}
               </div>
             </>
           )}
           <p className="label">Anteprima ({Math.min(5, fresh.length)} di {fresh.length})</p>
-          <ul className="space-y-2">
+          <ul className="list">
             {fresh.slice(0, 5).map((r, i) => (
-              <li key={i} className="rounded-2xl border border-line bg-bg/60 p-3 text-sm">
-                <p className="font-semibold">{r.title}</p>
-                <p className="truncate text-xs text-muted">{r.username || '—'} · {'•'.repeat(Math.min(r.password.length, 10)) || 'nessuna password'}</p>
-                <p className="truncate text-xs text-muted">Categoria: {cats.find((c) => c.id === r.categoryId)?.name ?? 'Generale'}{r.history?.length ? ` · ${r.history.length} versioni precedenti` : ''}</p>
+              <li key={i} className="px-4 py-3 text-body-md">
+                <p className="text-body-lg">{r.title}</p>
+                <p className="truncate text-body-sm text-on-surface-variant">{r.username || '—'} · {'•'.repeat(Math.min(r.password.length, 10)) || 'nessuna password'}</p>
+                <p className="truncate text-body-sm text-on-surface-variant">Categoria: {cats.find((c) => c.id === r.categoryId)?.name ?? 'Generale'}{r.history?.length ? ` · ${r.history.length} versioni precedenti` : ''}</p>
               </li>
             ))}
           </ul>
-          {dups > 0 && <p className="mt-2 rounded-xl bg-line/50 p-3 text-xs text-muted" data-testid="import-dups">{dups === 1 ? '1 voce è già' : `${dups} voci sono già`} nella cassaforte (stesso titolo, username e password): non verrà importata di nuovo.</p>}
+          {dups > 0 && <p className="mt-2 notice bg-surface-container-highest text-on-surface-variant" data-testid="import-dups">{dups === 1 ? '1 voce è già' : `${dups} voci sono già`} nella cassaforte (stesso titolo, username e password): non verrà importata di nuovo.</p>}
           <p className="label">Importa come</p>
           <Segmented<'common' | 'personal'> value={scope} onChange={setScope} options={[{ id: 'personal', label: 'Personali' }, { id: 'common', label: 'Comuni' }]} />
-          <p className="mt-1.5 px-1 text-xs text-muted">{backup ? 'Le voci finiscono tutte qui, anche quelle che nel backup erano condivise con alcuni: poi puoi cambiare chi le vede. ' : ''}Le categorie che non esistono in questa cassaforte diventano «Generale»: l’importazione non crea categorie.</p>
-          <div className="mt-5 flex gap-2">
+          <p className="hint">{backup ? 'Le voci finiscono tutte qui, anche quelle che nel backup erano condivise con alcuni: poi puoi cambiare chi le vede. ' : ''}Le categorie che non esistono in questa cassaforte diventano «Generale»: l’importazione non crea categorie.</p>
+          <div className="mt-6 flex gap-2">
             <button className="btn-soft flex-1" onClick={reset}>Indietro</button>
-            <button className="btn-primary flex-[2] !py-3" disabled={!fresh.length || (!!table && map.password < 0 && map.username < 0)} onClick={confirm}>Importa {fresh.length} voci</button>
+            <button className="btn-primary flex-[2]" disabled={!fresh.length || (!!table && map.password < 0 && map.username < 0)} onClick={confirm}>Importa {fresh.length} voci</button>
           </div>
         </div>
       )}
