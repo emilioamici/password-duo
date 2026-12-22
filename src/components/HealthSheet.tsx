@@ -1,4 +1,4 @@
-import { AlertTriangle, BellRing, CheckCircle2, History, Repeat2, Loader2, ShieldAlert, ShieldCheck, ShieldQuestion, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, BellRing, CheckCircle2, History, Repeat2, Loader2, ShieldAlert, ShieldCheck, ShieldQuestion, type Icon } from './symbols'
 import { useState } from 'react'
 import { ISSUE_LABEL, ageDays, reminderOf, reminderText, scoreLabel, type Issue } from '../lib/health'
 import { checkPasswords } from '../lib/hibp'
@@ -10,7 +10,7 @@ import { autoColor, iconFor } from './icons'
 import { useHealth } from './useHealth'
 import { Sheet } from './ui'
 
-const ISSUE_ICON: Record<Issue, LucideIcon> = { breached: ShieldAlert, weak: AlertTriangle, reused: Repeat2, due: BellRing, old: History }
+const ISSUE_ICON: Record<Issue, Icon> = { breached: ShieldAlert, weak: AlertTriangle, reused: Repeat2, due: BellRing, old: History }
 const ISSUE_HINT: Record<Issue, string> = {
   breached: 'Compaiono in fughe di dati note: cambiale subito, ovunque le usi.',
   weak: 'Facili da indovinare: generane una nuova più lunga.',
@@ -29,10 +29,10 @@ export function ScoreRing({ score, size = 64 }: { score: number; size?: number }
   return (
     <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }} data-testid="health-score">
       <svg viewBox="0 0 64 64" width={size} height={size} className="-rotate-90">
-        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="7" className="stroke-line" />
-        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="7" strokeLinecap="round" stroke={`hsl(${scoreHue(score)} 58% 46%)`} strokeDasharray={c} strokeDashoffset={c * (1 - score / 100)} style={{ transition: 'stroke-dashoffset .6s' }} />
+        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" stroke="currentColor" opacity=".18" />
+        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" strokeLinecap="round" stroke={`hsl(${scoreHue(score)} 58% 46%)`} strokeDasharray={c} strokeDashoffset={c * (1 - score / 100)} style={{ transition: 'stroke-dashoffset .6s' }} />
       </svg>
-      <span className="absolute text-base font-extrabold" style={{ fontSize: size * 0.28 }}>{score}</span>
+      <span className="absolute font-medium" style={{ fontSize: size * 0.28 }}>{score}</span>
     </span>
   )
 }
@@ -71,52 +71,52 @@ export function HealthSheet() {
       <div className="flex items-center gap-4 pt-1">
         <ScoreRing score={report.score} size={76} />
         <div className="min-w-0">
-          <p className="text-lg font-extrabold leading-tight">{report.total ? scoreLabel(report.score) : 'Nessuna password'}</p>
-          <p className="text-sm text-muted">{report.total ? `${report.total} ${report.total === 1 ? 'password analizzata' : 'password analizzate'} sul dispositivo` : 'Aggiungi una password per vederne la salute.'}</p>
-          <p className="text-xs text-muted">Gli account scaduti non contano.</p>
+          <p className="text-title-lg">{report.total ? scoreLabel(report.score) : 'Nessuna password'}</p>
+          <p className="text-body-md text-on-surface-variant">{report.total ? `${report.total} ${report.total === 1 ? 'password analizzata' : 'password analizzate'} sul dispositivo` : 'Aggiungi una password per vederne la salute.'}</p>
+          <p className="text-body-sm text-on-surface-variant">Gli account scaduti non contano.</p>
         </div>
       </div>
 
-      <div className="mt-4 rounded-2xl border border-line bg-bg/60 p-3">
+      <div className="mt-5 rounded-2xl bg-surface-container-high p-4">
         <div className="flex items-start gap-3">
-          {checked ? <ShieldCheck size={20} className="mt-0.5 shrink-0 text-brand" /> : <ShieldQuestion size={20} className="mt-0.5 shrink-0 text-muted" />}
+          {checked ? <ShieldCheck className="text-primary" /> : <ShieldQuestion className="text-on-surface-variant" />}
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">Controllo violazioni</p>
-            <p className="text-xs text-muted">Verifica con Have I Been Pwned se le password sono comparse in fughe di dati. Dal dispositivo escono solo i primi 5 caratteri dell’impronta (SHA-1) di ogni password, mai la password: il confronto avviene qui.</p>
-            {checked > 0 && <p className="mt-1 text-xs text-muted" data-testid="breach-checked">Controllate alle {new Date(checked).toLocaleTimeString('it-IT', { timeStyle: 'short' })}{unchecked ? ` · ${unchecked} da controllare` : ''}. I risultati restano solo finché la cassaforte è sbloccata.</p>}
+            <p className="text-title-md">Controllo violazioni</p>
+            <p className="text-body-sm text-on-surface-variant">Verifica con Have I Been Pwned se le password sono comparse in fughe di dati. Dal dispositivo escono solo i primi 5 caratteri dell’impronta (SHA-1) di ogni password, mai la password: il confronto avviene qui.</p>
+            {checked > 0 && <p className="mt-1 text-body-sm text-on-surface-variant" data-testid="breach-checked">Controllate alle {new Date(checked).toLocaleTimeString('it-IT', { timeStyle: 'short' })}{unchecked ? ` · ${unchecked} da controllare` : ''}. I risultati restano solo finché la cassaforte è sbloccata.</p>}
           </div>
         </div>
         <button className="btn-soft mt-3 w-full" onClick={() => void runCheck()} disabled={busy || !live.length}>
-          {busy ? <><Loader2 size={16} className="animate-spin" />Controllo {progress[0]}/{progress[1] || '…'}</> : <><ShieldAlert size={16} />{checked ? 'Controlla di nuovo' : 'Controlla violazioni'}</>}
+          {busy ? <><Loader2 size={18} className="animate-spin" />Controllo {progress[0]}/{progress[1] || '…'}</> : <><ShieldAlert size={18} />{checked ? 'Controlla di nuovo' : 'Controlla violazioni'}</>}
         </button>
       </div>
 
       {report.total > 0 && ORDER.every((k) => !report.counts[k]) ? (
-        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-inc/10 p-3 text-sm text-inc" data-testid="health-ok"><CheckCircle2 size={20} />Nessun problema trovato{checked ? '' : ' (le violazioni non sono ancora state controllate)'}.</div>
+        <div className="mt-4 flex items-center gap-3 notice bg-success-container text-on-success-container" data-testid="health-ok"><CheckCircle2 size={20} />Nessun problema trovato{checked ? '' : ' (le violazioni non sono ancora state controllate)'}.</div>
       ) : (
         ORDER.filter((k) => report.counts[k]).map((k) => {
           const Icon = ISSUE_ICON[k]
           const list = live.filter((i) => report.byId.get(i.entry.id)?.issues.includes(k))
           return (
-            <section key={k} className="mt-4" data-testid={`health-${k}`}>
+            <section key={k} className="mt-6" data-testid={`health-${k}`}>
               <div className="flex items-center gap-2 px-1">
-                <Icon size={16} className={k === 'breached' || k === 'weak' ? 'text-exp' : 'text-warn'} />
-                <p className="flex-1 text-sm font-bold">{ISSUE_LABEL[k]}</p>
-                <span className="rounded-full bg-line/70 px-2 py-0.5 text-xs font-semibold">{list.length}</span>
+                <Icon size={20} className={k === 'breached' || k === 'weak' ? 'text-error' : 'text-warning'} />
+                <p className="flex-1 text-title-md">{ISSUE_LABEL[k]}</p>
+                <span className="badge bg-surface-container-highest text-on-surface-variant">{list.length}</span>
               </div>
-              <p className="mt-0.5 px-1 text-xs text-muted">{ISSUE_HINT[k]}</p>
-              <ul className="mt-2 space-y-2">
+              <p className="mt-0.5 px-1 text-body-sm text-on-surface-variant">{ISSUE_HINT[k]}</p>
+              <ul className="list mt-2">
                 {list.map((i) => {
                   const h = report.byId.get(i.entry.id)!
                   return (
-                    <li key={i.entry.id}>
-                      <button className="card flex w-full items-center gap-3 p-2.5 text-left active:scale-[.99]" onClick={() => open(i.entry.id)} aria-label={`Sistema ${i.entry.title}`}>
-                        <EntryLogo title={i.entry.title} logo={i.entry.logo} color={i.entry.color ?? autoColor(i.entry.title)} Icon={iconFor(i.category.icon)} size={36} />
+                    <li key={i.entry.id} className="overflow-hidden">
+                      <button className="state flex w-full items-center gap-4 px-4 py-2.5 text-left" onClick={() => open(i.entry.id)} aria-label={`Sistema ${i.entry.title}`}>
+                        <EntryLogo title={i.entry.title} logo={i.entry.logo} color={i.entry.color ?? autoColor(i.entry.title)} Icon={iconFor(i.category.icon)} size={40} />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold">{i.entry.title}</span>
-                          <span className="block truncate text-xs text-muted">{detail(k, i, { reusedWith: h.reusedWith, breaches: breaches.get(i.entry.password) ?? 0 })}</span>
+                          <span className="block truncate text-body-lg">{i.entry.title}</span>
+                          <span className="block truncate text-body-md text-on-surface-variant">{detail(k, i, { reusedWith: h.reusedWith, breaches: breaches.get(i.entry.password) ?? 0 })}</span>
                         </span>
-                        <span className="text-xs font-bold" style={{ color: `hsl(${scoreHue(h.score)} 58% 42%)` }}>{h.score}</span>
+                        <span className="text-label-lg" style={{ color: `color-mix(in srgb, hsl(${scoreHue(h.score)} 70% 45%) 55%, rgb(var(--md-on-surface)))` }}>{h.score}</span>
                       </button>
                     </li>
                   )

@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Info, Megaphone, SquarePlus } from 'lucide-react'
+import { ChevronRight, Info, Megaphone, SquarePlus, type Icon } from './symbols'
 import { ABOUT, aboutLinks, type AboutLinkId } from '../lib/about'
 import { APP_VERSION, RELEASES } from '../lib/releases'
-import { Accordion } from './ui'
+import { Accordion, LeadingIcon } from './ui'
 import { InstallSheet } from './InstallSheet'
 import { WhatsNewSheet } from './WhatsNew'
 
@@ -14,45 +14,45 @@ function BrandIcon({ id, size = 16 }: { id: AboutLinkId; size?: number }) {
   return <svg {...base} fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.9 1.2 1.9 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3" /></svg>
 }
 
-/** Una riga come in Trainer Team: icona in un quadratino, titolo e descrizione, e a destra il pulsante a pillola. */
-function Row({ icon, title, hint, testid, onClick, action }: { icon: React.ReactNode; title: string; hint: string; testid: string; onClick: () => void; action: string }) {
+/** Riga toccabile che apre un foglio. */
+function Row({ icon, title, hint, testid, onClick }: { icon: Icon; title: string; hint: string; testid: string; onClick: () => void }) {
   return (
-    <button type="button" className="flex w-full items-center justify-between gap-3 rounded-2xl bg-bg p-3 text-left active:bg-line/30" data-testid={testid} onClick={onClick}>
-      <span className="flex min-w-0 items-center gap-2.5">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand">{icon}</span>
-        <span className="min-w-0"><span className="block text-sm font-bold text-ink">{title}</span><span className="block text-xs text-muted">{hint}</span></span>
-      </span>
-      <span className="btn-soft shrink-0 !px-3 !py-1.5 !text-xs font-bold">{action}</span>
+    <button type="button" className="state flex w-full items-center gap-4 px-4 py-3 text-left !bg-surface-container-high" data-testid={testid} onClick={onClick}>
+      <LeadingIcon icon={icon} />
+      <span className="min-w-0 flex-1"><span className="block text-body-lg">{title}</span><span className="block text-body-md text-on-surface-variant">{hint}</span></span>
+      <ChevronRight className="text-on-surface-variant" />
     </button>
   )
 }
 
-/** Impostazioni → «Info sull'app» (come in Money Duo): versione, novità, installazione e chi ha creato l'app. */
+/** Impostazioni → «Info sull'app»: versione, novità, installazione e chi ha creato l'app. */
 export function AppInfo({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const [news, setNews] = useState(false)
   const [install, setInstall] = useState(false)
   const links = aboutLinks()
   return (
     <>
-      <Accordion title="Info sull’app" icon={<Info size={20} />} open={open} onToggle={onToggle} summary={`Versione ${APP_VERSION}`}>
+      <Accordion title="Info sull’app" icon={Info} open={open} onToggle={onToggle} summary={`Versione ${APP_VERSION}`}>
         <div className="space-y-3" data-testid="app-info">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4 pb-1">
             <img src={import.meta.env.BASE_URL + 'pwa-192.png'} alt="" draggable={false} className="h-14 w-14 shrink-0 rounded-2xl" />
             <div className="min-w-0">
-              <p className="text-lg font-extrabold leading-tight">Password Duo</p>
-              <p className="text-xs font-semibold text-brand" data-testid="app-version">Versione {APP_VERSION}</p>
-              <p className="text-xs text-muted">Le password di famiglia, cifrate nel tuo Google Drive.</p>
+              <p className="text-title-lg">Password Duo</p>
+              <p className="text-label-lg text-primary" data-testid="app-version">Versione {APP_VERSION}</p>
+              <p className="text-body-md text-on-surface-variant">Le password di famiglia, cifrate nel tuo Google Drive.</p>
             </div>
           </div>
-          <Row icon={<Megaphone size={17} />} title="Novità" hint="Cosa è cambiato negli ultimi aggiornamenti" testid="whatsnew-row" action="Apri" onClick={() => setNews(true)} />
-          <Row icon={<SquarePlus size={17} />} title="Aggiungi alla schermata Home" hint="Come installare l'app sul telefono" testid="install-row" action="Apri" onClick={() => setInstall(true)} />
+          <div className="list">
+          <Row icon={Megaphone} title="Novità" hint="Cosa è cambiato negli ultimi aggiornamenti" testid="whatsnew-row" onClick={() => setNews(true)} />
+          <Row icon={SquarePlus} title="Aggiungi alla schermata Home" hint="Come installare l'app sul telefono" testid="install-row" onClick={() => setInstall(true)} />
+          </div>
           {(ABOUT.author.trim() !== '' || links.length > 0) && (
-            <div className="space-y-2.5 rounded-2xl bg-bg p-3" data-testid="app-author">
-              {ABOUT.author.trim() !== '' && <div><p className="label !mb-0 !mt-0 !px-0">Creata da</p><p className="font-bold">{ABOUT.author}</p></div>}
+            <div className="space-y-3 rounded-2xl bg-surface-container-high p-4" data-testid="app-author">
+              {ABOUT.author.trim() !== '' && <div><p className="text-body-md text-on-surface-variant">Creata da</p><p className="text-body-lg">{ABOUT.author}</p></div>}
               {links.length > 0 && (
                 <div className="grid grid-cols-1 gap-2 min-[520px]:grid-cols-3">
                   {links.map((l) => (
-                    <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer" aria-label={`${l.label} · ${ABOUT.author}`} className="btn-soft !px-3"><BrandIcon id={l.id} />{l.label}</a>
+                    <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer" aria-label={`${l.label} · ${ABOUT.author}`} className="btn-soft"><BrandIcon id={l.id} />{l.label}</a>
                   ))}
                 </div>
               )}

@@ -3,8 +3,9 @@
 Password manager **familiare**, client-side e a conoscenza zero, ispirato a KeePass: un unico file JSON **cifrato** nel Google Drive del Capofamiglia,
 condiviso con i familiari. Progressive Web App mobile-first (React + Vite + TypeScript + Tailwind 3), pubblicabile su GitHub Pages.
 
-Stile grafico, autenticazione Google e regole di invito derivano da [Clean Duo](https://github.com/emilioamici/clean-duo) e
-[MoneyDuo](https://github.com/emilioamici/money-duo): tema Mochi (chiaro) / Zenitsu (scuro), Liquid Glass solo su navigazione e fogli, i due gattini.
+Autenticazione Google e regole di invito derivano da [Clean Duo](https://github.com/emilioamici/clean-duo) e
+[MoneyDuo](https://github.com/emilioamici/money-duo): da lì vengono anche il tema Mochi (chiaro) / Zenitsu (scuro) e i due gattini.
+Lo stile grafico segue [Material Design 3](https://m3.material.io) (regole in `CLAUDE.md`).
 
 > **Icona e mascotte:** l'icona definitiva (i due gatti poliziotti con la cassaforte) è in `assets/icon-source.jpg`; `npm run icons` rigenera `pwa-*.png`, `apple-touch-icon.png`, `favicon.png` e `app-icon.png` (serve Pillow).
 > Le mascotte che fanno capolino (`public/cats/*`) sono ancora quelle provvisorie di Clean Duo.
@@ -16,7 +17,7 @@ Stile grafico, autenticazione Google e regole di invito derivano da [Clean Duo](
   *comune* (o il Capofamiglia) può modificarla; gli altri la usano in sola lettura.
 - **Generatore:** casuale crittografico, lunghezza 8–64, maiuscole/minuscole/numeri/simboli, indicatore di robustezza, uso in un tocco; controllo di una password esistente.
 - **Categorie:** comuni a tutta la famiglia; solo il Capofamiglia le crea, rinomina, ricolora ed elimina (le voci di una categoria eliminata passano a «Generale»).
-- **Impostazioni (come Money Duo):** aspetto, famiglia e membri (inviti, codice famiglia), sincronizzazione e account, sicurezza, backup, privacy e «Info sull’app» con versione e novità. Blocco automatico configurabile, «Blocca ora», cambio delle password.
+- **Impostazioni:** aspetto, famiglia e membri (inviti, codice famiglia), sincronizzazione e account, sicurezza, backup, privacy e «Info sull’app» con versione e novità. Blocco automatico configurabile, «Blocca ora», cambio delle password.
 - **Importazione/Esportazione:** CSV o JSON (Chrome / Edge, Bitwarden, KeePass, KeePassXC: riconosciuti dalle intestazioni) con anteprima e mappatura dei campi; le voci già presenti (stesso titolo, username e password) si saltano. **Backup cifrato** portatile (`password-duo-backup-*.json`, PBKDF2 + AES-GCM con una password solo del backup) con le voci che vedi, categorie, loghi e cronologia, che si reimporta da «Importa»; resta anche la copia del file di famiglia `.enc.json`.
 - **Cronologia:** a ogni modifica di titolo, username, password, sito o note la versione precedente resta nella voce (ultime 10, cifrate con lei), da vedere, copiare e ripristinare. Nel merge tra dispositivi le cronologie si uniscono e la copia che perde entra in cronologia.
 - **Offline:** copia locale cifrata in IndexedDB; sincronizzazione automatica all'apertura, dopo ogni modifica (2 s), al ritorno in primo piano, quando torna la rete e ogni 2 minuti; pulsante «Sync» manuale.

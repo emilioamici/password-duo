@@ -1,19 +1,25 @@
 import {
   AtSign, Briefcase, Car, CreditCard, Film, Folder, Gamepad2, GraduationCap, Heart, Home, Landmark, Mail, Plane, ShieldCheck,
-  IdCard, KeyRound, ShoppingBag, Smartphone, StickyNote, Tv, Wifi, type LucideIcon,
-} from 'lucide-react'
+  IdCard, KeyRound, ShoppingBag, Smartphone, StickyNote, Tv, Wifi, type Icon,
+} from './symbols'
 
-/** Icone Lucide selezionabili per le categorie (il nome è salvato nel file). */
-export const CATEGORY_ICONS: Record<string, LucideIcon> = {
+/** Icone selezionabili per le categorie (il nome è salvato nel file: non cambiarlo). */
+export const CATEGORY_ICONS: Record<string, Icon> = {
   Folder, Tv, Home, Landmark, AtSign, Wifi, ShoppingBag, Heart, Car, Briefcase, Plane, Gamepad2, GraduationCap, ShieldCheck, Smartphone, Mail, CreditCard, Film,
 }
 /** Icone dei tipi di voce (vedi lib/kinds). */
-export const KIND_ICONS: Record<string, LucideIcon> = { KeyRound, StickyNote, CreditCard, IdCard, Wifi }
+export const KIND_ICONS: Record<string, Icon> = { KeyRound, StickyNote, CreditCard, IdCard, Wifi }
 
-export const iconFor = (name: string): LucideIcon => CATEGORY_ICONS[name] ?? Folder
+export const iconFor = (name: string): Icon => CATEGORY_ICONS[name] ?? Folder
 
-/** Colori scelti dall'utente (dati, non token): caldi e leggibili con icone bianche su entrambi i temi. */
+/** Colori scelti dall'utente (dati, non token). */
 export const PICK_COLORS = ['#c9692a', '#2a8f78', '#c0506a', '#e0a93e', '#8a5fa8', '#3f87b8', '#6aa84f', '#5b6577']
+
+/** Un colore scelto dall'utente nei toni di Material: contenitore tenue e testo leggibile sopra, in entrambi i temi. */
+export const tonal = (color: string) => ({
+  background: `color-mix(in srgb, ${color} 28%, rgb(var(--md-tint-base)))`,
+  color: `color-mix(in srgb, ${color} 45%, rgb(var(--md-on-surface)))`,
+})
 
 export function autoColor(seed: string): string {
   let h = 0

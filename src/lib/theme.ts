@@ -4,7 +4,7 @@ export type Theme = 'auto' | 'light' | 'dark'
 export const THEME_KEY = 'pwduo:theme'
 export const THEME_NAME: Record<Theme, string> = { auto: 'Automatico', light: 'Modalità Mochi', dark: 'Modalità Zenitsu' }
 /** colore della barra di stato per ogni tema (coincide con lo sfondo) */
-export const THEME_COLOR = { light: '#fff7ee', dark: '#16181d' }
+export const THEME_COLOR = { light: '#f5fbf7', dark: '#0e1513' }
 
 export const parseTheme = (v: unknown): Theme => (v === 'light' || v === 'dark' ? v : 'auto')
 

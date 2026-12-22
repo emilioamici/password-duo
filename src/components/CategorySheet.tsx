@@ -3,7 +3,7 @@ import { GENERAL_CATEGORY_ID } from '../types'
 import { useVault } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
 import { CATEGORY_ICONS, PICK_COLORS } from './icons'
-import { ConfirmButton, Sheet } from './ui'
+import { ConfirmButton, Sheet, Swatch, TextField } from './ui'
 
 /** Creazione e modifica di una categoria: solo il Capofamiglia ci arriva. */
 export function CategorySheet() {
@@ -24,23 +24,22 @@ export function CategorySheet() {
   return (
     <Sheet open={!!categorySheet} onClose={close} title={existing ? 'Modifica categoria' : 'Nuova categoria'}>
       <form onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; saveCategory({ id: existing?.id, name, icon, color }); showToast('Categoria salvata'); close() }}>
-        <label className="label !mt-1" htmlFor="cn">Nome</label>
-        <input id="cn" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Es. Scuola" autoFocus />
-        <label className="label">Icona</label>
+        <TextField id="cn" label="Nome" wrapClassName="mt-1" value={name} onChange={(e) => setName(e.target.value)} placeholder="Es. Scuola" autoFocus />
+        <p className="label">Icona</p>
         <div className="grid grid-cols-6 gap-2">
           {Object.entries(CATEGORY_ICONS).map(([k, I]) => (
-            <button key={k} type="button" aria-label={k} aria-pressed={icon === k} onClick={() => setIcon(k)} className={`flex h-11 items-center justify-center rounded-2xl border transition active:scale-90 ${icon === k ? 'border-brand bg-brand/10 text-brand' : 'border-line text-muted'}`}><I size={20} /></button>
+            <button key={k} type="button" aria-label={k} aria-pressed={icon === k} onClick={() => setIcon(k)} className={`state flex h-12 items-center justify-center ${icon === k ? 'rounded-3xl bg-primary text-on-primary' : 'rounded-xl bg-surface-container-high text-on-surface-variant'}`}><I /></button>
           ))}
         </div>
-        <label className="label">Colore del badge</label>
-        <div className="flex flex-wrap gap-2.5">
-          {PICK_COLORS.map((c) => <button key={c} type="button" aria-label={`Colore ${c}`} aria-pressed={color === c} onClick={() => setColor(c)} className={`h-9 w-9 rounded-full transition active:scale-90 ${color === c ? 'ring-2 ring-brand ring-offset-2 ring-offset-surface' : ''}`} style={{ background: c }} />)}
+        <p className="label">Colore del badge</p>
+        <div className="flex flex-wrap gap-1.5">
+          {PICK_COLORS.map((c) => <Swatch key={c} color={c} on={color === c} onPick={() => setColor(c)} />)}
         </div>
-        <div className="mt-5 flex gap-2">
+        <div className="mt-6 flex items-center gap-2">
           {existing && existing.id !== GENERAL_CATEGORY_ID && <ConfirmButton label="Elimina" className="flex-1" onConfirm={() => { deleteCategory(existing.id); showToast('Categoria eliminata: le voci sono passate a «Generale»'); close() }} />}
-          <button type="submit" className="btn-primary flex-[2] !py-3" disabled={!name.trim()}>Salva</button>
+          <button type="submit" className="btn-primary flex-[2] btn-lg" disabled={!name.trim()}>Salva</button>
         </div>
-        {existing?.id === GENERAL_CATEGORY_ID && <p className="mt-2 px-1 text-xs text-muted">«Generale» raccoglie le voci senza categoria e non si può eliminare.</p>}
+        {existing?.id === GENERAL_CATEGORY_ID && <p className="mt-2 px-1 text-body-sm text-on-surface-variant">«Generale» raccoglie le voci senza categoria e non si può eliminare.</p>}
       </form>
     </Sheet>
   )
