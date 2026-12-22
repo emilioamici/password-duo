@@ -26,6 +26,23 @@ export const RELEASES: Release[] = [
     ],
   },
   {
+    version: '1.12.0', date: '2026-12-22',
+    it: [
+      'Aspetto tutto nuovo, secondo le linee guida Material Design 3 di Google: colori, caratteri, icone, pulsanti, campi e finestre.',
+      'Nuovi colori presi dall\'icona dell\'app: verde acqua, con l\'arancio di Mochi. Restano la Modalità Mochi (chiara), la Modalità Zenitsu (scura) e i due gattini.',
+      'La barra in basso mostra anche i nomi delle schede; su tablet e computer c\'è una barra laterale con «Nuova voce» sempre a portata di mano.',
+      'Cassaforte più ordinata: la ricerca è in cima, sotto trovi quante voci hai e la salute delle password, poi filtri ed elenco.',
+      'Gli avvisi ora compaiono in basso e le richieste di conferma hanno lo stile dell\'app.',
+    ],
+    en: [
+      'A brand new look that follows Google\'s Material Design 3 guidelines: colours, type, icons, buttons, fields and dialogs.',
+      'New colours taken from the app icon: aqua green, with Mochi\'s orange. Mochi mode (light), Zenitsu mode (dark) and the two kittens are still here.',
+      'The bottom bar now shows the tab names too; on tablets and computers there is a side bar with «Nuova voce» (New entry) always at hand.',
+      'A tidier vault: search is at the top, then how many entries you have and your password health, then filters and the list.',
+      'Notices now appear at the bottom, and confirmation requests match the style of the app.',
+    ],
+  },
+  {
     version: '1.11.0', date: '2026-12-16',
     it: [
       'Quando il Capofamiglia toglie un membro, l\'app gli toglie davvero l\'accesso al file su Drive; se su Drive non trova una condivisione da revocare, te lo dice invece di far finta di niente.',

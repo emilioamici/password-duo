@@ -17,7 +17,7 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
     await page.fill('[aria-label="Ripeti Password di Famiglia"]', 'famiglia-segreta-2026')
     await page.fill('[aria-label="Password personale"]', 'personale-anna-123')
     await page.fill('[aria-label="Ripeti password personale"]', 'personale-anna-123')
-    await page.screenshot({ path: `${S}/shots/${scheme}-2-create.png` })
+    await page.waitForTimeout(400); await page.screenshot({ path: `${S}/shots/${scheme}-2-create.png` })
     await page.click('button:has-text("Crea cassaforte")')
     await page.waitForSelector('text=La cassaforte è vuota', { timeout: 20000 })
     await page.screenshot({ path: `${S}/shots/${scheme}-3-empty.png` })
@@ -26,7 +26,7 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
     await page.fill('#et', 'Netflix'); await page.fill('#eu', 'anna@example.com')
     await page.getByRole('button', { name: 'Genera', exact: true }).click()
     await page.fill('#ew', 'netflix.com'); await page.fill('#en', 'PIN 4321')
-    await page.screenshot({ path: `${S}/shots/${scheme}-4-entry.png` })
+    await page.waitForTimeout(400); await page.screenshot({ path: `${S}/shots/${scheme}-4-entry.png` })
     await page.click('button:has-text("Salva")')
     // nuova voce comune
     await page.click('[aria-label="Nuova voce"]')
@@ -186,7 +186,7 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
     await page.fill('[aria-label="Numero della carta"]', '4111111111111111'); await page.fill('#ef-expiry', '1/20')
     await page.fill('[aria-label="CVV / CVC"]', '123')
     await page.waitForSelector('[role=dialog] >> text=Visa')
-    await page.screenshot({ path: `${S}/shots/${scheme}-9-card-edit.png` })
+    await page.waitForTimeout(400); await page.screenshot({ path: `${S}/shots/${scheme}-9-card-edit.png` })
     await page.click('button:has-text("Salva")')
     await page.waitForSelector('[aria-label="Apri Visa di Anna"] >> text=•••• 1111')
     if (!(await page.locator('[aria-label="Apri Visa di Anna"] [data-testid=expiry-badge]').count())) errs.push('la carta scaduta non mostra «Scaduta»')
@@ -219,15 +219,17 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
     await page.waitForFunction(() => document.querySelectorAll('li [aria-label^="Apri "]').length === 1, null, { timeout: 4000 }).catch(() => errs.push('la ricerca per rete non funziona'))
     // controlli di design
     const checks = await page.evaluate(() => {
-      const bf = (el) => el ? getComputedStyle(el).backdropFilter : 'none'
+      const css = (sel) => getComputedStyle(document.querySelector(sel))
       return {
-        cardBlur: bf(document.querySelector('.card')),
-        navBlur: bf(document.querySelector('nav')),
+        blur: [...document.querySelectorAll('*')].some((el) => getComputedStyle(el).backdropFilter !== 'none'),
+        navHeight: document.querySelector('nav > div').offsetHeight,
+        font: css('body').fontFamily.split(',')[0], fontLoaded: document.fonts.check('16px Roboto'),
         scrollX: document.documentElement.scrollWidth > innerWidth,
       }
     })
+    if (checks.blur || checks.navHeight !== 64 || checks.font !== 'Roboto' || !checks.fontLoaded || checks.scrollX) errs.push('design: ' + JSON.stringify(checks))
     console.log(scheme, JSON.stringify(checks), errs.length ? errs : 'no errors')
-    if (errs.some((e) => /cronologia|ripristino|backup|PLAINTEXT|Mostra/.test(e))) process.exitCode = 1
+    if (errs.some((e) => /design|cronologia|ripristino|backup|PLAINTEXT|Mostra/.test(e))) process.exitCode = 1
     await ctx.close()
   }
   await browser.close()

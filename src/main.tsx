@@ -7,7 +7,9 @@ import { VaultProvider } from './store/VaultContext'
 import { consumeSessionFromUrl } from './services/broker'
 import { consumeInviteFromUrl } from './services/invite'
 import { startUpdateWatch } from './lib/appUpdate'
+import { startRipple } from './lib/ripple'
 
+startRipple() // onda sugli elementi toccati
 consumeInviteFromUrl() // link d'invito: si ricorda l'ID del file
 startUpdateWatch() // le versioni nuove si installano da sole
 consumeSessionFromUrl() // ritorno dal login con il server: salva la sessione e ripulisce l'indirizzo

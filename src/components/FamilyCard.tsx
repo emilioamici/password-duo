@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react'
-import { Copy, Crown, FolderOpen, KeyRound, Loader2, Mail, Share2, ShieldCheck, UserMinus } from 'lucide-react'
+import { Copy, Crown, FolderOpen, KeyRound, Loader2, Mail, Share2, ShieldCheck, UserMinus } from './symbols'
 import { activeMembers } from '../services/vaultModel'
 import { inviteLink } from '../services/invite'
 import { bridgeAvailable, isRegistered } from '../services/bridge'
 import { hasSession } from '../services/broker'
+import { askConfirm } from '../lib/confirm'
 import { copyText } from '../lib/clipboard'
 import { useVault, type DriveAccess } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
-import { Avatar } from './ui'
+import { Avatar, TextField } from './ui'
 import { SubSection } from './SubSection'
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const validEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
 const SECTIONS = 'pwduo:familySections'
 
-/** Gestione della famiglia, come in Money Duo: nome, membri (con il nome del loro account Google) (inviti / rimozioni), codice famiglia e posizione della cassaforte. */
+/** Gestione della famiglia: nome, membri (con il nome del loro account Google) (inviti / rimozioni), codice famiglia e posizione della cassaforte. */
 export function FamilyCard() {
   const app = useVault()
   const { file, meta, isOwner, meId } = app
@@ -39,64 +40,62 @@ export function FamilyCard() {
   })
 
   const remove = (id: string, label: string) => {
-    if (!window.confirm(`Rimuovere ${label}? Perderà l'accesso al file su Drive.`)) return
-    void guard(async () => {
+    void askConfirm({ title: `Rimuovere ${label}?`, text: 'Perderà l’accesso al file su Drive.', action: 'Rimuovi' }).then((ok) => (ok ? guard(async () => {
       const { warning } = await app.removeFamilyMember(id)
       setRotate(true)
       if (warning) setErr(warning)
-    })
+    }) : undefined))
   }
 
   return (
     <div>
-      <label className="label !mt-0" htmlFor="house">Nome della famiglia</label>
-      <input id="house" className="input" value={house} readOnly={!isOwner} onChange={(e) => setHouse(e.target.value)} onBlur={saveHouse} onKeyDown={(e) => { if (e.key === 'Enter') saveHouse() }} />
+      <TextField id="house" label="Nome della famiglia" value={house} readOnly={!isOwner} onChange={(e) => setHouse(e.target.value)} onBlur={saveHouse} onKeyDown={(e) => { if (e.key === 'Enter') saveHouse() }} />
 
       <p className="label">Membri</p>
-      <ul className="mb-2 divide-y divide-line/50" data-testid="family-members">
+      <ul className="mb-2" data-testid="family-members">
         {members.map((m) => {
           // per il Capofamiglia conta il suo ID (l'email nell'elenco la può cambiare chiunque scriva nel file); per gli altri è solo un'etichetta
           const chief = meta.mode === 'local' || isOwner ? m.id === meId : !!m.email && m.email.toLowerCase() === meta.ownerEmail.toLowerCase()
           return (
-            <li key={m.id} className="flex items-center gap-3 py-2.5">
-              <Avatar member={m} size={34} />
+            <li key={m.id} className="flex min-h-14 items-center gap-4 py-2">
+              <Avatar member={m} size={40} />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{m.name}</p>
-                <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                <p className="truncate text-body-lg">{m.name}</p>
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-md text-on-surface-variant">
                   <span className="truncate">{m.email || 'solo locale'}</span>
-                  {chief && <span className="flex items-center gap-0.5 font-semibold text-warn"><Crown size={12} />Capofamiglia</span>}
-                  {m.id === meId && <span className="font-semibold text-brand">Tu</span>}
-                  {!m.personal && !chief && <span className="rounded-full bg-warn/15 px-1.5 text-warn">Invitato</span>}
+                  {chief && <span className="badge bg-warning-container text-on-warning-container"><Crown size={14} />Capofamiglia</span>}
+                  {m.id === meId && <span className="badge bg-primary-container text-on-primary-container">Tu</span>}
+                  {!m.personal && !chief && <span className="badge bg-surface-container-highest text-on-surface-variant">Invitato</span>}
                 </p>
               </div>
               {isOwner && !chief && m.id !== meId && (
-                <button className="rounded-full p-2 text-muted hover:bg-exp/10 hover:text-exp" aria-label={`Rimuovi ${m.name}`} disabled={busy} onClick={() => remove(m.id, m.name)}><UserMinus size={18} /></button>
+                <button className="icon-btn" aria-label={`Rimuovi ${m.name}`} disabled={busy} onClick={() => remove(m.id, m.name)}><UserMinus /></button>
               )}
             </li>
           )
         })}
       </ul>
-      {rotate && <p className="mb-2 rounded-xl bg-brand/10 p-3 text-xs text-brand">Membro rimosso dal file. Conosceva la Password di Famiglia e potrebbe avere una copia vecchia del file: cambia la Password di Famiglia (Impostazioni → Sicurezza) e comunicala di persona agli altri.</p>}
+      {rotate && <p className="mb-2 notice bg-secondary-container text-on-secondary-container">Membro rimosso dal file. Conosceva la Password di Famiglia e potrebbe avere una copia vecchia del file: cambia la Password di Famiglia (Impostazioni → Sicurezza) e comunicala di persona agli altri.</p>}
 
       {drive && (isOwner ? (
-        <SubSection storageKey={SECTIONS} id="invite" testId="family-invite" icon={<Mail size={16} className="text-brand" />} title="Invita un membro" summary="Invia un invito per email">
-          <input className="input" type="email" inputMode="email" placeholder="Email Google della persona" value={email} onChange={(e) => setEmail(e.target.value)} autoCapitalize="none" autoCorrect="off" aria-label="Email del familiare" />
-          <button className="btn-primary w-full" disabled={busy || !validEmail(email)} onClick={() => void invite()}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}Invia invito</button>
-          <p className="text-xs text-muted">Il nome arriva dal suo <b>account Google</b> e si aggiorna quando entra nell’app. Gli arriva un’email di Drive con il link. La <b>Password di Famiglia</b> dagliela di persona: non viaggia mai con l’invito. Se l’app Google è in modalità <b>Testing</b>, aggiungi la stessa email anche tra gli <b>utenti di prova</b> in Google Cloud Console.</p>
+        <SubSection storageKey={SECTIONS} id="invite" testId="family-invite" icon={<Mail size={24} />} title="Invita un membro" summary="Invia un invito per email">
+          <TextField label="Email Google della persona" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} autoCapitalize="none" autoCorrect="off" aria-label="Email del familiare" />
+          <button className="btn-primary w-full" disabled={busy || !validEmail(email)} onClick={() => void invite()}>{busy ? <Loader2 size={18} className="animate-spin" /> : <Mail size={18} />}Invia invito</button>
+          <p className="text-body-sm text-on-surface-variant">Il nome arriva dal suo <b>account Google</b> e si aggiorna quando entra nell’app. Gli arriva un’email di Drive con il link. La <b>Password di Famiglia</b> dagliela di persona: non viaggia mai con l’invito. Se l’app Google è in modalità <b>Testing</b>, aggiungi la stessa email anche tra gli <b>utenti di prova</b> in Google Cloud Console.</p>
         </SubSection>
       ) : (
-        <p className="rounded-xl bg-bg p-3 text-xs text-muted">Solo il Capofamiglia ({meta.ownerEmail || 'proprietario del file'}) può invitare o rimuovere membri.</p>
+        <p className="notice bg-surface-container-highest text-on-surface-variant">Solo il Capofamiglia ({meta.ownerEmail || 'proprietario del file'}) può invitare o rimuovere membri.</p>
       ))}
       {drive && isOwner && <DriveAccessList onError={setErr} />}
       {drive && meta.fileId && <FamilyCode fileId={meta.fileId} family={file?.houseName ?? ''} owner={isOwner} />}
-      {err && <p role="alert" className="mt-3 rounded-xl bg-exp/10 p-3 text-sm text-exp">{err}</p>}
-      {info && <p className="mt-3 rounded-xl bg-inc/10 p-3 text-sm text-inc">{info}</p>}
+      {err && <p role="alert" className="mt-3 notice bg-error-container text-on-error-container">{err}</p>}
+      {info && <p className="mt-3 notice bg-success-container text-on-success-container">{info}</p>}
 
-      <SubSection storageKey={SECTIONS} id="location" testId="family-location" icon={<FolderOpen size={16} className="text-brand" />} title="Posizione della cassaforte" summary={drive ? 'Google Drive del Capofamiglia' : 'Solo su questo dispositivo'}>
+      <SubSection storageKey={SECTIONS} id="location" testId="family-location" icon={<FolderOpen size={24} />} title="Posizione della cassaforte" summary={drive ? 'Google Drive del Capofamiglia' : 'Solo su questo dispositivo'}>
         {drive ? (
-          <p className="text-xs text-muted">File cifrato <span className="font-mono">family-vault-db.enc.json</span> nel Drive di <b className="text-ink">{meta.ownerEmail || 'Capofamiglia'}</b>, condiviso con i familiari.</p>
+          <p className="text-body-sm text-on-surface-variant">File cifrato <span className="font-mono">family-vault-db.enc.json</span> nel Drive di <b className="text-on-surface">{meta.ownerEmail || 'Capofamiglia'}</b>, condiviso con i familiari.</p>
         ) : (
-          <p className="text-xs text-muted">La cassaforte è cifrata su questo dispositivo. Per condividerla con la famiglia collegala a Google Drive da «Sincronizzazione e account».</p>
+          <p className="text-body-sm text-on-surface-variant">La cassaforte è cifrata su questo dispositivo. Per condividerla con la famiglia collegala a Google Drive da «Sincronizzazione e account».</p>
         )}
       </SubSection>
     </div>
@@ -114,28 +113,28 @@ function DriveAccessList({ onError }: { onError: (m: string) => void }) {
   const [busy, setBusy] = useState(false)
   const load = async () => { setBusy(true); try { setList(await app.listDriveAccess()) } catch (e) { onError(msg(e)) } finally { setBusy(false) } }
   const revoke = async (a: DriveAccess) => {
-    if (!window.confirm(`Togliere l'accesso al file a ${a.email || a.name}? Non potrà più leggerlo né rientrare con il codice famiglia.`)) return
+    if (!(await askConfirm({ title: 'Togliere l’accesso al file?', text: `${a.email || a.name} non potrà più leggerlo né rientrare con il codice famiglia.`, action: 'Togli accesso' }))) return
     setBusy(true)
     try { await app.revokeDriveAccess(a.id, a.email); showToast('Accesso tolto'); setList(await app.listDriveAccess()) } catch (e) { onError(msg(e)) } finally { setBusy(false) }
   }
   const strangers = list?.filter((a) => a.role !== 'owner' && !a.member).length ?? 0
   return (
-    <SubSection storageKey={SECTIONS} id="access" testId="family-access" icon={<ShieldCheck size={16} className="text-brand" />} title="Accessi al file su Drive" summary="Chi può davvero aprire il file">
-      <p className="text-xs text-muted">Sono le condivisioni del file su Google Drive. Se c’è un account che non riconosci, o che non è tra i membri, toglilo.</p>
+    <SubSection storageKey={SECTIONS} id="access" testId="family-access" icon={<ShieldCheck size={24} />} title="Accessi al file su Drive" summary="Chi può davvero aprire il file">
+      <p className="text-body-sm text-on-surface-variant">Sono le condivisioni del file su Google Drive. Se c’è un account che non riconosci, o che non è tra i membri, toglilo.</p>
       {list === null ? (
-        <button className="btn-soft w-full" disabled={busy} onClick={() => void load()}>{busy ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}Controlla gli accessi</button>
+        <button className="btn-soft w-full" disabled={busy} onClick={() => void load()}>{busy ? <Loader2 size={18} className="animate-spin" /> : <ShieldCheck size={18} />}Controlla gli accessi</button>
       ) : (
         <>
-          {strangers > 0 && <p role="alert" className="rounded-xl bg-exp/10 p-3 text-xs text-exp">{strangers === 1 ? '1 account può aprire il file ma non è tra i membri.' : `${strangers} account possono aprire il file ma non sono tra i membri.`}</p>}
-          <ul className="divide-y divide-line/50" data-testid="family-access-list">
+          {strangers > 0 && <p role="alert" className="notice bg-error-container text-on-error-container">{strangers === 1 ? '1 account può aprire il file ma non è tra i membri.' : `${strangers} account possono aprire il file ma non sono tra i membri.`}</p>}
+          <ul className="" data-testid="family-access-list">
             {list.map((a) => (
               <li key={a.id} className="flex items-center gap-3 py-2">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{a.email || a.name || 'Account sconosciuto'}</p>
-                  <p className="text-xs text-muted">{a.role === 'owner' ? 'Proprietario (Capofamiglia)' : a.member ? `Membro: ${a.member}` : <span className="font-semibold text-exp">Non è tra i membri</span>}</p>
+                  <p className="truncate text-title-sm">{a.email || a.name || 'Account sconosciuto'}</p>
+                  <p className="text-body-sm text-on-surface-variant">{a.role === 'owner' ? 'Proprietario (Capofamiglia)' : a.member ? `Membro: ${a.member}` : <span className="font-medium text-error">Non è tra i membri</span>}</p>
                 </div>
                 {a.role !== 'owner' && (
-                  <button className="rounded-full p-2 text-muted hover:bg-exp/10 hover:text-exp" aria-label={`Togli l'accesso a ${a.email || a.name}`} disabled={busy} onClick={() => void revoke(a)}><UserMinus size={18} /></button>
+                  <button className="icon-btn" aria-label={`Togli l'accesso a ${a.email || a.name}`} disabled={busy} onClick={() => void revoke(a)}><UserMinus /></button>
                 )}
               </li>
             ))}
@@ -168,13 +167,13 @@ function FamilyCode({ fileId, family, owner }: { fileId: string; family: string;
     } catch { /* condivisione annullata */ }
   }
   return (
-    <SubSection storageKey={SECTIONS} id="code" testId="family-code" icon={<KeyRound size={16} className="text-brand" />} title="Codice famiglia" summary="Copia il codice o condividi il link d’invito">
-      <p className="break-all font-mono text-xs" data-testid="family-code-value">{fileId}</p>
+    <SubSection storageKey={SECTIONS} id="code" testId="family-code" icon={<KeyRound size={24} />} title="Codice famiglia" summary="Copia il codice o condividi il link d’invito">
+      <p className="break-all font-mono text-body-sm" data-testid="family-code-value">{fileId}</p>
       <div className="grid grid-cols-2 gap-2">
-        <button className="btn-soft !px-3 !text-xs" onClick={() => void copy(fileId, 'Codice famiglia copiato')}><Copy size={14} />Copia codice</button>
-        <button className="btn-soft !px-3 !text-xs" onClick={() => void share()}><Share2 size={14} />Condividi link</button>
+        <button className="btn-soft" onClick={() => void copy(fileId, 'Codice famiglia copiato')}><Copy size={18} />Copia codice</button>
+        <button className="btn-soft" onClick={() => void share()}><Share2 size={18} />Condividi link</button>
       </div>
-      {note && <p className="text-xs text-muted" data-testid="family-code-note">{note}</p>}
+      {note && <p className="text-body-sm text-on-surface-variant" data-testid="family-code-note">{note}</p>}
     </SubSection>
   )
 }

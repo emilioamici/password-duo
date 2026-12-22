@@ -201,7 +201,7 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   // rimozione di Bruno
   await openFamily(A.page, false)
   await A.page.waitForSelector('text=Bruno Rossi')
-  A.page.once('dialog', (d) => void d.accept()); await A.page.click('[aria-label="Rimuovi Bruno Rossi"]'); await A.page.waitForTimeout(2500)
+  await A.page.click('[aria-label="Rimuovi Bruno Rossi"]'); await A.page.click('[data-testid=confirm-ok]'); await A.page.waitForTimeout(2500)
   ok(!drive.files[fid].writers.has('bruno@example.com'), 'rimozione: permesso di Bruno revocato su Drive')
   const rec = JSON.parse(drive.files[fid].content).members.find((m) => m.email === 'bruno@example.com')
   ok(rec && rec.deleted === true && rec.personal === null, 'rimozione: Bruno segnato come rimosso e blocco personale eliminato dal file')

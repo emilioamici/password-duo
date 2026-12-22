@@ -15,9 +15,13 @@
 - `dependabot.yml`: una PR raggruppata a settimana per npm, una al mese per le Actions; niente Tailwind 4 automatico.
 
 ## Design
-- Stesso design di Money Duo (Liquid Glass): `src/index.css` e `tailwind.config.js` vengono da lì. Il vetro solo su navigazione, comandi e fogli; il contenuto (`.card`, `.input`) resta pieno.
-- Classi: `btn-primary`, `btn-soft`, `btn-danger`, `btn-ghost`, `tool-btn`, `icon-btn`, `chip` / `chip-on`, `input`, `label`, `fab`.
-- Schede: Cassaforte, Generatore, Categorie, Impostazioni (barra a pillola con sole icone su telefono, barra laterale da 768 px).
+- **Material Design 3** (<https://m3.material.io>), non più lo stile Liquid Glass di Money Duo: niente vetro, sfocature o sfumature decorative.
+- Colori: solo i ruoli di Material (`bg-primary-container text-on-primary-container`, `bg-surface-container`…), valori in `src/index.css`, nomi in `tailwind.config.js`. Sopra un contenitore va sempre il suo colore `on-…`. I colori scelti dall'utente passano da `tonal()` (`src/components/icons.tsx`).
+- Testi: scala tipografica di Material (`text-title-lg`, `text-body-md`, `text-label-lg`…), Roboto e Roboto Mono serviti dal sito (mai da Google Fonts).
+- Icone: Material Symbols Rounded in `src/components/symbols.tsx`, file generato da `scripts/generate_symbols.mjs`.
+- Classi: `btn-primary` (pieno), `btn-soft` (tonale), `btn-danger`, `btn-ghost` (solo testo), `btn-lg`, `icon-btn`, `chip`, `fab`, `card`, `list` (elenco segmentato), `badge`, `notice`, `label`, `hint`; `state` dà velo e onda a qualsiasi elemento toccabile.
+- Componenti in `src/components/ui.tsx`: `TextField`, `PasswordInput`, `SelectField`, `TextArea`, `Chip`, `Segmented`, `Toggle`, `CheckRow`, `Accordion`, `Sheet`. Per le conferme `askConfirm()` (`src/lib/confirm.ts`), mai `window.confirm`.
+- Schede: Cassaforte, Generatore, Categorie, Impostazioni (barra di navigazione con icone e nomi su telefono, barra laterale da 768 px, estesa da 1024 px).
 
 ## Altro
 - Testi dell'app in italiano.

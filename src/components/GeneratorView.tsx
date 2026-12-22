@@ -16,10 +16,10 @@ export function GeneratorView() {
           <GeneratorPanel useLabel="Salva come nuova voce" onUse={(pw) => openEntrySheet({ password: pw })} />
         </div>
       </MascotPeek>
-      <div className="card mt-3 p-4">
-        <p className="font-bold">Controlla una password</p>
-        <p className="mb-2 text-xs text-muted">Resta sul dispositivo: non viene salvata né inviata.</p>
-        <PasswordInput value={check} onChange={setCheck} mono placeholder="Incolla o scrivi una password" ariaLabel="Password da controllare" />
+      <div className="card mt-2 p-4">
+        <p className="text-title-md">Controlla una password</p>
+        <p className="mb-3 text-body-md text-on-surface-variant">Resta sul dispositivo: non viene salvata né inviata.</p>
+        <PasswordInput value={check} onChange={setCheck} mono label="Password da controllare" placeholder="Incolla o scrivi una password" />
         <div className="mt-3"><StrengthBar password={check} /></div>
         {check && <button className="btn-soft mt-3 w-full" onClick={() => openEntrySheet({ password: check })}>Salva come nuova voce</button>}
       </div>

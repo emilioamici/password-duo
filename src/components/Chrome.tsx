@@ -1,60 +1,79 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Cloud, CloudCheck, CloudOff, Dices, Loader2, Lock, Plus, RefreshCw, Settings, Tags, TriangleAlert, Vault } from 'lucide-react'
+import { Cloud, CloudCheck, CloudOff, Dices, Loader2, Lock, Plus, Settings, Tags, TriangleAlert, Vault, type Icon } from './symbols'
 import { createPortal } from 'react-dom'
 import type { TabId } from '../types'
 import { useVault } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
 
-/** Pulsante flottante «+», fisso in basso a destra sopra la barra delle schede (come in Money Duo). */
-export function Fab({ label, onClick }: { label: string; onClick: () => void }) {
+/** Pulsante flottante «+» (FAB), sopra la barra di navigazione; sale quando compare un avviso. Sugli schermi larghi `mobileOnly` lo lascia alla barra laterale. */
+export function Fab({ label, onClick, mobileOnly = false }: { label: string; onClick: () => void; mobileOnly?: boolean }) {
+  const { toast } = useUi()
   return createPortal(
-    <motion.button whileTap={{ scale: 0.9 }} transition={{ type: 'spring', stiffness: 500, damping: 28 }} onClick={onClick} aria-label={label} title={label}
-      className="fab fixed right-5 z-30 bottom-[calc(6.25rem+env(safe-area-inset-bottom))] md:bottom-8 md:right-8">
-      <Plus size={28} />
+    <motion.button initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1, y: toast ? -64 : 0 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }} onClick={onClick} aria-label={label} title={label}
+      className={`fab !fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-30 md:bottom-6 md:right-6 ${mobileOnly ? 'md:!hidden' : ''}`}>
+      <Plus />
     </motion.button>,
     document.body,
   )
 }
 
-export const TABS: { id: TabId; label: string; icon: typeof Vault }[] = [
+export const TABS: { id: TabId; label: string; icon: Icon }[] = [
   { id: 'vault', label: 'Cassaforte', icon: Vault },
   { id: 'generator', label: 'Generatore', icon: Dices },
   { id: 'categories', label: 'Categorie', icon: Tags },
   { id: 'settings', label: 'Impostazioni', icon: Settings },
 ]
 
-/** Pillola di vetro flottante, solo icone (i nomi restano per i lettori di schermo); la voce attiva ha una «goccia» più chiara. Solo su telefono. */
+/** La pillola dietro l'icona della voce attiva: un solo elemento che scorre da una voce all'altra. */
+const Indicator = ({ id, className }: { id: string; className: string }) => (
+  <motion.span layoutId={id} className={`absolute bg-secondary-container ${className}`} style={{ borderRadius: 28 }} transition={{ type: 'spring', stiffness: 500, damping: 36 }} />
+)
+
+/** Barra di navigazione (64 px) con icona e nome. Solo su telefono. */
 export function BottomNav() {
   const { tab, setTab } = useUi()
   return (
-    <nav className="glass-bar fixed inset-x-4 bottom-4 z-40 grid grid-cols-4 gap-1 rounded-full p-1.5 md:hidden" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>
-      {TABS.map(({ id, label, icon: Icon }) => {
-        const active = tab === id
-        return (
-          <button key={id} onClick={() => setTab(id)} aria-current={active ? 'page' : undefined} aria-label={label} title={label}
-            className="relative flex h-12 items-center justify-center rounded-full transition active:scale-90">
-            {/* la «goccia» è un solo elemento che passa da una scheda all'altra: Framer Motion la anima con una molla */}
-            {active && <motion.span layoutId="nav-drop" className="glass-active absolute inset-0 rounded-full" transition={{ type: 'spring', stiffness: 420, damping: 30, mass: 0.9 }} />}
-            <span className={`relative transition ${active ? 'text-brand' : 'text-muted'}`}><Icon size={24} strokeWidth={active ? 2.6 : 2} /></span>
-            <span className="sr-only">{label}</span>
-          </button>
-        )
-      })}
+    <nav className="fixed inset-x-0 bottom-0 z-40 bg-surface-container md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <div className="mx-auto grid h-16 max-w-lg grid-cols-4">
+        {TABS.map(({ id, label, icon: I }) => {
+          const active = tab === id
+          return (
+            <button key={id} onClick={() => setTab(id)} aria-current={active ? 'page' : undefined} aria-label={label}
+              className={`group flex min-w-0 flex-col items-center justify-center gap-1 ${active ? 'text-secondary' : 'text-on-surface-variant'}`}>
+              <span className="nav-item flex h-8 w-14 items-center justify-center rounded-full">
+                {active && <Indicator id="nav-bar" className="inset-0" />}
+                <I filled={active} className={`relative ${active ? 'text-on-secondary-container' : ''}`} />
+              </span>
+              <span className={`max-w-full truncate text-label-md ${active ? 'font-bold' : ''}`}>{label}</span>
+            </button>
+          )
+        })}
+      </div>
     </nav>
   )
 }
 
-/** Barra laterale di vetro sugli schermi larghi (come in Money Duo): nome dell'app, schede e azione principale. */
+/** Barra laterale (navigation rail): compressa da 768 px, estesa con i nomi accanto da 1024 px. In cima l'azione principale. */
 export function SideNav() {
   const { tab, setTab, openEntrySheet } = useUi()
   return (
-    <aside className="glass sticky top-0 m-3 hidden h-[calc(100dvh-1.5rem)] w-56 shrink-0 flex-col gap-1 rounded-2xl p-4 md:flex">
-      <p className="mb-4 px-3 text-xl font-extrabold tracking-tight">Password <span className="text-brand">Duo</span></p>
-      {TABS.map(({ id, label, icon: Icon }) => (
-        <button key={id} onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}
-          className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold ${tab === id ? 'bg-brand/10 text-brand' : 'text-muted hover:bg-line/50'}`}><Icon size={20} />{label}</button>
-      ))}
-      <button className="btn-primary mt-4" onClick={() => { setTab('vault'); openEntrySheet({}) }}><Plus size={18} />Nuova voce</button>
+    <aside className="sticky top-0 hidden h-dvh w-24 shrink-0 flex-col items-center gap-1 overflow-y-auto bg-surface-container px-3 py-6 md:flex lg:w-60 lg:items-stretch lg:px-5">
+      <p className="mb-6 hidden px-4 text-title-lg lg:block">Password <span className="text-primary">Duo</span></p>
+      <button className="fab mb-8 px-4 !shadow-none lg:justify-start" onClick={() => { setTab('vault'); openEntrySheet({}) }} title="Nuova voce"><Plus /><span className="sr-only text-title-md lg:not-sr-only">Nuova voce</span></button>
+      {TABS.map(({ id, label, icon: I }) => {
+        const active = tab === id
+        return (
+          <button key={id} onClick={() => setTab(id)} aria-current={active ? 'page' : undefined}
+            className={`nav-item flex w-full flex-col items-center gap-1 rounded-2xl py-1.5 lg:h-14 lg:flex-row lg:gap-3 lg:rounded-full lg:px-4 lg:py-0 ${active ? 'text-secondary lg:text-on-secondary-container' : 'text-on-surface-variant'}`}>
+            {active && <Indicator id="nav-rail-wide" className="inset-0 hidden lg:block" />}
+            <span className="relative flex h-8 w-14 items-center justify-center lg:w-auto">
+              {active && <Indicator id="nav-rail" className="inset-0 lg:hidden" />}
+              <I filled={active} className={`relative ${active ? 'text-on-secondary-container' : ''}`} />
+            </span>
+            <span className={`relative text-label-md lg:text-label-lg ${active ? 'font-bold' : ''}`}>{label}</span>
+          </button>
+        )
+      })}
     </aside>
   )
 }
@@ -69,37 +88,38 @@ function timeAgo(ts: number): string {
 
 export function SyncPill() {
   const { status, syncNow, reconnect, meta } = useVault()
+  const base = 'flex h-8 items-center gap-1.5 rounded-full bg-surface-container-high px-3 text-label-md'
   if (meta.mode === 'local') {
-    return <span className="glass flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-muted"><CloudOff size={16} />Solo locale</span>
+    return <span className={`${base} text-on-surface-variant`}><CloudOff size={18} />Solo locale</span>
   }
   const map = {
-    local: { icon: <CloudOff size={15} />, text: 'Solo locale', cls: '' },
-    idle: { icon: meta.dirty ? <Cloud size={15} /> : <CloudCheck size={15} />, text: meta.lastSyncAt ? `Sync ${timeAgo(meta.lastSyncAt)}` : 'Sync', cls: 'text-inc' },
-    syncing: { icon: <Loader2 size={15} className="animate-spin" />, text: 'Sync…', cls: '' },
-    offline: { icon: <CloudOff size={15} />, text: 'Offline', cls: 'text-brand' },
-    auth: { icon: <TriangleAlert size={15} />, text: 'Riconnetti', cls: 'text-exp' },
-    error: { icon: <TriangleAlert size={15} />, text: 'Errore', cls: 'text-exp' },
+    local: { icon: <CloudOff size={18} />, text: 'Solo locale', cls: '' },
+    idle: { icon: meta.dirty ? <Cloud size={18} /> : <CloudCheck size={18} />, text: meta.lastSyncAt ? `Sync ${timeAgo(meta.lastSyncAt)}` : 'Sync', cls: 'text-success' },
+    syncing: { icon: <Loader2 size={18} className="animate-spin" />, text: 'Sync…', cls: '' },
+    offline: { icon: <CloudOff size={18} />, text: 'Offline', cls: 'text-primary' },
+    auth: { icon: <TriangleAlert size={18} />, text: 'Riconnetti', cls: 'text-error' },
+    error: { icon: <TriangleAlert size={18} />, text: 'Errore', cls: 'text-error' },
   }[status]
   return (
-    <button onClick={() => (status === 'auth' ? void reconnect() : void syncNow())} className={`glass flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${map.cls}`} aria-label="Sincronizza">
+    <button onClick={() => (status === 'auth' ? void reconnect() : void syncNow())} className={`state ${base} ${map.cls || 'text-on-surface-variant'}`} aria-label="Sincronizza">
       {map.icon}{map.text}
-      {status !== 'syncing' && status !== 'auth' && <RefreshCw size={12} className="opacity-60" />}
     </button>
   )
 }
 
 export function LockButton() {
   const { lock } = useVault()
-  return <button onClick={() => void lock()} className="tool-btn" aria-label="Blocca ora" title="Blocca ora"><Lock size={20} /></button>
+  return <button onClick={() => void lock()} className="icon-btn" aria-label="Blocca ora" title="Blocca ora"><Lock /></button>
 }
 
+/** Avviso breve in basso (snackbar), sopra la barra di navigazione. */
 export function Toast() {
   const { toast } = useUi()
   return (
     <AnimatePresence>
       {toast && (
-        <motion.div role="status" initial={{ opacity: 0, y: -20, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -20, scale: 0.95 }}
-          className="glass-strong pointer-events-none fixed inset-x-6 top-4 z-[70] mx-auto max-w-md rounded-2xl px-4 py-3 text-center text-sm font-semibold" style={{ marginTop: 'env(safe-area-inset-top)' }}>
+        <motion.div role="status" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+          className="pointer-events-none fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[70] mx-auto flex min-h-12 max-w-md items-center rounded-xs bg-inverse-surface px-4 py-3 text-body-md text-inverse-on-surface shadow-elevation-3 md:bottom-6">
           {toast}
         </motion.div>
       )}
