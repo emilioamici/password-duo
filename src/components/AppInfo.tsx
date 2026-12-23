@@ -35,7 +35,7 @@ export function AppInfo({ open, onToggle }: { open: boolean; onToggle: () => voi
       <Accordion title="Info sull’app" icon={Info} open={open} onToggle={onToggle} summary={`Versione ${APP_VERSION}`}>
         <div className="space-y-3" data-testid="app-info">
           <div className="flex items-center gap-4 pb-1">
-            <img src={import.meta.env.BASE_URL + 'pwa-192.png'} alt="" draggable={false} className="h-14 w-14 shrink-0 rounded-2xl" />
+            <img src={import.meta.env.BASE_URL + 'pwa-192.png'} alt="" draggable={false} className="h-14 w-14 shrink-0 rounded-lg" />
             <div className="min-w-0">
               <p className="text-title-lg">Password Duo</p>
               <p className="text-label-lg text-primary" data-testid="app-version">Versione {APP_VERSION}</p>
@@ -47,12 +47,12 @@ export function AppInfo({ open, onToggle }: { open: boolean; onToggle: () => voi
           <Row icon={SquarePlus} title="Aggiungi alla schermata Home" hint="Come installare l'app sul telefono" testid="install-row" onClick={() => setInstall(true)} />
           </div>
           {(ABOUT.author.trim() !== '' || links.length > 0) && (
-            <div className="space-y-3 rounded-2xl bg-surface-container-high p-4" data-testid="app-author">
+            <div className="space-y-3 panel" data-testid="app-author">
               {ABOUT.author.trim() !== '' && <div><p className="text-body-md text-on-surface-variant">Creata da</p><p className="text-body-lg">{ABOUT.author}</p></div>}
               {links.length > 0 && (
                 <div className="grid grid-cols-1 gap-2 min-[520px]:grid-cols-3">
                   {links.map((l) => (
-                    <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer" aria-label={`${l.label} · ${ABOUT.author}`} className="btn-soft"><BrandIcon id={l.id} />{l.label}</a>
+                    <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer" aria-label={`${l.label} · ${ABOUT.author}`} className="btn btn-tonal"><BrandIcon id={l.id} />{l.label}</a>
                   ))}
                 </div>
               )}

@@ -28,7 +28,7 @@ export function CategorySheet() {
         <p className="label">Icona</p>
         <div className="grid grid-cols-6 gap-2">
           {Object.entries(CATEGORY_ICONS).map(([k, I]) => (
-            <button key={k} type="button" aria-label={k} aria-pressed={icon === k} onClick={() => setIcon(k)} className={`state flex h-12 items-center justify-center ${icon === k ? 'rounded-3xl bg-primary text-on-primary' : 'rounded-xl bg-surface-container-high text-on-surface-variant'}`}><I /></button>
+            <button key={k} type="button" aria-label={k} aria-pressed={icon === k} onClick={() => setIcon(k)} className={`state flex h-12 items-center justify-center ${icon === k ? 'rounded-xl bg-primary text-on-primary' : 'rounded-md bg-surface-container-high text-on-surface-variant'}`}><I /></button>
           ))}
         </div>
         <p className="label">Colore del badge</p>
@@ -37,7 +37,7 @@ export function CategorySheet() {
         </div>
         <div className="mt-6 flex items-center gap-2">
           {existing && existing.id !== GENERAL_CATEGORY_ID && <ConfirmButton label="Elimina" className="flex-1" onConfirm={() => { deleteCategory(existing.id); showToast('Categoria eliminata: le voci sono passate a «Generale»'); close() }} />}
-          <button type="submit" className="btn-primary flex-[2] btn-lg" disabled={!name.trim()}>Salva</button>
+          <button type="submit" className="btn btn-filled flex-[2] btn-lg" disabled={!name.trim()}>Salva</button>
         </div>
         {existing?.id === GENERAL_CATEGORY_ID && <p className="mt-2 px-1 text-body-sm text-on-surface-variant">«Generale» raccoglie le voci senza categoria e non si può eliminare.</p>}
       </form>

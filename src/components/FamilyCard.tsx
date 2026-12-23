@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Copy, Crown, FolderOpen, KeyRound, Loader2, Mail, Share2, ShieldCheck, UserMinus } from './symbols'
+import { Copy, Crown, FolderOpen, KeyRound, Mail, Share2, ShieldCheck, UserMinus } from './symbols'
+import { LoadingIndicator } from './Loading'
 import { activeMembers } from '../services/vaultModel'
 import { inviteLink } from '../services/invite'
 import { bridgeAvailable, isRegistered } from '../services/bridge'
@@ -80,7 +81,7 @@ export function FamilyCard() {
       {drive && (isOwner ? (
         <SubSection storageKey={SECTIONS} id="invite" testId="family-invite" icon={<Mail size={24} />} title="Invita un membro" summary="Invia un invito per email">
           <TextField label="Email Google della persona" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} autoCapitalize="none" autoCorrect="off" aria-label="Email del familiare" />
-          <button className="btn-primary w-full" disabled={busy || !validEmail(email)} onClick={() => void invite()}>{busy ? <Loader2 size={18} className="animate-spin" /> : <Mail size={18} />}Invia invito</button>
+          <button className="btn btn-filled w-full" disabled={busy || !validEmail(email)} onClick={() => void invite()}>{busy ? <LoadingIndicator size={20} /> : <Mail size={18} />}Invia invito</button>
           <p className="text-body-sm text-on-surface-variant">Il nome arriva dal suo <b>account Google</b> e si aggiorna quando entra nell’app. Gli arriva un’email di Drive con il link. La <b>Password di Famiglia</b> dagliela di persona: non viaggia mai con l’invito. Se l’app Google è in modalità <b>Testing</b>, aggiungi la stessa email anche tra gli <b>utenti di prova</b> in Google Cloud Console.</p>
         </SubSection>
       ) : (
@@ -122,7 +123,7 @@ function DriveAccessList({ onError }: { onError: (m: string) => void }) {
     <SubSection storageKey={SECTIONS} id="access" testId="family-access" icon={<ShieldCheck size={24} />} title="Accessi al file su Drive" summary="Chi può davvero aprire il file">
       <p className="text-body-sm text-on-surface-variant">Sono le condivisioni del file su Google Drive. Se c’è un account che non riconosci, o che non è tra i membri, toglilo.</p>
       {list === null ? (
-        <button className="btn-soft w-full" disabled={busy} onClick={() => void load()}>{busy ? <Loader2 size={18} className="animate-spin" /> : <ShieldCheck size={18} />}Controlla gli accessi</button>
+        <button className="btn btn-tonal w-full" disabled={busy} onClick={() => void load()}>{busy ? <LoadingIndicator size={20} /> : <ShieldCheck size={18} />}Controlla gli accessi</button>
       ) : (
         <>
           {strangers > 0 && <p role="alert" className="notice bg-error-container text-on-error-container">{strangers === 1 ? '1 account può aprire il file ma non è tra i membri.' : `${strangers} account possono aprire il file ma non sono tra i membri.`}</p>}
@@ -170,8 +171,8 @@ function FamilyCode({ fileId, family, owner }: { fileId: string; family: string;
     <SubSection storageKey={SECTIONS} id="code" testId="family-code" icon={<KeyRound size={24} />} title="Codice famiglia" summary="Copia il codice o condividi il link d’invito">
       <p className="break-all font-mono text-body-sm" data-testid="family-code-value">{fileId}</p>
       <div className="grid grid-cols-2 gap-2">
-        <button className="btn-soft" onClick={() => void copy(fileId, 'Codice famiglia copiato')}><Copy size={18} />Copia codice</button>
-        <button className="btn-soft" onClick={() => void share()}><Share2 size={18} />Condividi link</button>
+        <button className="btn btn-tonal" onClick={() => void copy(fileId, 'Codice famiglia copiato')}><Copy size={18} />Copia codice</button>
+        <button className="btn btn-tonal" onClick={() => void share()}><Share2 size={18} />Condividi link</button>
       </div>
       {note && <p className="text-body-sm text-on-surface-variant" data-testid="family-code-note">{note}</p>}
     </SubSection>

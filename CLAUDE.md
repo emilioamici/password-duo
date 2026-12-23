@@ -15,13 +15,16 @@
 - `dependabot.yml`: una PR raggruppata a settimana per npm, una al mese per le Actions; niente Tailwind 4 automatico.
 
 ## Design
-- **Material Design 3** (<https://m3.material.io>), non più lo stile Liquid Glass di Money Duo: niente vetro, sfocature o sfumature decorative.
-- Colori: solo i ruoli di Material (`bg-primary-container text-on-primary-container`, `bg-surface-container`…), valori in `src/index.css`, nomi in `tailwind.config.js`. Sopra un contenitore va sempre il suo colore `on-…`. I colori scelti dall'utente passano da `tonal()` (`src/components/icons.tsx`).
-- Testi: scala tipografica di Material (`text-title-lg`, `text-body-md`, `text-label-lg`…), Roboto e Roboto Mono serviti dal sito (mai da Google Fonts).
+- **Material Design 3 con M3 Expressive** (<https://m3.material.io>): niente vetro, sfocature o sfumature decorative.
+- Token: tutti in `src/styles/tokens.css` con i nomi ufficiali (`--md-sys-color-*`, `--md-sys-typescale-*`, `--md-sys-shape-corner-*`, `--md-sys-motion-*`, `--md-sys-state-*`). Il file è **generato**: non si modifica a mano, si cambia `scripts/generate_theme.mjs` e si lancia `node scripts/generate_theme.mjs [seed] [terziario]`. `src/styles/tokens.test.ts` controlla il contrasto WCAG AA e i colori scritti fuori dal CSS.
+- Colori: solo i ruoli (`bg-primary-container text-on-primary-container`, `bg-surface-container`…), mai HEX nei componenti. Sopra un contenitore va sempre il suo colore `on-…`. I colori scelti dall'utente passano da `tonal()` (`src/components/icons.tsx`); punteggi e robustezza da `scoreRole()` (`src/components/Loading.tsx`).
+- Testi: scala tipografica di Material (`text-title-lg`, `text-body-md`…), Google Sans Flex e Roboto Mono serviti dal sito (mai da Google Fonts). Titoli con `font-brand … emphasized`. Sempre sentence case.
+- Forme: `rounded-xs` 4, `sm` 8, `md` 12, `lg` 16, `lg-inc` 20, `xl` 28, `xl-inc` 32, `xxl` 48, `full` (non sono i valori di base di Tailwind). `shape` + `shape-cookie`, `shape-cookie-4`, `shape-sunny` per le forme Expressive, che si trasformano l'una nell'altra.
+- Classi: `btn` + `btn-filled` | `btn-tonal` | `btn-outlined` | `btn-text` | `btn-elevated` | `btn-danger` (e `btn-lg`), `icon-btn`, `chip` (e `chip-assist`), `fab`, `card` | `card-outlined` | `card-elevated`, `panel`, `list` (elenco segmentato), `badge`, `notice`, `label`, `hint`; `state` dà velo e onda a qualsiasi elemento toccabile; `fields-outlined` su un contenitore mette il contorno ai campi che contiene.
+- Movimento: `SPRING` ed `EASE` di `src/lib/motion.ts` per Framer Motion, `--md-sys-motion-spring-*` nel CSS. «Riduci movimento» va sempre rispettato.
+- Componenti in `src/components/ui.tsx`: `TextField`, `PasswordInput`, `SelectField`, `TextArea` (con `helper` ed `error`), `Chip`, `Segmented`, `Toggle`, `CheckRow`, `RadioMark`, `Accordion`, `Expand`, `Sheet` (foglio dal basso, laterale da 840 px; `kind="dialog"` per i testi da leggere); in `Loading.tsx` `LoadingIndicator` e `WavyProgress`. Per le conferme `askConfirm()` (`src/lib/confirm.ts`), mai `window.confirm`.
+- Schermi: `medium:` 600 px, `expanded:` 840 px, `large:` 1200 px. Schede Cassaforte, Generatore, Categorie, Impostazioni: barra in basso su telefono, rail da 600 px, drawer da 1200 px.
 - Icone: Material Symbols Rounded in `src/components/symbols.tsx`, file generato da `scripts/generate_symbols.mjs`.
-- Classi: `btn-primary` (pieno), `btn-soft` (tonale), `btn-danger`, `btn-ghost` (solo testo), `btn-lg`, `icon-btn`, `chip`, `fab`, `card`, `list` (elenco segmentato), `badge`, `notice`, `label`, `hint`; `state` dà velo e onda a qualsiasi elemento toccabile.
-- Componenti in `src/components/ui.tsx`: `TextField`, `PasswordInput`, `SelectField`, `TextArea`, `Chip`, `Segmented`, `Toggle`, `CheckRow`, `Accordion`, `Sheet`. Per le conferme `askConfirm()` (`src/lib/confirm.ts`), mai `window.confirm`.
-- Schede: Cassaforte, Generatore, Categorie, Impostazioni (barra di navigazione con icone e nomi su telefono, barra laterale da 768 px, estesa da 1024 px).
 
 ## Altro
 - Testi dell'app in italiano.

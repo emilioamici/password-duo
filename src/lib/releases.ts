@@ -17,6 +17,25 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.14.0', date: '2026-12-23',
+    it: [
+      'Stile rifatto da capo secondo Material 3 Expressive di Google: nuovo carattere, titoli grandi, colori più vivi, forme che cambiano quando le tocchi e animazioni a molla.',
+      'Su tablet la navigazione è una barra laterale con icone e nomi, su computer un menu sempre aperto; la Cassaforte usa due colonne, con il riepilogo sempre in vista.',
+      'Su computer le voci si aprono in un pannello a destra, senza coprire tutto l\'elenco. Su telefono restano nel foglio dal basso.',
+      'Quando compili un modulo, l\'errore compare sotto il campo giusto: per esempio se le due password non coincidono.',
+      'Il pulsante «Nuova voce» ha anche il testo e si riduce mentre scorri. I pulsanti per copiare ora si chiamano «Username» e «Password».',
+      'Più comoda da tastiera e con i lettori di schermo: le finestre tengono il fuoco al loro interno e ogni controllo mostra quando è selezionato.',
+    ],
+    en: [
+      'Redesigned from scratch with Google\'s Material 3 Expressive: new typeface, large titles, livelier colours, shapes that change as you touch them and springy animations.',
+      'On tablets the navigation is a side rail with icons and names, on computers an always-open menu; the vault uses two columns, with the summary always in view.',
+      'On computers entries open in a panel on the right, without covering the whole list. On phones they still open from the bottom.',
+      'When you fill in a form, the error appears under the right field: for example when the two passwords do not match.',
+      'The «Nuova voce» (New entry) button now has a label and shrinks as you scroll. The copy buttons are now called «Username» and «Password».',
+      'Easier to use with a keyboard and screen readers: windows keep the focus inside them and every control shows when it is selected.',
+    ],
+  },
+  {
     version: '1.13.0', date: '2026-12-22',
     it: [
       'L\'app si aggiorna da sola: non devi più toccare «Aggiorna». La versione nuova si installa quando la cassaforte è bloccata, così non perdi mai quello che stai scrivendo.',

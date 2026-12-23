@@ -45,13 +45,13 @@ export function GeneratorPanel({ onUse, useLabel = 'Usa questa password' }: { on
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl bg-surface-container-highest px-4 py-5">
-        <p className="break-all text-center font-mono text-title-lg" aria-live="polite" data-testid="generated">{pw}</p>
+      <div className="rounded-lg-inc bg-surface-container-highest px-4 py-6">
+        <p className="break-all text-center font-mono text-headline-sm" aria-live="polite" data-testid="generated">{pw}</p>
         <div className="mt-4"><StrengthBar password={pw} /></div>
       </div>
       <div className="flex gap-2">
-        <button className="btn-soft flex-1" onClick={() => regen(opts)}><RefreshCw size={18} />Rigenera</button>
-        <button className="btn-soft flex-1" onClick={() => void copy()}>{copied ? <Check size={18}  /> : <Copy size={18} />}{copied ? 'Copiata' : 'Copia'}</button>
+        <button className="btn btn-tonal flex-1" onClick={() => regen(opts)}><RefreshCw size={18} />Rigenera</button>
+        <button className="btn btn-tonal flex-1" onClick={() => void copy()}>{copied ? <Check size={18}  /> : <Copy size={18} />}{copied ? 'Copiata' : 'Copia'}</button>
       </div>
       <div>
         <div className="flex items-center justify-between">
@@ -60,12 +60,12 @@ export function GeneratorPanel({ onUse, useLabel = 'Usa questa password' }: { on
         </div>
         <input id="len" type="range" min={8} max={64} value={opts.length} onChange={(e) => change({ length: Number(e.target.value) })} className="slider mt-1" style={{ '--pct': (opts.length - 8) / 56 } as CSSProperties} />
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-4 gap-2" role="group" aria-label="Caratteri da usare">
         {TOGGLES.map(({ k, label }) => (
-          <Chip key={k} on={opts[k]} role="switch" aria-checked={opts[k]} aria-pressed={undefined} className="font-mono" onClick={() => change({ [k]: !opts[k] })}>{label}</Chip>
+          <Chip key={k} on={opts[k]} role="switch" aria-checked={opts[k]} aria-pressed={undefined} className="justify-center font-mono !gap-1 !px-1" onClick={() => change({ [k]: !opts[k] })}>{label}</Chip>
         ))}
       </div>
-      {onUse && <button className="btn-primary w-full btn-lg" onClick={() => onUse(pw)}>{useLabel}</button>}
+      {onUse && <button className="btn btn-filled w-full btn-lg" onClick={() => onUse(pw)}>{useLabel}</button>}
     </div>
   )
 }

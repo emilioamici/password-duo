@@ -2,7 +2,7 @@
  * Tipi di voce oltre agli account: note sicure, carte di pagamento, documenti d'identità e reti Wi‑Fi.
  *
  * Una voce senza `kind` è un account (come prima). I campi propri di ogni tipo stanno in `Entry.fields`, cifrati con la voce.
- * Le reti Wi‑Fi usano `password` per la password della rete (così funzionano generatore, «Copia Pass» e forza della password).
+ * Le reti Wi‑Fi usano `password` per la password della rete (così funzionano generatore, la copia veloce e forza della password).
  */
 import type { Entry, EntryKind } from '../types'
 

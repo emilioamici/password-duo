@@ -47,7 +47,7 @@ export function parseJsonTable(text: string): string[][] {
 
 export type Field = 'title' | 'username' | 'password' | 'url' | 'notes' | 'group'
 export const FIELDS: { id: Field; label: string }[] = [
-  { id: 'title', label: 'Titolo' }, { id: 'username', label: 'Username / Email' }, { id: 'password', label: 'Password' },
+  { id: 'title', label: 'Titolo' }, { id: 'username', label: 'Username o email' }, { id: 'password', label: 'Password' },
   { id: 'url', label: 'Sito web' }, { id: 'notes', label: 'Note' }, { id: 'group', label: 'Gruppo → Categoria' },
 ]
 const HINTS: Record<Field, RegExp[]> = {

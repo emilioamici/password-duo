@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, Fingerprint, ScanFace, Cloud, CloudOff, Database, Download, FileUp, KeyRound, Loader2, Lock, LogOut, Palette, RefreshCw, ShieldCheck, UserRound, Users } from './symbols'
+import { ChevronRight, Fingerprint, ScanFace, Cloud, CloudOff, Database, Download, FileUp, KeyRound, Lock, LogOut, Palette, RefreshCw, ShieldCheck, UserRound, Users } from './symbols'
+import { LoadingIndicator } from './Loading'
 import { activeMembers, verifyPersonalSecret } from '../services/vaultModel'
 import { bioAvailable, bioName, clearBio, enableBio, getBio } from '../lib/biometric'
 import { detectPlatform } from '../lib/platform'
@@ -24,7 +25,8 @@ const loadOpen = (): Partial<Record<Section, boolean>> => { try { return JSON.pa
 function ChangePassword({ label, min, onSave, hint }: { label: string; min: number; hint: string; onSave: (pw: string) => Promise<void> }) {
   const [a, setA] = useState(''); const [b, setB] = useState('')
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [ok, setOk] = useState(false)
-  const bad = a.length < min ? `Almeno ${min} caratteri.` : a !== b ? 'Le due password non coincidono.' : ''
+  const short = a.length < min, differ = a !== b
+  const bad = short || differ
   return (
     <form className="space-y-3" onSubmit={async (e) => {
       e.preventDefault(); if (bad || busy) return
@@ -33,12 +35,12 @@ function ChangePassword({ label, min, onSave, hint }: { label: string; min: numb
     }}>
       <p className="text-title-md">{label}</p>
       <p className="text-body-sm text-on-surface-variant">{hint}</p>
-      <PasswordInput value={a} onChange={setA} autoComplete="new-password" label="Nuova password" ariaLabel={`Nuova ${label}`} />
+      <PasswordInput value={a} onChange={setA} autoComplete="new-password" label="Nuova password" ariaLabel={`Nuova ${label}`} helper={`Almeno ${min} caratteri.`} />
       <StrengthBar password={a} />
-      <PasswordInput value={b} onChange={setB} autoComplete="new-password" label="Ripeti la password" ariaLabel={`Ripeti ${label}`} />
+      <PasswordInput value={b} onChange={setB} autoComplete="new-password" label="Ripeti la password" ariaLabel={`Ripeti ${label}`} error={b && differ ? 'Le due password non coincidono.' : undefined} />
       {err && <p role="alert" className="notice bg-error-container text-on-error-container">{err}</p>}
       {ok && <p className="notice bg-success-container text-on-success-container">Password cambiata.</p>}
-      <button type="submit" className="btn-soft w-full" disabled={busy || !!bad}>{busy ? <Loader2 size={18} className="animate-spin" /> : <KeyRound size={18} />}Cambia</button>
+      <button type="submit" className="btn btn-tonal w-full" disabled={busy || bad}>{busy ? <LoadingIndicator size={20} /> : <KeyRound size={18} />}Cambia</button>
     </form>
   )
 }
@@ -86,14 +88,13 @@ function BiometricSetting() {
       <Toggle checked={on || form} onChange={flip} label={`Sblocca con ${name}`}
         hint={available === false && !on ? 'Non disponibile su questo browser: serve iOS 18 o più recente (Safari) oppure Android con Chrome.' : 'La password personale resta la via di riserva. Se la cambi, lo sblocco si disattiva e va riattivato.'} />
       {form && !on && (
-        <form className="space-y-3 rounded-2xl bg-surface-container-high p-4" onSubmit={(e) => { e.preventDefault(); if (!busy && per && !verified) void verify() }}>
+        <form className="space-y-3 panel" onSubmit={(e) => { e.preventDefault(); if (!busy && per && !verified) void verify() }}>
           <p className="text-body-sm text-on-surface-variant">Inserisci la tua password personale un'ultima volta: viene salvata <b>cifrata solo su questo dispositivo</b> e si apre solo con {name}.</p>
-          <PasswordInput value={per} onChange={(v) => { setPer(v); setVerified(false) }} autoComplete="current-password" label="Password personale" ariaLabel="Password personale per lo sblocco biometrico" />
-          {err && <p role="alert" className="notice bg-error-container text-on-error-container">{err}</p>}
+          <PasswordInput value={per} onChange={(v) => { setPer(v); setVerified(false) }} autoComplete="current-password" label="Password personale" ariaLabel="Password personale per lo sblocco biometrico" error={err || undefined} />
           {verified
-            ? <button type="button" className="btn-primary w-full" disabled={busy} onClick={() => void activate()}>{busy ? <Loader2 size={18} className="animate-spin" /> : <Icon size={18} />}Attiva {name}</button>
-            : <button type="submit" className="btn-soft w-full" disabled={busy || !per}>{busy ? <Loader2 size={18} className="animate-spin" /> : <KeyRound size={18} />}Controlla la password</button>}
-          <button type="button" className="btn-ghost w-full" onClick={reset}>Annulla</button>
+            ? <button type="button" className="btn btn-filled w-full" disabled={busy} onClick={() => void activate()}>{busy ? <LoadingIndicator size={20} /> : <Icon size={18} />}Attiva {name}</button>
+            : <button type="submit" className="btn btn-tonal w-full" disabled={busy || !per}>{busy ? <LoadingIndicator size={20} /> : <KeyRound size={18} />}Controlla la password</button>}
+          <button type="button" className="btn btn-text w-full" onClick={reset}>Annulla</button>
         </form>
       )}
     </div>
@@ -116,24 +117,24 @@ function EncryptedBackup() {
   const [open, setOpen] = useState(false)
   const [a, setA] = useState(''); const [b, setB] = useState('')
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
-  const bad = a.length < MIN_BACKUP_PW ? `Almeno ${MIN_BACKUP_PW} caratteri.` : a !== b ? 'Le due password non coincidono.' : ''
-  if (!open) return <button className="btn-primary w-full" onClick={() => setOpen(true)} data-testid="backup-open"><ShieldCheck size={18} />Backup cifrato</button>
+  const differ = a !== b
+  const bad = a.length < MIN_BACKUP_PW || differ
+  if (!open) return <button className="btn btn-filled w-full" onClick={() => setOpen(true)} data-testid="backup-open"><ShieldCheck size={18} />Backup cifrato</button>
   return (
-    <form className="space-y-3 rounded-2xl bg-surface-container-high p-4" onSubmit={async (e) => {
+    <form className="space-y-3 panel" onSubmit={async (e) => {
       e.preventDefault(); if (bad || busy) return
       setBusy(true); setErr('')
       try { saveFile(await exportEncrypted(a), backupFileName()); showToast('Backup cifrato scaricato'); setA(''); setB(''); setOpen(false) } catch (x) { setErr(msg(x)) } finally { setBusy(false) }
     }}>
       <p className="text-title-md">Backup cifrato</p>
       <p className="text-body-sm text-on-surface-variant">Contiene le password che vedi (comuni, condivise con te e personali) con categorie, loghi e cronologia, cifrate con una password scelta ora. Si riapre da «Importa». Conserva la password a parte: senza, il backup non si apre.</p>
-      <PasswordInput value={a} onChange={setA} autoComplete="new-password" label="Password del backup" />
+      <PasswordInput value={a} onChange={setA} autoComplete="new-password" label="Password del backup" helper={`Almeno ${MIN_BACKUP_PW} caratteri.`} />
       <StrengthBar password={a} />
-      <PasswordInput value={b} onChange={setB} autoComplete="new-password" label="Ripeti la password" ariaLabel="Ripeti la password del backup" />
+      <PasswordInput value={b} onChange={setB} autoComplete="new-password" label="Ripeti la password" ariaLabel="Ripeti la password del backup" error={b && differ ? 'Le due password non coincidono.' : undefined} />
       {err && <p role="alert" className="notice bg-error-container text-on-error-container">{err}</p>}
-      {a && bad && <p className="px-1 text-body-sm text-on-surface-variant">{bad}</p>}
       <div className="flex gap-2">
-        <button type="button" className="btn-soft flex-1" onClick={() => { setOpen(false); setA(''); setB(''); setErr('') }}>Annulla</button>
-        <button type="submit" className="btn-primary flex-[2]" disabled={busy || !!bad}>{busy ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}Scarica backup</button>
+        <button type="button" className="btn btn-outlined flex-1" onClick={() => { setOpen(false); setA(''); setB(''); setErr('') }}>Annulla</button>
+        <button type="submit" className="btn btn-filled flex-[2]" disabled={busy || bad}>{busy ? <LoadingIndicator size={20} /> : <Download size={18} />}Scarica backup</button>
       </div>
     </form>
   )
@@ -188,13 +189,13 @@ export function SettingsView() {
               {statusMessage && <p className="mb-3 notice bg-secondary-container text-on-secondary-container">{statusMessage}</p>}
               <p className="mb-3 text-body-sm text-on-surface-variant">Il controllo dei conflitti usa la <i>versione</i> del file su Drive: prima di scrivere si rilegge, si uniscono le modifiche e si riprova.</p>
               {status === 'auth'
-                ? <button className="btn-primary w-full" onClick={() => void app.reconnect()}>Riconnetti Google Drive</button>
-                : <button className="btn-soft w-full" disabled={status === 'syncing'} onClick={() => void app.syncNow()}><RefreshCw size={18} className={status === 'syncing' ? 'animate-spin' : ''} />Sincronizza ora</button>}
+                ? <button className="btn btn-filled w-full" onClick={() => void app.reconnect()}>Riconnetti Google Drive</button>
+                : <button className="btn btn-tonal w-full" disabled={status === 'syncing'} onClick={() => void app.syncNow()}><RefreshCw size={18} className={status === 'syncing' ? 'animate-spin' : ''} />Sincronizza ora</button>}
             </>
           ) : (
             <>
               <p className="mb-3 text-body-md text-on-surface-variant">Collegandola a Google Drive potrai condividerla con la famiglia: il file caricato resta cifrato.</p>
-              <button className="btn-primary w-full" disabled={busy} onClick={() => void guard(app.upgradeToDrive)}>{busy ? <Loader2 size={18} className="animate-spin" /> : <Cloud size={18} />}Collega a Google Drive</button>
+              <button className="btn btn-filled w-full" disabled={busy} onClick={() => void guard(app.upgradeToDrive)}>{busy ? <LoadingIndicator size={20} /> : <Cloud size={18} />}Collega a Google Drive</button>
             </>
           )}
           {err && <p role="alert" className="mt-3 notice bg-error-container text-on-error-container">{err}</p>}
@@ -214,7 +215,7 @@ export function SettingsView() {
             <Toggle checked={prefs.lockOnHide} onChange={(v) => setPrefs({ lockOnHide: v })} label="Blocca quando l’app va in background" hint="Dopo 20 secondi, il tempo di incollare una password altrove." />
             <Toggle checked={prefs.clearClipboard} onChange={(v) => setPrefs({ clearClipboard: v })} label="Svuota gli appunti dopo 30 secondi" hint="Se il browser lo consente: con l’app non in primo piano potrebbe non riuscire." />
             <BiometricSetting />
-            <button className="btn-soft w-full" onClick={() => void app.lock()}><Lock size={18} />Blocca ora</button>
+            <button className="btn btn-tonal w-full" onClick={() => void app.lock()}><Lock size={18} />Blocca ora</button>
             <hr className="border-outline-variant" />
             <ChangePassword label="Password personale" min={MIN_PERSONAL} hint="Cifra le tue password personali. Gli altri dispositivi con cui entri dovranno usare quella nuova." onSave={app.changePersonalPw} />
             {isOwner ? (
@@ -234,8 +235,8 @@ export function SettingsView() {
           <div className="space-y-2">
             <EncryptedBackup />
             <div className="grid grid-cols-2 gap-2">
-              <button className="btn-soft" onClick={() => openImport(true)} data-testid="import-open"><FileUp size={18} />Importa</button>
-              <button className="btn-soft" onClick={download}><Download size={18} />File di famiglia</button>
+              <button className="btn btn-tonal" onClick={() => openImport(true)} data-testid="import-open"><FileUp size={18} />Importa</button>
+              <button className="btn btn-tonal" onClick={download}><Download size={18} />File di famiglia</button>
             </div>
           </div>
           <p className="mt-3 px-1 text-body-sm text-on-surface-variant">«Importa» legge le esportazioni di Chrome, Bitwarden e KeePass (CSV o JSON) e i backup cifrati di Password Duo; le voci già presenti si saltano. «File di famiglia» scarica una copia del file <span className="font-mono">.enc.json</span> com’è su Drive: resta cifrata e si apre solo con le vostre password.</p>
