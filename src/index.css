@@ -1,149 +1,15 @@
+@import './styles/tokens.css';
+
 /* Caratteri nel sito stesso (niente richieste a Google Fonts): solo i segni latini, che bastano per l'italiano. */
-@font-face { font-family: 'Roboto'; font-style: normal; font-display: swap; font-weight: 100 900; src: url('@fontsource-variable/roboto/files/roboto-latin-wght-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Google Sans Flex'; font-style: normal; font-display: swap; font-weight: 1 1000; src: url('@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-rond-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Roboto Mono'; font-style: normal; font-display: swap; font-weight: 100 700; src: url('@fontsource-variable/roboto-mono/files/roboto-mono-latin-wght-normal.woff2') format('woff2'); }
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ── Material Design 3 · colori (https://m3.material.io/styles/color) ─────────────────────────────────────────
-   Ruoli generati con material-color-utilities di Google. Colore di partenza: il verde acqua dell'icona (#c7e1d8);
-   terziario: l'arancio di Mochi (#b0520f). «success» e «warning» sono colori estesi con le stesse tonalità dei ruoli.
-   Due temi: Mochi (chiaro) e Zenitsu (scuro); senza scelta esplicita si segue il dispositivo.
+/* Material Design 3 / M3 Expressive. I token (--md-sys-*) sono in styles/tokens.css, generato da scripts/generate_theme.mjs.
    Ogni coppia «x» / «on-x» rispetta il contrasto 4,5:1: usare sempre il colore «on-» del proprio contenitore. */
-:root {
-  --md-primary: 35 105 90;
-  --md-on-primary: 255 255 255;
-  --md-primary-container: 171 240 221;
-  --md-on-primary-container: 0 81 67;
-  --md-secondary: 71 100 92;
-  --md-on-secondary: 255 255 255;
-  --md-secondary-container: 201 233 223;
-  --md-on-secondary-container: 48 76 69;
-  --md-tertiary: 151 72 18;
-  --md-on-tertiary: 255 255 255;
-  --md-tertiary-container: 255 219 202;
-  --md-on-tertiary-container: 119 50 0;
-  --md-error: 186 26 26;
-  --md-on-error: 255 255 255;
-  --md-error-container: 255 218 214;
-  --md-on-error-container: 147 0 10;
-  --md-surface: 245 251 247;
-  --md-on-surface: 23 29 27;
-  --md-on-surface-variant: 62 73 69;
-  --md-surface-container-lowest: 255 255 255;
-  --md-surface-container-low: 239 245 241;
-  --md-surface-container: 233 239 236;
-  --md-surface-container-high: 227 234 230;
-  --md-surface-container-highest: 222 228 224;
-  --md-tint-base: var(--md-surface-container-lowest);
-  --md-outline: 110 122 117;
-  --md-outline-variant: 189 201 196;
-  --md-inverse-surface: 43 50 47;
-  --md-inverse-on-surface: 236 242 238;
-  --md-inverse-primary: 144 212 193;
-  --md-success: 38 107 53;
-  --md-success-container: 170 244 175;
-  --md-on-success-container: 3 83 32;
-  --md-warning: 125 87 0;
-  --md-warning-container: 255 222 171;
-  --md-on-warning-container: 95 65 0;
-  --md-shadow: 0 0 0;
-  color-scheme: light dark;
-
-  /* elevazione */
-  --md-elevation-1: 0 1px 2px rgb(var(--md-shadow) / .3), 0 1px 3px 1px rgb(var(--md-shadow) / .15);
-  --md-elevation-2: 0 1px 2px rgb(var(--md-shadow) / .3), 0 2px 6px 2px rgb(var(--md-shadow) / .15);
-  --md-elevation-3: 0 1px 3px rgb(var(--md-shadow) / .3), 0 4px 8px 3px rgb(var(--md-shadow) / .15);
-  /* movimento: molla «espressiva» per le forme, «standard» per i colori */
-  --md-spring: cubic-bezier(.42, 1.67, .21, .9);
-  --md-standard: cubic-bezier(.2, 0, 0, 1);
-}
-:root[data-theme='light'] { color-scheme: light; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --md-primary: 144 212 193;
-    --md-on-primary: 0 56 46;
-    --md-primary-container: 0 81 67;
-    --md-on-primary-container: 171 240 221;
-    --md-secondary: 174 205 195;
-    --md-on-secondary: 25 53 46;
-    --md-secondary-container: 48 76 69;
-    --md-on-secondary-container: 201 233 223;
-    --md-tertiary: 255 182 143;
-    --md-on-tertiary: 84 33 0;
-    --md-tertiary-container: 119 50 0;
-    --md-on-tertiary-container: 255 219 202;
-    --md-error: 255 180 171;
-    --md-on-error: 105 0 5;
-    --md-error-container: 147 0 10;
-    --md-on-error-container: 255 218 214;
-    --md-surface: 14 21 19;
-    --md-on-surface: 222 228 224;
-    --md-on-surface-variant: 189 201 196;
-    --md-surface-container-lowest: 9 15 14;
-    --md-surface-container-low: 23 29 27;
-    --md-surface-container: 27 33 31;
-    --md-surface-container-high: 37 43 41;
-    --md-surface-container-highest: 48 54 52;
-    --md-tint-base: var(--md-surface-container-highest);
-    --md-outline: 135 147 143;
-    --md-outline-variant: 62 73 69;
-    --md-inverse-surface: 222 228 224;
-    --md-inverse-on-surface: 43 50 47;
-    --md-inverse-primary: 35 105 90;
-    --md-success: 143 215 149;
-    --md-success-container: 3 83 32;
-    --md-on-success-container: 170 244 175;
-    --md-warning: 250 188 73;
-    --md-warning-container: 95 65 0;
-    --md-on-warning-container: 255 222 171;
-    color-scheme: dark;
-  }
-}
-:root[data-theme='dark'] {
-  --md-primary: 144 212 193;
-  --md-on-primary: 0 56 46;
-  --md-primary-container: 0 81 67;
-  --md-on-primary-container: 171 240 221;
-  --md-secondary: 174 205 195;
-  --md-on-secondary: 25 53 46;
-  --md-secondary-container: 48 76 69;
-  --md-on-secondary-container: 201 233 223;
-  --md-tertiary: 255 182 143;
-  --md-on-tertiary: 84 33 0;
-  --md-tertiary-container: 119 50 0;
-  --md-on-tertiary-container: 255 219 202;
-  --md-error: 255 180 171;
-  --md-on-error: 105 0 5;
-  --md-error-container: 147 0 10;
-  --md-on-error-container: 255 218 214;
-  --md-surface: 14 21 19;
-  --md-on-surface: 222 228 224;
-  --md-on-surface-variant: 189 201 196;
-  --md-surface-container-lowest: 9 15 14;
-  --md-surface-container-low: 23 29 27;
-  --md-surface-container: 27 33 31;
-  --md-surface-container-high: 37 43 41;
-  --md-surface-container-highest: 48 54 52;
-  --md-tint-base: var(--md-surface-container-highest);
-  --md-outline: 135 147 143;
-  --md-outline-variant: 62 73 69;
-  --md-inverse-surface: 222 228 224;
-  --md-inverse-on-surface: 43 50 47;
-  --md-inverse-primary: 35 105 90;
-  --md-success: 143 215 149;
-  --md-success-container: 3 83 32;
-  --md-on-success-container: 170 244 175;
-  --md-warning: 250 188 73;
-  --md-warning-container: 95 65 0;
-  --md-on-warning-container: 255 222 171;
-  color-scheme: dark;
-}
-/* «Aumenta contrasto»: contorni e testi secondari più netti */
-@media (prefers-contrast: more) {
-  :root { --md-outline-variant: var(--md-outline); --md-on-surface-variant: var(--md-on-surface); }
-}
 
 html, body, #root { height: 100%; }
 /* comportamento da app: la pagina scorre solo in verticale, niente "elastico" laterale né trascinamento orizzontale
@@ -164,129 +30,239 @@ input, textarea { -webkit-touch-callout: default; }
 }
 button { @apply select-none; }
 b, strong { font-weight: 500; }
-:focus-visible { outline: 3px solid rgb(var(--md-secondary)); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
+/* dentro gli elenchi, che tagliano ciò che sporge, l'anello sta all'interno */
+:is(.list, .inset-focus) .state:focus-visible { outline-offset: -3px; }
 
-/* raggio dell'onda (ripple): animabile perché registrato */
+/* onda (ripple): raggio e forza sono animabili perché registrati; li muove lib/ripple.ts */
 @property --ripple { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+@property --ripple-opacity { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
 
 @layer components {
   /* ── Livelli di stato ──────────────────────────────────────────────────────────────────────────────────────
-     Ogni elemento toccabile ha `.state`: al passaggio un velo dell'8% del colore del testo; alla pressione un'onda del 12%
-     che parte dal punto toccato (--rx / --ry, scritti da lib/ripple.ts). */
-  .state, .btn, .chip, .icon-btn, .fab, .seg, .nav-item {
-    position: relative; touch-action: manipulation; --ripple: 0%;
+     Ogni elemento toccabile ha un velo del colore del suo testo: 8% al passaggio, 10% con il fuoco da tastiera e alla pressione,
+     16% durante un trascinamento (`data-dragged`). Alla pressione parte anche l'onda dal punto toccato (--rx / --ry). */
+  .state, .btn, .chip, .icon-btn, .fab, .seg, .nav-item, .switch-thumb, .control {
+    --state: 0%; touch-action: manipulation;
     background-image:
-      radial-gradient(circle at var(--rx, 50%) var(--ry, 50%), color-mix(in srgb, currentColor 12%, transparent) var(--ripple), transparent var(--ripple)),
-      linear-gradient(var(--state, transparent), var(--state, transparent));
-    transition: --ripple 0s, border-radius .35s var(--md-spring), background-color .2s var(--md-standard), color .2s var(--md-standard), box-shadow .2s var(--md-standard);
+      radial-gradient(circle at var(--rx, 50%) var(--ry, 50%), color-mix(in srgb, currentColor var(--ripple-opacity), transparent) var(--ripple), transparent calc(var(--ripple) + 12%)),
+      linear-gradient(color-mix(in srgb, currentColor var(--state), transparent), color-mix(in srgb, currentColor var(--state), transparent));
+    transition: border-radius var(--md-sys-motion-spring-fast-spatial), background-color var(--md-sys-motion-spring-default-effects), color var(--md-sys-motion-spring-default-effects), box-shadow var(--md-sys-motion-spring-default-effects);
   }
-  @media (hover: hover) { :is(.state, .btn, .chip, .icon-btn, .fab, .seg, .nav-item):hover { --state: color-mix(in srgb, currentColor 8%, transparent); } }
-  :is(.state, .btn, .chip, .icon-btn, .fab, .seg, .nav-item):active {
-    --ripple: 150%; --state: color-mix(in srgb, currentColor 6%, transparent);
-    transition: --ripple .45s var(--md-standard), border-radius .15s var(--md-standard), background-color .2s;
-  }
+  .state, .btn, .chip, .icon-btn, .fab, .seg, .nav-item { position: relative; }
+  @media (hover: hover) { :is(.state, .btn, .chip, .icon-btn, .fab, .seg, .nav-item):hover { --state: var(--md-sys-state-hover-state-layer-opacity); } }
+  :is(.state, .btn, .chip, .icon-btn, .fab, .seg, .nav-item):focus-visible { --state: var(--md-sys-state-focus-state-layer-opacity); }
+  :is(.state, .btn, .chip, .icon-btn, .fab, .seg, .nav-item):active { --state: var(--md-sys-state-pressed-state-layer-opacity); }
+  /* voci di navigazione: lo stato sta sulla pillola (barra e rail) o sull'intera riga (drawer), qualunque punto si tocchi */
+  @media (hover: hover) { .nav-tab:hover .nav-item { --state: var(--md-sys-state-hover-state-layer-opacity); } }
+  .nav-tab:focus-visible .nav-item { --state: var(--md-sys-state-focus-state-layer-opacity); }
+  .nav-tab:active .nav-item { --state: var(--md-sys-state-pressed-state-layer-opacity); }
+  .nav-tab:focus-visible { outline-offset: -3px; }
+  .nav-tab svg { transition: transform var(--md-sys-motion-spring-fast-spatial); }
+  .nav-tab:active svg { transform: scale(.88); }
+  [data-dragged].state { --state: var(--md-sys-state-dragged-state-layer-opacity); }
 
-  /* ── Pulsanti (40 px, «L» 56 px): capsula che si squadra quando la premi ─────────────────────────────────── */
-  .btn { @apply inline-flex min-h-10 select-none items-center justify-center gap-2 px-4 py-2 text-center text-label-lg disabled:pointer-events-none; border-radius: 20px; }
-  .btn:active { border-radius: 8px; }
+  /* disattivato: contenitore al 12%, testo e icone al 38% */
+  :is(.btn, .chip, .icon-btn, .state):disabled { @apply pointer-events-none; color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-content-opacity), transparent); }
+
+  /* ── Pulsanti: `btn` + variante (40 px; con `btn-lg` 56 px). Capsula che si squadra quando la premi ────────────────────────────────── */
+  .btn { @apply inline-flex min-h-10 select-none items-center justify-center gap-2 px-4 py-2 text-center text-label-lg; border-radius: 20px; }
+  .btn:active { border-radius: var(--md-sys-shape-corner-small); }
+  .btn::after { content: ''; position: absolute; inset: -4px 0; } /* area di tocco da 48 px */
   .btn-lg { @apply min-h-14 px-6 text-title-md; border-radius: 28px; }
-  .btn-lg:active { border-radius: 16px; }
-  .btn:disabled { background-color: rgb(var(--md-on-surface) / .1); color: rgb(var(--md-on-surface) / .38); }
-  .btn-primary { @apply btn bg-primary text-on-primary; }                          /* pieno: l'azione principale */
-  .btn-soft { @apply btn bg-secondary-container text-on-secondary-container; }     /* tonale: azioni secondarie */
-  .btn-danger { @apply btn bg-error-container text-on-error-container; }           /* tonale, distruttivo */
-  .btn-ghost { @apply btn text-primary; }                                          /* solo testo: la meno importante */
-  .btn-ghost:disabled { background-color: transparent; }
+  .btn-lg::after { display: none; }
+  .btn-lg:active { border-radius: var(--md-sys-shape-corner-medium); }
+  .btn-filled { @apply bg-primary text-on-primary; }                             /* pieno: l'azione principale */
+  .btn-tonal { @apply bg-secondary-container text-on-secondary-container; }      /* tonale: azioni secondarie importanti */
+  .btn-outlined { @apply border border-outline-variant text-on-surface-variant; } /* con contorno: azioni medie (annulla, indietro) */
+  .btn-text { @apply text-primary; }                                             /* solo testo: la meno importante */
+  .btn-elevated { @apply bg-surface-container-low text-primary shadow-elevation-1; } /* rilevato: sopra immagini o sfondi colorati */
+  .btn-danger { @apply bg-error-container text-on-error-container; }             /* tonale, distruttivo */
+  .btn-danger[data-armed] { @apply bg-error text-on-error; border-radius: var(--md-sys-shape-corner-medium); }
+  :is(.btn-filled, .btn-tonal, .btn-elevated, .btn-danger):disabled { background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-container-opacity), transparent); box-shadow: none; }
+  .btn-outlined:disabled { border-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-container-opacity), transparent); }
 
-  .icon-btn { @apply inline-flex h-10 w-10 shrink-0 select-none items-center justify-center text-on-surface-variant disabled:pointer-events-none disabled:opacity-40; border-radius: 20px; }
-  .icon-btn:active { border-radius: 8px; }
+  .icon-btn { @apply inline-flex h-10 w-10 shrink-0 select-none items-center justify-center text-on-surface-variant; border-radius: 20px; }
+  .icon-btn:active { border-radius: var(--md-sys-shape-corner-small); }
   .icon-btn-tonal { @apply bg-secondary-container text-on-secondary-container; }
   /* area di tocco da 48 px anche per i controlli più piccoli */
   .icon-btn::after, .chip::after { content: ''; position: absolute; inset: -4px; }
   .chip::after { inset: -8px 0; }
 
-  .fab { @apply inline-flex h-14 min-w-14 items-center justify-center gap-3 bg-primary-container text-on-primary-container; border-radius: 16px; box-shadow: var(--md-elevation-3); }
-  .fab:active { border-radius: 24px; }
+  /* FAB esteso: scorrendo verso il basso il testo si richiude e resta l'icona */
+  .fab { @apply inline-flex h-14 min-w-14 items-center justify-center bg-primary-container px-4 text-on-primary-container shadow-elevation-3; border-radius: var(--md-sys-shape-corner-large); }
+  .fab:active { border-radius: var(--md-sys-shape-corner-extra-large); }
+  @media (hover: hover) { .fab:hover { box-shadow: var(--md-sys-elevation-level3), var(--md-sys-elevation-level1); } }
+  .fab-label { display: grid; grid-template-columns: 1fr; opacity: 1; transition: grid-template-columns var(--md-sys-motion-spring-default-spatial), opacity var(--md-sys-motion-spring-default-effects); }
+  .fab-label > span { @apply overflow-hidden whitespace-nowrap pl-3 text-title-md; min-width: 0; }
+  .fab[data-collapsed] .fab-label { grid-template-columns: 0fr; opacity: 0; }
+  .fab[data-collapsed] .fab-label > span { padding-left: 0; }
 
-  /* ── Chip di filtro ───────────────────────────────────────────────────────────────────────────────────────── */
-  .chip { @apply inline-flex h-8 shrink-0 select-none items-center gap-2 whitespace-nowrap border border-outline-variant px-3 text-label-lg text-on-surface-variant disabled:pointer-events-none disabled:opacity-40; border-radius: 8px; }
+  /* ── Chip ─────────────────────────────────────────────────────────────────────────────────────────────────
+     `chip` da solo è un filtro (o una scelta); `chip-assist` è un'azione breve legata al contenuto, con l'icona colorata. */
+  .chip { @apply inline-flex h-8 shrink-0 select-none items-center gap-2 whitespace-nowrap border border-outline-variant px-3 text-label-lg text-on-surface-variant; border-radius: var(--md-sys-shape-corner-small); }
+  .chip:active { border-radius: var(--md-sys-shape-corner-large); }
   .chip-on { @apply border-transparent bg-secondary-container text-on-secondary-container; }
+  .chip-assist { @apply pl-2 text-on-surface; }
+  .chip-assist:not(:disabled) > svg:first-child { @apply text-primary; }
 
-  /* ── Gruppo di pulsanti collegati (selettore) ─────────────────────────────────────────────────────────────── */
-  .seg { @apply min-h-10 min-w-0 flex-1 bg-surface-container-highest py-2 text-label-lg text-on-surface-variant; border-radius: 8px; }
+  /* ── Gruppo di pulsanti collegati (l'evoluzione Expressive del segmented button) ─────────────────────────── */
+  .seg { @apply flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1 bg-surface-container-highest py-2 text-label-lg text-on-surface-variant; border-radius: var(--md-sys-shape-corner-small); }
+  .seg::after { content: ''; position: absolute; inset: -4px 0; }
   .seg:first-child { border-start-start-radius: 20px; border-end-start-radius: 20px; }
   .seg:last-child { border-start-end-radius: 20px; border-end-end-radius: 20px; }
-  .seg:active { border-radius: 4px; }
+  .seg:active { border-radius: var(--md-sys-shape-corner-extra-small); }
   .seg-on, .seg-on:active { @apply bg-primary text-on-primary; border-radius: 20px; }
 
-  /* ── Contenitori ──────────────────────────────────────────────────────────────────────────────────────────── */
-  .card { @apply rounded-2xl bg-surface-container; }
-  /* elenco segmentato: voci staccate di 2 px, angoli grandi solo all'inizio e alla fine */
-  .list { @apply flex flex-col gap-0.5; }
-  .list > *, .list-item { @apply bg-surface-container; border-radius: 4px; transition: border-radius .35s var(--md-spring), background-color .2s; }
-  .list > :first-child { border-top-left-radius: 20px; border-top-right-radius: 20px; }
-  .list > :last-child { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
-  .list > [data-open], .list > :has(> .state:active) { border-radius: 20px; }
-  .dialog-body .list > * { @apply bg-surface-container-high; }
-  .notice { @apply rounded-xl p-3 text-body-md; }
-  .badge { @apply inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-label-sm; }
+  /* ── Card: piena (di base), con contorno, rilevata ───────────────────────────────────────────────────────── */
+  .card { @apply bg-surface-container; border-radius: var(--md-sys-shape-corner-extra-large); }
+  .card-outlined { @apply border border-outline-variant bg-surface; border-radius: var(--md-sys-shape-corner-extra-large); }
+  .card-elevated { @apply bg-surface-container-low shadow-elevation-1; border-radius: var(--md-sys-shape-corner-extra-large); }
+  /* riquadro dentro una card, un foglio o un elenco: un tono più marcato */
+  .panel { @apply bg-surface-container-high p-4; border-radius: var(--md-sys-shape-corner-large-increased); }
 
-  /* ── Campi di testo pieni: l'etichetta sta dentro e sale quando il campo è attivo o compilato ─────────────── */
-  .field { @apply relative w-full bg-surface-container-highest; border-radius: 4px 4px 0 0; }
+  /* elenco segmentato: voci staccate di 2 px, angoli grandi solo all'inizio e alla fine; la voce toccata o aperta si arrotonda */
+  .list { @apply flex flex-col gap-0.5; }
+  .list > *, .list-item { @apply bg-surface-container; border-radius: var(--md-sys-shape-corner-extra-small); transition: border-radius var(--md-sys-motion-spring-fast-spatial), background-color var(--md-sys-motion-spring-default-effects); }
+  .list > :first-child { border-top-left-radius: var(--md-sys-shape-corner-large-increased); border-top-right-radius: var(--md-sys-shape-corner-large-increased); }
+  .list > :last-child { border-bottom-left-radius: var(--md-sys-shape-corner-large-increased); border-bottom-right-radius: var(--md-sys-shape-corner-large-increased); }
+  @media (hover: hover) { .list > :is(.state:hover, :has(> .state:hover)) { border-radius: var(--md-sys-shape-corner-medium); } }
+  .list > :is([data-open], .state:active, :has(> .state:active), :has(> .state:focus-visible)) { border-radius: var(--md-sys-shape-corner-large-increased); }
+  .dialog-body .list > * { @apply bg-surface-container-high; }
+  .notice { @apply p-4 text-body-md; border-radius: var(--md-sys-shape-corner-large); }
+  .badge { @apply inline-flex items-center gap-1 px-2 py-0.5 text-label-sm; border-radius: var(--md-sys-shape-corner-small); }
+
+  /* ── Campi di testo ───────────────────────────────────────────────────────────────────────────────────────
+     Pieni di base; dentro `.fields-outlined` diventano con contorno (la <legend> apre lo spazio per l'etichetta).
+     L'etichetta sale quando il campo è attivo o compilato. `data-error` colora bordo, etichetta e testo di aiuto. */
+  .field { @apply relative w-full bg-surface-container-highest; border-radius: 4px 4px 0 0; --line: var(--md-sys-color-on-surface-variant); --accent: var(--md-sys-color-primary); }
+  .field[data-error] { --line: var(--md-sys-color-error); --accent: var(--md-sys-color-error); }
   .field > :is(input, select, textarea) {
     @apply block w-full appearance-none bg-transparent px-4 pb-2 pt-6 text-body-lg text-on-surface outline-none; min-height: 56px; border-radius: inherit;
-    box-shadow: inset 0 -1px rgb(var(--md-on-surface-variant)); caret-color: rgb(var(--md-primary)); transition: box-shadow .15s var(--md-standard);
+    box-shadow: inset 0 -1px var(--line); caret-color: var(--accent); transition: box-shadow var(--md-sys-motion-spring-fast-effects), background-color var(--md-sys-motion-spring-default-effects);
   }
   .field > textarea { @apply pt-0; margin-top: 0; border-top: 26px solid transparent; }
-  .field > :is(input, select, textarea):focus { box-shadow: inset 0 -2px rgb(var(--md-primary)); }
-  .field > ::placeholder { color: rgb(var(--md-on-surface-variant)); opacity: 0; transition: opacity .15s; }
-  .field > :focus::placeholder { opacity: .8; }
-  .field > label { @apply pointer-events-none absolute left-4 right-4 top-4 truncate text-body-lg text-on-surface-variant; transform-origin: 0 0; transition: transform .15s var(--md-standard), color .15s; }
+  @media (hover: hover) { .field > :is(input, select, textarea):hover:not(:focus) { background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-state-layer-opacity), transparent); } }
+  .field > :is(input, select, textarea):focus { box-shadow: inset 0 -3px var(--accent); }
+  .field > ::placeholder { color: var(--md-sys-color-on-surface-variant); opacity: 0; transition: opacity var(--md-sys-motion-spring-default-effects); }
+  .field > :focus::placeholder { opacity: 1; }
+  .field > label { @apply pointer-events-none absolute left-4 right-4 top-4 truncate text-body-lg; color: var(--line); transform-origin: 0 0; transition: transform var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-standard), color var(--md-sys-motion-spring-default-effects); }
   .field > :is(input, textarea):is(:focus, :not(:placeholder-shown)) ~ label, .field > select ~ label, .field > input[type='date'] ~ label { transform: translateY(-9px) scale(.75); right: -20%; }
   .field > input:-webkit-autofill ~ label { transform: translateY(-9px) scale(.75); }
-  .field > :focus ~ label { color: rgb(var(--md-primary)); }
+  .field > :focus ~ label { color: var(--accent); }
   .field-trailing > :is(input, select) { @apply pr-14; }
   .field > .trailing { @apply absolute right-2 top-2; }
   .field > select ~ .trailing { @apply pointer-events-none p-2 text-on-surface-variant; }
   .field option { @apply bg-surface-container text-on-surface; }
+  .field > fieldset { @apply pointer-events-none absolute inset-x-0 bottom-0 hidden min-w-0 px-3; top: -5px; border: 1px solid var(--line); border-radius: inherit; transition: border-color var(--md-sys-motion-spring-default-effects); }
+  .field > fieldset > legend { @apply invisible block h-[11px] max-w-0 overflow-hidden whitespace-nowrap p-0 text-body-sm; transition: max-width var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard); }
+  .field > fieldset > legend > span { @apply px-1; }
+  .field-support { @apply flex gap-2 px-4 pt-1 text-body-sm text-on-surface-variant; }
+  .field-support[data-error] { @apply text-error; }
+
+  .fields-outlined .field { background: transparent; border-radius: var(--md-sys-shape-corner-extra-small); }
+  .fields-outlined .field > fieldset { display: block; }
+  .fields-outlined .field > :is(input, select, textarea), .fields-outlined .field > :is(input, select, textarea):focus { @apply py-4; box-shadow: none; }
+  .fields-outlined .field > :focus ~ fieldset { border: 3px solid var(--accent); padding-inline: 10px; }
+  .fields-outlined .field > :is(input, textarea):is(:focus, :not(:placeholder-shown)) ~ label, .fields-outlined .field > select ~ label, .fields-outlined .field > input:-webkit-autofill ~ label { transform: translateY(-24px) scale(.75); right: -20%; }
+  .fields-outlined .field > :is(input, textarea):is(:focus, :not(:placeholder-shown)) ~ fieldset > legend, .fields-outlined .field > select ~ fieldset > legend, .fields-outlined .field > input:-webkit-autofill ~ fieldset > legend { max-width: 100%; }
+
   /* date su iPhone: il campo non ha una larghezza sua e sbordava dal modulo (o restava vuoto e stretto) */
   .field > input[type='date'] { -webkit-appearance: none; min-width: 0; max-width: 100%; text-align: left; }
   .field > input[type='date']::-webkit-date-and-time-value { text-align: left; min-height: 1.2em; }
 
-  .search { @apply flex h-14 items-center gap-3 rounded-full bg-surface-container-high pl-4 pr-2 text-on-surface-variant; }
-  .search:focus-within { @apply bg-surface-container-highest; }
+  .search { @apply flex h-14 items-center gap-3 rounded-full bg-surface-container-high pl-4 pr-2 text-on-surface-variant; transition: background-color var(--md-sys-motion-spring-default-effects); }
+  .search:focus-within { @apply bg-surface-container-highest; outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
   .search input { @apply h-full min-w-0 flex-1 bg-transparent text-body-lg text-on-surface outline-none placeholder:text-on-surface-variant; }
   .search input::-webkit-search-cancel-button { display: none; }
 
   /* titoletto di un gruppo di controlli e testo di aiuto sotto un controllo */
-  .label { @apply mb-2 mt-5 block text-title-sm text-on-surface-variant; }
+  .label { @apply mb-2 mt-6 block text-title-sm text-on-surface-variant; }
   .hint { @apply px-4 pt-1 text-body-sm text-on-surface-variant; }
 
-  /* ── Casella e cursore ────────────────────────────────────────────────────────────────────────────────────── */
-  .checkbox { @apply relative h-[18px] w-[18px] shrink-0 cursor-pointer appearance-none border-2 border-on-surface-variant; border-radius: 2px; margin: 3px; }
-  .checkbox::before { content: ''; position: absolute; inset: -11px; border-radius: 50%; }
+  /* ── Selezione: casella, pulsante di opzione, interruttore ─────────────────────────────────────────────────
+     `.control` è il cerchio da 40 px che porta il livello di stato attorno al segno; si accende dalla riga intera (`.control-row`). */
+  .control { @apply relative -m-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-on-surface; }
+  .control[data-on] { @apply text-primary; }
+  @media (hover: hover) { .control-row:hover .control { --state: var(--md-sys-state-hover-state-layer-opacity); } }
+  .control-row:focus-visible .control, .control:focus-within { --state: var(--md-sys-state-focus-state-layer-opacity); }
+  .control-row:active .control { --state: var(--md-sys-state-pressed-state-layer-opacity); }
+
+  .checkbox { @apply relative h-[18px] w-[18px] shrink-0 cursor-pointer appearance-none border-2 border-on-surface-variant; border-radius: 2px; transition: background-color var(--md-sys-motion-spring-fast-effects), border-color var(--md-sys-motion-spring-fast-effects); }
   .checkbox:checked { @apply border-primary bg-primary; }
-  .checkbox:checked::after { content: ''; position: absolute; left: 4px; top: 0; width: 5px; height: 10px; border: solid rgb(var(--md-on-primary)); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .checkbox::after { content: ''; position: absolute; left: 4px; top: 0; width: 5px; height: 10px; border: solid var(--md-sys-color-on-primary); border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transition: transform var(--md-sys-motion-spring-fast-spatial); }
+  .checkbox:checked::after { transform: rotate(45deg) scale(1); }
+
+  .radio { @apply relative h-5 w-5 rounded-full border-2 border-on-surface-variant; transition: border-color var(--md-sys-motion-spring-fast-effects); }
+  .radio::after { @apply bg-primary; content: ''; position: absolute; inset: 3px; border-radius: 50%; transform: scale(0); transition: transform var(--md-sys-motion-spring-fast-spatial); }
+  .control[data-on] .radio { @apply border-primary; }
+  .control[data-on] .radio::after { transform: scale(1); }
+
+  /* interruttore 52×32: la maniglia cresce da 16 a 24 px quando è attivo, a 28 mentre lo tocchi */
+  .switch { @apply relative h-8 w-[52px] shrink-0 rounded-full border-2 border-outline bg-surface-container-highest; transition: background-color var(--md-sys-motion-spring-default-effects), border-color var(--md-sys-motion-spring-default-effects); }
+  .switch-halo { @apply absolute top-1/2 flex h-10 w-10 items-center justify-center rounded-full text-on-surface; left: 14px; transform: translate(-50%, -50%); transition: left var(--md-sys-motion-spring-fast-spatial); }
+  .switch-thumb { @apply flex h-4 w-4 items-center justify-center rounded-full bg-outline; transition: width var(--md-sys-motion-spring-fast-spatial), height var(--md-sys-motion-spring-fast-spatial), background-color var(--md-sys-motion-spring-default-effects); }
+  .switch[data-on] { @apply border-primary bg-primary; }
+  .switch[data-on] .switch-halo { @apply text-primary; left: 34px; }
+  .switch[data-on] .switch-thumb { @apply h-6 w-6 bg-on-primary; }
+  .control-row:active .switch .switch-thumb { @apply h-7 w-7; }
+  @media (hover: hover) { .control-row:hover .switch-halo { background-color: color-mix(in srgb, currentColor var(--md-sys-state-hover-state-layer-opacity), transparent); } }
+  .control-row:is(:focus-visible, :active) .switch-halo { background-color: color-mix(in srgb, currentColor var(--md-sys-state-pressed-state-layer-opacity), transparent); }
 
   /* cursore: traccia da 16 px e maniglia sottile staccata di 6 px (--pct = valore da 0 a 1) */
-  .slider { --at: calc(2px + (100% - 4px) * var(--pct)); @apply h-11 w-full cursor-pointer appearance-none bg-transparent outline-none; touch-action: pan-y; }
-  .slider::-webkit-slider-runnable-track { height: 16px; border-radius: 8px; background: linear-gradient(to right, rgb(var(--md-primary)) calc(var(--at) - 8px), transparent 0 calc(var(--at) + 8px), rgb(var(--md-secondary-container)) 0); }
-  .slider::-moz-range-track { height: 16px; border-radius: 8px; background: linear-gradient(to right, rgb(var(--md-primary)) calc(var(--at) - 8px), transparent 0 calc(var(--at) + 8px), rgb(var(--md-secondary-container)) 0); }
-  .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 44px; margin-top: -14px; border-radius: 2px; background: rgb(var(--md-primary)); }
-  .slider::-moz-range-thumb { width: 4px; height: 44px; border: 0; border-radius: 2px; background: rgb(var(--md-primary)); }
+  .slider { --at: calc(2px + (100% - 4px) * var(--pct)); --track: linear-gradient(to right, var(--md-sys-color-primary) calc(var(--at) - 8px), transparent 0 calc(var(--at) + 8px), var(--md-sys-color-secondary-container) 0); @apply h-11 w-full cursor-pointer appearance-none bg-transparent outline-none; touch-action: pan-y; }
+  .slider::-webkit-slider-runnable-track { height: 16px; border-radius: 8px; background: var(--track); }
+  .slider::-moz-range-track { height: 16px; border-radius: 8px; background: var(--track); }
+  .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 44px; margin-top: -14px; border-radius: 2px; background: var(--md-sys-color-primary); transition: transform var(--md-sys-motion-spring-fast-spatial); }
+  .slider::-moz-range-thumb { width: 4px; height: 44px; border: 0; border-radius: 2px; background: var(--md-sys-color-primary); }
   .slider:active::-webkit-slider-thumb { transform: scaleX(.5); }
-  .slider:focus-visible::-webkit-slider-thumb { outline: 3px solid rgb(var(--md-secondary)); outline-offset: 2px; }
+  .slider:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
+  .slider:focus-visible::-moz-range-thumb { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
 
-  /* barra in alto: stesso colore della pagina, si stacca con un tono più scuro quando la pagina scorre */
-  .app-bar { @apply sticky top-0 z-20 -mx-4 flex items-center gap-2 bg-surface px-4; min-height: calc(64px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); transition: background-color .2s var(--md-standard); }
-  :root[data-scrolled] .app-bar { @apply bg-surface-container; }
+  /* ── Barra in alto ─────────────────────────────────────────────────────────────────────────────────────────
+     Stesso colore della pagina, si stacca con un tono più marcato quando la pagina scorre. Il titolo grande sta sotto e scorre via:
+     a quel punto compare quello piccolo nella barra. Il colore arriva ai bordi della colonna anche sugli schermi larghi. */
+  .app-bar { @apply sticky top-0 z-20 flex items-center gap-2 bg-surface; min-height: calc(64px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); box-shadow: 0 0 0 100vmax var(--md-sys-color-surface); clip-path: inset(0 -100vmax); transition: background-color var(--md-sys-motion-spring-default-effects), box-shadow var(--md-sys-motion-spring-default-effects); }
+  :root[data-scrolled] .app-bar { @apply bg-surface-container; box-shadow: 0 0 0 100vmax var(--md-sys-color-surface-container); }
+  .app-bar-title { opacity: 0; transform: translateY(8px); transition: opacity var(--md-sys-motion-spring-default-effects), transform var(--md-sys-motion-spring-default-spatial); }
+  :root[data-collapsed] .app-bar-title { opacity: 1; transform: none; }
+
+  /* ── Forme e indicatori Expressive ────────────────────────────────────────────────────────────────────────── */
+  .shape { clip-path: var(--md-sys-shape-circle); transition: clip-path var(--md-sys-motion-spring-default-spatial), background-color var(--md-sys-motion-spring-default-effects), color var(--md-sys-motion-spring-default-effects), transform var(--md-sys-motion-spring-default-spatial); }
+  .shape-cookie { clip-path: var(--md-sys-shape-cookie-9); }
+  .shape-cookie-4 { clip-path: var(--md-sys-shape-cookie-4); }
+  .shape-sunny { clip-path: var(--md-sys-shape-sunny); }
+
+  /* attesa: una forma che si trasforma mentre ruota (loading indicator) */
+  .loading { display: inline-block; flex-shrink: 0; background: currentColor; clip-path: var(--md-sys-shape-soft-burst); animation: loading-morph 4.55s var(--md-sys-motion-easing-emphasized) infinite, loading-turn 4.55s linear infinite; }
+
+  /* avanzamento: tratto attivo ondulato, spazio di 4 px, traccia e punto finale */
+  .wave { height: 10px; background: currentColor; -webkit-mask: var(--wave) 0 50% / 40px 10px repeat-x; mask: var(--wave) 0 50% / 40px 10px repeat-x; animation: wave 1s linear infinite;
+    --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 10'%3E%3Cpath d='M-10 5C-6.4 5-3.6 2 0 2S6.400 2 10 5 16.400 8 20 8 26.400 8 30 5 36.400 2 40 2 46.400 2 50 5' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E"); }
+}
+@keyframes loading-turn { to { rotate: 720deg; } }
+@keyframes loading-morph {
+  0%, 100% { clip-path: var(--md-sys-shape-soft-burst); }
+  14% { clip-path: var(--md-sys-shape-cookie-9); }
+  29% { clip-path: var(--md-sys-shape-pentagon); }
+  43% { clip-path: var(--md-sys-shape-oval); }
+  57% { clip-path: var(--md-sys-shape-sunny); }
+  71% { clip-path: var(--md-sys-shape-cookie-4); }
+  86% { clip-path: var(--md-sys-shape-circle); }
+}
+@keyframes wave { to { -webkit-mask-position: 40px 50%; mask-position: 40px 50%; } }
+
+@layer utilities {
+  /* varianti «emphasized» di M3 Expressive: più peso, e lettere arrotondate nei testi grandi */
+  .emphasized { font-weight: 500; font-variation-settings: 'ROND' 100; }
+  .emphasized-bold { font-weight: 700; }
 }
 
 .pt-safe { padding-top: calc(max(env(safe-area-inset-top), 0px) + 1rem); }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
-/* «Riduci movimento»: niente onda né forme che cambiano, resta solo il velo di colore */
+/* «Riduci movimento»: niente onda né forme che cambiano, resta solo il velo di colore; l'attesa ruota piano */
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
-  .animate-spin { animation-duration: 1.4s !important; }
+  *, ::before, ::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  .loading { animation: loading-turn 6s linear infinite !important; animation-duration: 6s !important; animation-iteration-count: infinite !important; }
 }

@@ -223,11 +223,11 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
       return {
         blur: [...document.querySelectorAll('*')].some((el) => getComputedStyle(el).backdropFilter !== 'none'),
         navHeight: document.querySelector('nav > div').offsetHeight,
-        font: css('body').fontFamily.split(',')[0], fontLoaded: document.fonts.check('16px Roboto'),
+        font: css('body').fontFamily.split(',')[0], fontLoaded: document.fonts.check('16px "Google Sans Flex"'),
         scrollX: document.documentElement.scrollWidth > innerWidth,
       }
     })
-    if (checks.blur || checks.navHeight !== 64 || checks.font !== 'Roboto' || !checks.fontLoaded || checks.scrollX) errs.push('design: ' + JSON.stringify(checks))
+    if (checks.blur || checks.navHeight !== 64 || checks.font.replace(/["']/g, '') !== 'Google Sans Flex' || !checks.fontLoaded || checks.scrollX) errs.push('design: ' + JSON.stringify(checks))
     console.log(scheme, JSON.stringify(checks), errs.length ? errs : 'no errors')
     if (errs.some((e) => /design|cronologia|ripristino|backup|PLAINTEXT|Mostra/.test(e))) process.exitCode = 1
     await ctx.close()

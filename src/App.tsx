@@ -17,6 +17,8 @@ import { useUi } from './store/UiContext'
 import { useVault } from './store/VaultContext'
 import { clearBreaches } from './lib/breachStore'
 import { useHoldUpdate } from './lib/appUpdate'
+import { EASE } from './lib/motion'
+import { LoadingIndicator } from './components/Loading'
 
 export default function App() {
   const { tab } = useUi()
@@ -27,11 +29,12 @@ export default function App() {
   useEffect(() => { window.scrollTo(0, 0) }, [tab, !!session])
   // i risultati del controllo violazioni restano solo finché la cassaforte è sbloccata
   useEffect(() => { if (!session) clearBreaches() }, [session])
-  // la barra in alto cambia tono solo quando la pagina è scorsa
+  // la barra in alto cambia tono quando la pagina è scorsa, e mostra il titolo piccolo quando quello grande è uscito
   useEffect(() => {
-    const f = () => { if (window.scrollY > 6) document.documentElement.setAttribute('data-scrolled', ''); else document.documentElement.removeAttribute('data-scrolled') }
+    const root = document.documentElement
+    const f = () => { root.toggleAttribute('data-scrolled', window.scrollY > 6); root.toggleAttribute('data-collapsed', window.scrollY > 44) }
     f(); window.addEventListener('scroll', f, { passive: true })
-    return () => { window.removeEventListener('scroll', f); document.documentElement.removeAttribute('data-scrolled') }
+    return () => { window.removeEventListener('scroll', f); root.removeAttribute('data-scrolled'); root.removeAttribute('data-collapsed') }
   }, [])
 
   // prima pagina (nessuna cassaforte) → accesso; sessione Google scaduta → riaccesso; bloccata → sblocco; altrimenti l'app
@@ -42,7 +45,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       {!ready ? (
-        <div className="flex min-h-full items-center justify-center text-body-md text-on-surface-variant" role="status">Caricamento…</div>
+        <div className="flex min-h-full items-center justify-center" role="status" aria-label="Caricamento"><LoadingIndicator contained size={48} /></div>
       ) : !inApp ? (
         <div className="mx-auto min-h-full max-w-md px-4 pt-safe">
           {gate ? <Gate key={gate} reconnect={gate === 'reconnect'} /> : <UnlockScreen />}
@@ -50,16 +53,16 @@ export default function App() {
       ) : (
         <div className="flex min-h-full">
           <SideNav />
-          <main className="min-w-0 flex-1 px-4 pb-40 md:px-6 md:pb-24">
-            <div className="mx-auto max-w-2xl">
+          <main className="min-w-0 flex-1 px-4 pb-40 medium:px-6 medium:pb-24">
+            <div className={`mx-auto max-w-2xl ${tab === 'vault' ? 'large:max-w-[1040px]' : ''}`}>
               {notice && (
-                <div role="status" className="card mt-3 flex items-center gap-3 py-2 pl-4 pr-2 text-body-md">
+                <div role="status" className="card-outlined mt-3 flex items-center gap-3 py-2 pl-4 pr-2 text-body-md">
                   <p className="min-w-0 flex-1">{notice}</p>
-                  <button className="btn-ghost" onClick={() => setNotice('')}>Ok</button>
+                  <button className="btn btn-text" onClick={() => setNotice('')}>Ok</button>
                 </div>
               )}
               <AnimatePresence mode="wait" initial={false}>
-                <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
+                <motion.div key={tab} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1, transitionEnd: { transform: 'none' } }} exit={{ opacity: 0, transition: { duration: 0.09, ease: EASE.accelerate } }} transition={{ duration: 0.21, ease: EASE.decelerate }}>
                   {tab === 'vault' && <VaultView />}
                   {tab === 'generator' && <GeneratorView />}
                   {tab === 'categories' && <CategoriesView />}

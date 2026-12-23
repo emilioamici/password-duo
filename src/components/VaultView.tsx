@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { BellRing, ChevronDown, Hash, KeyRound, Search, User, Wifi, X, type Icon as IconType } from './symbols'
+import { BellRing, Copy, Search, X } from './symbols'
+import { SPRING } from '../lib/motion'
 import { useMemo, useState } from 'react'
 import type { Entry, EntryKind, Scope } from '../types'
 import { copyText } from '../lib/clipboard'
@@ -14,17 +15,17 @@ import { KIND_ICONS, autoColor, iconFor } from './icons'
 import { MascotImg, MascotPeek } from './Mascots'
 import { ScoreRing } from './HealthSheet'
 import { useHealth } from './useHealth'
-import { Avatar, Chip, PageHeader, Segmented } from './ui'
+import { Avatar, Chevron, Chip, Expand, PageHeader, Segmented } from './ui'
 
 type Filter = 'all' | Scope
 
 /** Pulsanti di copia veloce sotto ogni voce, secondo il tipo (le note sicure non ne hanno). */
-function quickCopies(e: Entry): { what: string; label: string; Icon: IconType; value: string }[] {
+function quickCopies(e: Entry): { what: string; label: string; value: string }[] {
   switch (kindOf(e)) {
-    case 'login': return [{ what: 'Username', label: 'Copia User', Icon: User, value: e.username }, { what: 'Password', label: 'Copia Pass', Icon: KeyRound, value: e.password }]
-    case 'card': return [{ what: 'Numero', label: 'Copia numero', Icon: Hash, value: digits(field(e, 'number')) }, { what: 'CVV', label: 'Copia CVV', Icon: KeyRound, value: field(e, 'cvv') }]
-    case 'identity': return [{ what: 'Numero', label: 'Copia numero', Icon: Hash, value: field(e, 'number') }]
-    case 'wifi': return [{ what: 'Nome della rete', label: 'Copia rete', Icon: Wifi, value: field(e, 'ssid') }, { what: 'Password', label: 'Copia Pass', Icon: KeyRound, value: e.password }]
+    case 'login': return [{ what: 'Username', label: 'Username', value: e.username }, { what: 'Password', label: 'Password', value: e.password }]
+    case 'card': return [{ what: 'Numero', label: 'Numero', value: digits(field(e, 'number')) }, { what: 'CVV', label: 'CVV', value: field(e, 'cvv') }]
+    case 'identity': return [{ what: 'Numero', label: 'Numero', value: field(e, 'number') }]
+    case 'wifi': return [{ what: 'Nome della rete', label: 'Rete', value: field(e, 'ssid') }, { what: 'Password', label: 'Password', value: e.password }]
     default: return []
   }
 }
@@ -57,7 +58,7 @@ function EntryCard({ item, health }: { item: Item; health?: EntryHealth }) {
     showToast(ok ? `${what} copiato${what === 'Password' && prefs.clearClipboard ? ' · appunti svuotati tra 30 s' : ''}` : 'Copia non riuscita')
   }
   return (
-    <motion.li layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 90, scale: 0.92 }} transition={{ type: 'spring', stiffness: 400, damping: 34 }} className="overflow-hidden">
+    <motion.li layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.92 }} transition={SPRING.defaultSpatial} className="overflow-hidden">
       <button className={`state flex w-full items-start gap-4 px-4 pt-3 text-left ${quick.length ? 'pb-1.5' : 'pb-3'}`} onClick={() => openEntrySheet({ id: e.id })} aria-label={`Apri ${e.title}`}>
         <EntryLogo title={kind === 'login' ? e.title : ''} logo={e.logo} color={color} Icon={kind === 'login' ? Icon : KindIcon} dim={!!e.expired} />
         <span className="min-w-0 flex-1">
@@ -79,7 +80,7 @@ function EntryCard({ item, health }: { item: Item; health?: EntryHealth }) {
       </button>
       {quick.length > 0 && (
         <div className="flex flex-wrap gap-2 pb-3 pl-[72px] pr-4 pt-1">
-          {quick.map((q) => <button key={q.label} className="chip border-outline pl-2 !text-on-surface" onClick={() => void copy(q.what, q.value)} disabled={!q.value}><q.Icon size={18} className="text-primary" />{q.label}</button>)}
+          {quick.map((q) => <button key={q.label} className="chip chip-assist" onClick={() => void copy(q.what, q.value)} disabled={!q.value} aria-label={`Copia ${q.label.toLowerCase()}`} title={`Copia ${q.label.toLowerCase()}`}><Copy size={18} />{q.label}</button>)}
         </div>
       )}
     </motion.li>
@@ -122,32 +123,37 @@ export function VaultView() {
   return (
     <>
       <PageHeader title="Cassaforte" subtitle={file?.houseName} right={<><SyncPill /><LockButton /></>} />
-      <div className="search mt-2">
+      {/* da 1200 px due colonne: elenco a sinistra, riepilogo fisso a destra; altrimenti il riepilogo sta sopra i filtri */}
+      <div className="large:grid large:grid-cols-[minmax(0,1fr)_320px] large:gap-x-6">
+      <div className="search">
         <Search />
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca nella cassaforte" aria-label="Cerca" autoCapitalize="none" autoCorrect="off" />
         {q && <button type="button" className="icon-btn" onClick={() => setQ('')} aria-label="Svuota la ricerca"><X /></button>}
       </div>
 
       {/* riepilogo: quante voci e la salute delle password, in due riquadri affiancati */}
-      <MascotPeek kind="mochi" side={report.total > 0 ? 'left' : 'right'}>
-        <div className={`grid gap-2 ${report.total > 0 ? 'grid-cols-2' : ''}`}>
-          <div className="rounded-3xl bg-primary-container p-4 text-on-primary-container">
-            <p className="flex items-baseline gap-2"><span className="text-display-md" data-testid="count">{items.length}</span><span className="text-title-md">{items.length === 1 ? 'voce' : 'voci'}</span></p>
-            <p className="mt-1 text-body-sm">{nCommon} comuni, {nShared ? `${nShared} condivise, ` : ''}{items.length - nCommon - nShared} personali</p>
+      <div className="large:sticky large:top-20 large:col-start-2 large:row-span-2 large:row-start-1 large:-mt-11 large:self-start">
+        <MascotPeek kind="mochi" side={report.total > 0 ? 'left' : 'right'}>
+          <div className={`grid gap-2 large:grid-cols-1 ${report.total > 0 ? 'grid-cols-2' : ''}`}>
+            <div className="rounded-xl bg-primary-container p-5 text-on-primary-container">
+              <p className="flex items-baseline gap-2"><span className="font-brand text-display-lg emphasized" data-testid="count">{items.length}</span><span className="text-title-md">{items.length === 1 ? 'voce' : 'voci'}</span></p>
+              <p className="mt-1 text-body-md">{nCommon} comuni, {nShared ? `${nShared} condivise, ` : ''}{items.length - nCommon - nShared} personali</p>
+            </div>
+            {report.total > 0 && (
+              <button className="state flex flex-col justify-between gap-2 rounded-xl bg-tertiary-container p-5 text-left text-on-tertiary-container active:rounded-lg" onClick={() => openHealth(true)} aria-label="Salute password" data-testid="health-card">
+                <span className="flex w-full flex-wrap items-center gap-x-3 gap-y-1">
+                  <ScoreRing score={report.score} size={64} />
+                  <span className="min-w-0 text-title-md">{scoreLabel(report.score)}</span>
+                </span>
+                <span className="text-body-md">Salute password<span className="block">{toFix ? `${toFix} da sistemare` : 'Nessun problema'}{nDue ? ` · ${nDue} da cambiare` : ''}</span></span>
+              </button>
+            )}
           </div>
-          {report.total > 0 && (
-            <button className="state flex flex-col justify-between rounded-3xl bg-tertiary-container p-4 text-left text-on-tertiary-container active:rounded-2xl" onClick={() => openHealth(true)} aria-label="Salute password" data-testid="health-card">
-              <span className="flex w-full items-center gap-3">
-                <ScoreRing score={report.score} size={52} />
-                <span className="min-w-0 text-title-sm">Salute password<span className="block text-body-sm">{scoreLabel(report.score)}</span></span>
-              </span>
-              <span className="mt-1 text-body-sm">{toFix ? `${toFix} da sistemare` : 'Nessun problema'}{nDue ? ` · ${nDue} da cambiare` : ''}</span>
-            </button>
-          )}
-        </div>
-      </MascotPeek>
+        </MascotPeek>
+      </div>
 
-      <div className="mt-4"><Segmented<Filter> value={filter} onChange={setFilter} options={[{ id: 'all', label: 'Tutte' }, { id: 'common', label: 'Comuni' }, { id: 'shared', label: 'Con alcuni' }, { id: 'personal', label: 'Personali' }]} /></div>
+      <div className="min-w-0">
+      <div className="mt-4"><Segmented<Filter> label="Visibilità" value={filter} onChange={setFilter} options={[{ id: 'all', label: 'Tutte' }, { id: 'common', label: 'Comuni' }, { id: 'shared', label: 'Con alcuni' }, { id: 'personal', label: 'Personali' }]} /></div>
       {filter === 'shared' && partners.length > 0 && (
         <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 py-1" role="group" aria-label="Condivise con">
           <Chip on={who === 'all'} onClick={() => setWho('all')}>Tutte</Chip>
@@ -166,10 +172,10 @@ export function VaultView() {
       </div>
 
       {shown.length === 0 ? (
-        <div className="card mt-3 px-6 py-10 text-center">
+        <div className="card mt-3 px-6 py-12 text-center">
           <MascotImg kind="zenitsu" className="mx-auto h-20 w-auto" />
-          <p className="mt-3 text-title-lg">{items.length === 0 ? 'La cassaforte è vuota' : 'Nessun risultato'}</p>
-          <p className="text-body-md text-on-surface-variant">{items.length === 0 ? 'Tocca + per aggiungere la prima password, carta, documento o rete Wi‑Fi.' : 'Prova con un’altra ricerca o un altro filtro.'}</p>
+          <p className="mt-4 font-brand text-headline-sm emphasized">{items.length === 0 ? 'La cassaforte è vuota' : 'Nessun risultato'}</p>
+          <p className="text-body-md text-on-surface-variant">{items.length === 0 ? 'Tocca «Nuova voce» per aggiungere la prima password, carta, documento o rete Wi‑Fi.' : 'Prova con un’altra ricerca o un altro filtro.'}</p>
         </div>
       ) : (
         <>
@@ -180,21 +186,23 @@ export function VaultView() {
           )}
           {expired.length > 0 && (
             <section className="mt-5" data-testid="expired-section">
-              <button className="state flex min-h-12 w-full items-center gap-2 rounded-xl px-3 text-left text-title-sm text-on-surface-variant" onClick={() => setShowExpired((x) => !x)} aria-expanded={showExpired}>
-                <ChevronDown className={`transition-transform ${showExpired ? '' : '-rotate-90'}`} />
+              <button className="state flex min-h-12 w-full items-center gap-2 rounded-md px-3 text-left text-title-sm text-on-surface-variant" onClick={() => setShowExpired((x) => !x)} aria-expanded={showExpired}>
+                <Chevron open={showExpired} />
                 <span className="flex-1">Scaduti e non più in uso</span>
                 <span className="badge bg-surface-container-highest text-on-surface-variant">{expired.length}</span>
               </button>
-              {showExpired && (
+              <Expand open={showExpired}>
                 <ul className="list mt-1">
                   <AnimatePresence initial={false}>{expired.map((i) => <EntryCard key={i.entry.id} item={i} health={report.byId.get(i.entry.id)} />)}</AnimatePresence>
                 </ul>
-              )}
+              </Expand>
             </section>
           )}
         </>
       )}
-      <Fab mobileOnly label="Nuova voce" onClick={() => openEntrySheet({ scope: filter === 'all' ? 'personal' : filter, kind: kind === 'all' ? undefined : kind, with: filter === 'shared' && who !== 'all' ? [who] : undefined })} />
+      </div>
+      </div>
+      <Fab compactOnly label="Nuova voce" onClick={() => openEntrySheet({ scope: filter === 'all' ? 'personal' : filter, kind: kind === 'all' ? undefined : kind, with: filter === 'shared' && who !== 'all' ? [who] : undefined })} />
     </>
   )
 }

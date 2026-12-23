@@ -1,39 +1,38 @@
-const token = (name) => `rgb(var(--md-${name}) / <alpha-value>)`
-// ruoli di colore di Material Design 3 (valori in src/index.css)
+// I valori stanno tutti in src/styles/tokens.css (token ufficiali di Material Design 3): qui si dà solo il nome alle classi.
 const ROLES = [
-  'primary', 'on-primary', 'primary-container', 'on-primary-container',
-  'secondary', 'on-secondary', 'secondary-container', 'on-secondary-container',
-  'tertiary', 'on-tertiary', 'tertiary-container', 'on-tertiary-container',
-  'error', 'on-error', 'error-container', 'on-error-container',
-  'success', 'success-container', 'on-success-container', 'warning', 'warning-container', 'on-warning-container',
-  'surface', 'on-surface', 'on-surface-variant',
+  ...['primary', 'secondary', 'tertiary', 'error', 'success', 'warning'].flatMap((r) => [r, `on-${r}`, `${r}-container`, `on-${r}-container`]),
+  'surface', 'surface-dim', 'surface-bright', 'on-surface', 'on-surface-variant',
   'surface-container-lowest', 'surface-container-low', 'surface-container', 'surface-container-high', 'surface-container-highest',
-  'outline', 'outline-variant', 'inverse-surface', 'inverse-on-surface', 'inverse-primary',
+  'outline', 'outline-variant', 'inverse-surface', 'inverse-on-surface', 'inverse-primary', 'scrim',
 ]
-// scala tipografica di Material Design 3: [corpo, interlinea, spaziatura, peso]
-const type = (size, lineHeight, letterSpacing, fontWeight) => [`${size / 16}rem`, { lineHeight: `${lineHeight / 16}rem`, letterSpacing: `${letterSpacing}px`, fontWeight: String(fontWeight) }]
+/** colore pieno, oppure velato quando la classe chiede un'opacità (`bg-scrim/32`) */
+const role = (r) => ({ opacityValue }) => {
+  const v = `var(--md-sys-color-${r})`
+  return opacityValue === undefined || String(opacityValue).startsWith('var(') ? v : `color-mix(in srgb, ${v} ${Number(opacityValue) * 100}%, transparent)`
+}
+const SIZES = { lg: 'large', md: 'medium', sm: 'small' }
+const type = Object.fromEntries(['display', 'headline', 'title', 'body', 'label'].flatMap((t) => Object.entries(SIZES).map(([k, size]) => {
+  const v = (p) => `var(--md-sys-typescale-${t}-${size}-${p})`
+  return [`${t}-${k}`, [v('size'), { lineHeight: v('line-height'), letterSpacing: v('tracking'), fontWeight: v('weight') }]]
+})))
+const corner = (n) => `var(--md-sys-shape-corner-${n})`
 
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
-    extend: {
-      colors: Object.fromEntries(ROLES.map((r) => [r, token(r)])),
-      fontFamily: {
-        sans: ['Roboto', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-        mono: ['Roboto Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
-      },
-      fontSize: {
-        'display-md': type(45, 52, 0, 400), 'display-sm': type(36, 44, 0, 400),
-        'headline-md': type(28, 36, 0, 400), 'headline-sm': type(24, 32, 0, 400),
-        'title-lg': type(22, 28, 0, 400), 'title-md': type(16, 24, 0.15, 500), 'title-sm': type(14, 20, 0.1, 500),
-        'body-lg': type(16, 24, 0.5, 400), 'body-md': type(14, 20, 0.25, 400), 'body-sm': type(12, 16, 0.4, 400),
-        'label-lg': type(14, 20, 0.1, 500), 'label-md': type(12, 16, 0.5, 500), 'label-sm': type(11, 16, 0.5, 500),
-      },
-      // forme di Material Design 3: xs 4, sm 8 (rounded-lg), md 12 (rounded-xl), lg 16 (rounded-2xl), xl 28 (rounded-3xl)
-      borderRadius: { xs: '4px', '3xl': '28px' },
-      boxShadow: { 'elevation-1': 'var(--md-elevation-1)', 'elevation-2': 'var(--md-elevation-2)', 'elevation-3': 'var(--md-elevation-3)' },
+    // classi di finestra di Material Design 3: compatta (telefono), media (tablet), espansa, grande (computer)
+    screens: { medium: '600px', expanded: '840px', large: '1200px' },
+    // bianco solo dietro loghi e codici QR, che non sono dell'app
+    colors: { transparent: 'transparent', current: 'currentColor', inherit: 'inherit', white: '#fff', ...Object.fromEntries(ROLES.map((r) => [r, role(r)])) },
+    fontSize: type,
+    fontFamily: { sans: 'var(--md-ref-typeface-plain)', brand: 'var(--md-ref-typeface-brand)', mono: 'var(--md-ref-typeface-mono)' },
+    borderRadius: {
+      none: corner('none'), xs: corner('extra-small'), sm: corner('small'), md: corner('medium'), lg: corner('large'), 'lg-inc': corner('large-increased'),
+      xl: corner('extra-large'), 'xl-inc': corner('extra-large-increased'), xxl: corner('extra-extra-large'), full: corner('full'),
     },
+    boxShadow: { none: 'none', 'elevation-1': 'var(--md-sys-elevation-level1)', 'elevation-2': 'var(--md-sys-elevation-level2)', 'elevation-3': 'var(--md-sys-elevation-level3)' },
+    extend: { opacity: { 32: '0.32', 38: '0.38' } },
   },
   plugins: [],
 }

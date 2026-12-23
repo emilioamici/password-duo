@@ -1,6 +1,7 @@
-import { ChevronDown, Copy, Eye, EyeOff, History, RotateCcw } from './symbols'
+import { Copy, Eye, EyeOff, History, RotateCcw } from './symbols'
 import { useEffect, useState } from 'react'
 import type { Entry, EntryVersion } from '../types'
+import { Chevron, Expand } from './ui'
 import { FIELD_LABEL, changedFields } from '../lib/history'
 
 const when = (t: number) => new Date(t).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' })
@@ -18,19 +19,19 @@ export function EntryHistory({ entry, canEdit, onCopy, onRestore }: { entry: Ent
   useEffect(() => { setShown(null); setArmed(null) }, [entry.updatedAt])
   if (!list.length) return null
   return (
-    <div className="overflow-hidden rounded-[20px] bg-surface-container-high" data-testid="entry-history">
+    <div className="overflow-hidden rounded-lg-inc bg-surface-container-high" data-testid="entry-history">
       <button type="button" className="state flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <History className="text-on-surface-variant" />
         <span className="flex-1 text-title-sm">Cronologia · {list.length === 1 ? '1 versione precedente' : `${list.length} versioni precedenti`}</span>
-        <ChevronDown className={`text-on-surface-variant transition ${open ? 'rotate-180' : ''}`} />
+        <Chevron open={open} />
       </button>
-      {open && (
+      <Expand open={open}>
         <ul className="space-y-2 px-3 pb-3">
           {list.map((v, i) => {
             const next = i === 0 ? entry : list[i - 1]
             const fields = changedFields(v, next).map((f) => FIELD_LABEL[f])
             return (
-              <li key={`${v.at}-${i}`} className="rounded-xl bg-surface-container-lowest p-3 text-body-md" data-testid="history-item">
+              <li key={`${v.at}-${i}`} className="rounded-md bg-surface-container-lowest p-3 text-body-md" data-testid="history-item">
                 <p className="text-body-sm text-on-surface-variant">Versione del {when(v.at)}{fields.length ? ` · poi cambiato: ${fields.join(', ').toLowerCase()}` : ''}</p>
                 {v.title !== entry.title && <p className="mt-1 text-body-lg">{v.title}</p>}
                 {v.username && <p className="truncate text-body-sm text-on-surface-variant">{v.username}</p>}
@@ -40,7 +41,7 @@ export function EntryHistory({ entry, canEdit, onCopy, onRestore }: { entry: Ent
                   {v.password && <button type="button" className="icon-btn" onClick={() => onCopy(v.password)} aria-label="Copia password precedente"><Copy size={20} /></button>}
                 </div>}
                 {canEdit && (
-                  <button type="button" className="btn-soft mt-2 w-full" onClick={() => { if (armed === i) { setArmed(null); onRestore(v) } else setArmed(i) }}>
+                  <button type="button" className="btn btn-tonal mt-2 w-full" onClick={() => { if (armed === i) { setArmed(null); onRestore(v) } else setArmed(i) }}>
                     <RotateCcw size={18} />{armed === i ? 'Tocca ancora per ripristinare' : 'Ripristina questa versione'}
                   </button>
                 )}
@@ -49,7 +50,7 @@ export function EntryHistory({ entry, canEdit, onCopy, onRestore }: { entry: Ent
           })}
           <p className="px-1 text-body-sm text-on-surface-variant">Si tengono le ultime 10 versioni, cifrate insieme alla voce. Ripristinando, la versione attuale resta in cronologia.</p>
         </ul>
-      )}
+      </Expand>
     </div>
   )
 }

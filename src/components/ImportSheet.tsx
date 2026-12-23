@@ -1,4 +1,5 @@
-import { FileUp, KeyRound, Loader2 } from './symbols'
+import { FileUp, KeyRound } from './symbols'
+import { LoadingIndicator } from './Loading'
 import { useMemo, useRef, useState } from 'react'
 import { FIELDS, SOURCE_NAME, applyMapping, autoMap, categoryFor, detectSource, parseCsv, parseJsonTable, type Field, type Source } from '../lib/csv'
 import { dupKey, isBackup, openBackup, type BackupData, type BackupFile } from '../lib/backup'
@@ -98,20 +99,19 @@ export function ImportSheet() {
       {locked && !backup ? (
         <form className="space-y-3 pt-1" onSubmit={(e) => { e.preventDefault(); void unlockBackup() }}>
           <p className="text-body-md text-on-surface-variant">{name} · backup cifrato di Password Duo{locked.count ? ` con ${locked.count} voci` : ''}, del {new Date(locked.createdAt).toLocaleDateString('it-IT', { dateStyle: 'medium' })}.</p>
-          <PasswordInput value={bpw} onChange={setBpw} autoComplete="off" label="Password del backup" />
-          {err && <p role="alert" className="notice bg-error-container text-on-error-container">{err}</p>}
+          <PasswordInput value={bpw} onChange={setBpw} autoComplete="off" label="Password del backup" error={err || undefined} />
           <div className="flex gap-2">
-            <button type="button" className="btn-soft flex-1" onClick={reset}>Indietro</button>
-            <button type="submit" className="btn-primary flex-[2]" disabled={!bpw || busy}>{busy ? <Loader2 size={18} className="animate-spin" /> : <KeyRound size={18} />}Apri il backup</button>
+            <button type="button" className="btn btn-outlined flex-1" onClick={reset}>Indietro</button>
+            <button type="submit" className="btn btn-filled flex-[2]" disabled={!bpw || busy}>{busy ? <LoadingIndicator size={20} /> : <KeyRound size={18} />}Apri il backup</button>
           </div>
         </form>
       ) : !ready ? (
         <div className="space-y-3 pt-1">
           <p className="text-body-md text-on-surface-variant">Esporta le password dal vecchio programma e scegli qui il file. Il file viene letto solo su questo dispositivo.</p>
-          <ul className="space-y-2 rounded-2xl bg-surface-container-high p-4 text-body-md text-on-surface-variant">
+          <ul className="space-y-2 panel text-body-md text-on-surface-variant">
             {HOW.map((h) => <li key={h.name}><b className="text-on-surface">{h.name}</b>: {h.how}</li>)}
           </ul>
-          <button className="btn-primary btn-lg w-full" onClick={() => input.current?.click()}><FileUp size={18} />Scegli file CSV o JSON</button>
+          <button className="btn btn-filled btn-lg w-full" onClick={() => input.current?.click()}><FileUp size={18} />Scegli file CSV o JSON</button>
           <input ref={input} type="file" accept=".csv,.json,text/csv,application/json,text/plain" className="hidden" data-testid="import-file" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = '' }} />
           {err && <p role="alert" className="notice bg-error-container text-on-error-container">{err}</p>}
           <p className="notice bg-secondary-container text-on-secondary-container">Poi cancella il file esportato dal vecchio programma: contiene le password in chiaro.</p>
@@ -149,8 +149,8 @@ export function ImportSheet() {
           <Segmented<'common' | 'personal'> value={scope} onChange={setScope} options={[{ id: 'personal', label: 'Personali' }, { id: 'common', label: 'Comuni' }]} />
           <p className="hint">{backup ? 'Le voci finiscono tutte qui, anche quelle che nel backup erano condivise con alcuni: poi puoi cambiare chi le vede. ' : ''}Le categorie che non esistono in questa cassaforte diventano «Generale»: l’importazione non crea categorie.</p>
           <div className="mt-6 flex gap-2">
-            <button className="btn-soft flex-1" onClick={reset}>Indietro</button>
-            <button className="btn-primary flex-[2]" disabled={!fresh.length || (!!table && map.password < 0 && map.username < 0)} onClick={confirm}>Importa {fresh.length} voci</button>
+            <button className="btn btn-outlined flex-1" onClick={reset}>Indietro</button>
+            <button className="btn btn-filled flex-[2]" disabled={!fresh.length || (!!table && map.password < 0 && map.username < 0)} onClick={confirm}>Importa {fresh.length} voci</button>
           </div>
         </div>
       )}

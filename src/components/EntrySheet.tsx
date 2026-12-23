@@ -1,4 +1,5 @@
-import { AlertTriangle, Archive, ArchiveRestore, BellRing,  Copy, ExternalLink, Eye, EyeOff, ImageUp, Loader2, Pencil, QrCode, Search, Sparkles, Trash2, X } from './symbols'
+import { AlertTriangle, Archive, ArchiveRestore, BellRing,  Copy, ExternalLink, Eye, EyeOff, ImageUp, Pencil, QrCode, Search, Sparkles, Trash2, X } from './symbols'
+import { LoadingIndicator } from './Loading'
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { GENERAL_CATEGORY_ID, type Entry, type EntryKind, type Loc, type Scope, type Visibility } from '../types'
 import { activeMembers, canEditCommon } from '../services/vaultModel'
@@ -17,7 +18,7 @@ import { EntryLogo, ExpiryBadge, PeopleTags } from './EntryBits'
 import { EntryHistory } from './EntryHistory'
 import { KIND_ICONS, PICK_COLORS, autoColor, iconFor } from './icons'
 import { WifiQr } from './WifiQr'
-import { Avatar, CheckRow, Chip, ConfirmButton, PasswordInput, Segmented, Sheet, StrengthBar, Swatch, TextArea, TextField } from './ui'
+import { Avatar, CheckRow, Chip, ConfirmButton, Expand, PasswordInput, Segmented, Sheet, StrengthBar, Swatch, TextArea, TextField } from './ui'
 
 const EMPTY: NewEntryInput = { kind: 'login', fields: {}, title: '', categoryId: GENERAL_CATEGORY_ID, username: '', password: '', url: '', notes: '' }
 const toInput = (e: Entry): NewEntryInput => ({ kind: kindOf(e), fields: { ...e.fields }, title: e.title, categoryId: e.categoryId, username: e.username, password: e.password, url: e.url, notes: e.notes, color: e.color, logo: e.logo, expired: e.expired, rotateDays: e.rotateDays })
@@ -162,10 +163,10 @@ export function EntrySheet() {
       <PasswordInput value={f.password} onChange={(v) => set('password', v)} mono label={kind === 'wifi' ? 'Password della rete' : 'Password'} ariaLabel="Password della voce" />
       <div className="mt-2"><StrengthBar password={f.password} /></div>
       <div className="mt-2 flex gap-2">
-        <button type="button" className="btn-soft flex-1" onClick={() => { set('password', quickGenerate()); setGen(false) }}><Sparkles size={18} />Genera</button>
-        <button type="button" className="btn-soft flex-1" onClick={() => setGen((g) => !g)}>{gen ? 'Chiudi opzioni' : 'Opzioni generatore'}</button>
+        <button type="button" className="btn btn-tonal flex-1" onClick={() => { set('password', quickGenerate()); setGen(false) }}><Sparkles size={18} />Genera</button>
+        <button type="button" className="btn btn-outlined flex-1" aria-expanded={gen} onClick={() => setGen((g) => !g)}>{gen ? 'Chiudi opzioni' : 'Opzioni generatore'}</button>
       </div>
-      {gen && <div className="mt-3 rounded-2xl bg-surface-container-high p-4"><GeneratorPanel useLabel="Inserisci" onUse={(pw) => { set('password', pw); setGen(false) }} /></div>}
+      <Expand open={gen}><div className="panel mt-3"><GeneratorPanel useLabel="Inserisci" onUse={(pw) => { set('password', pw); setGen(false) }} /></div></Expand>
     </>
   )
 
@@ -182,7 +183,7 @@ export function EntrySheet() {
             </>
           )}
           <p className="label">Visibilità</p>
-          <Segmented<Scope> value={scope} onChange={setScope} options={[{ id: 'personal', label: 'Personale' }, { id: 'shared', label: 'Con alcuni' }, { id: 'common', label: 'Comune' }]} />
+          <Segmented<Scope> label="Visibilità" value={scope} onChange={setScope} options={[{ id: 'personal', label: 'Personale' }, { id: 'shared', label: 'Con alcuni' }, { id: 'common', label: 'Comune' }]} />
           <p className="hint">{scope === 'personal' ? 'Solo tu puoi leggerla (cifrata con la tua password personale).' : scope === 'shared' ? 'La vedono solo i familiari che scegli qui sotto, oltre a te (cifrata con una chiave che hanno solo loro).' : 'La vedono e la usano tutti i familiari (cifrata con la Password di Famiglia).'}</p>
           {scope === 'shared' && (
             others.length === 0
@@ -207,16 +208,16 @@ export function EntrySheet() {
           <p className="label">Dettagli</p>
           <div className="flex items-center gap-3">
             <EntryLogo title="" logo={f.logo} color={color} Icon={Cat} size={56} />
-            <TextField id="et" label={isLogin ? 'Titolo / Servizio' : 'Titolo'} value={f.title} onChange={(e) => set('title', e.target.value)} placeholder={spec.placeholder} autoFocus={!found} />
+            <TextField id="et" label={isLogin ? 'Titolo o servizio' : 'Titolo'} value={f.title} onChange={(e) => set('title', e.target.value)} placeholder={spec.placeholder} autoFocus={!found} />
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
-            {(isLogin || kind === 'card') && <button type="button" className="chip pl-2" onClick={() => void searchLogo()} disabled={logoBusy || (!f.title.trim() && !f.url.trim())}>{logoBusy ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />}Cerca logo</button>}
-            <button type="button" className="chip pl-2" onClick={() => fileInput.current?.click()}><ImageUp size={18} />Carica logo</button>
-            {f.logo && <button type="button" className="chip pl-2" onClick={() => set('logo', undefined)}><X size={18} />Togli logo</button>}
+            {(isLogin || kind === 'card') && <button type="button" className="chip chip-assist" onClick={() => void searchLogo()} disabled={logoBusy || (!f.title.trim() && !f.url.trim())}>{logoBusy ? <LoadingIndicator size={20} /> : <Search size={18} />}Cerca logo</button>}
+            <button type="button" className="chip chip-assist" onClick={() => fileInput.current?.click()}><ImageUp size={18} />Carica logo</button>
+            {f.logo && <button type="button" className="chip chip-assist" onClick={() => set('logo', undefined)}><X size={18} />Togli logo</button>}
             <input ref={fileInput} type="file" accept="image/*" className="hidden" aria-label="File del logo" data-testid="logo-file" onChange={(e) => { void uploadLogo(e.target.files?.[0]); e.target.value = '' }} />
           </div>
           {logoResults && (
-            <div className="mt-3 rounded-2xl bg-surface-container-high p-4" data-testid="logo-results">
+            <div className="mt-3 panel" data-testid="logo-results">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-title-sm">{logoResults.length ? 'Tocca il logo giusto' : 'Nessun logo trovato'}</p>
                 <button type="button" className="icon-btn" onClick={() => setLogoResults(null)} aria-label="Chiudi i loghi trovati"><X /></button>
@@ -224,7 +225,7 @@ export function EntrySheet() {
               {logoResults.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {logoResults.map((r) => (
-                    <button key={r.domain} type="button" onClick={() => { set('logo', r.logo); setLogoResults(null) }} aria-label={`Usa il logo di ${r.domain}`} className={`flex w-[72px] flex-col items-center gap-1 rounded-xl p-1.5 state ${f.logo === r.logo ? 'bg-secondary-container' : ''}`}>
+                    <button key={r.domain} type="button" onClick={() => { set('logo', r.logo); setLogoResults(null) }} aria-label={`Usa il logo di ${r.domain}`} className={`flex w-[72px] flex-col items-center gap-1 rounded-md p-1.5 state ${f.logo === r.logo ? 'bg-secondary-container' : ''}`}>
                       <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-inset ring-outline-variant"><img src={r.logo} alt="" className="h-[66%] w-[66%] object-contain" /></span>
                       <span className="w-full truncate text-center text-label-sm text-on-surface-variant">{r.domain}</span>
                     </button>
@@ -233,7 +234,7 @@ export function EntrySheet() {
               )}
               <div className="mt-3 flex items-center gap-2">
                 <TextField label="Altro sito" value={logoSite} onChange={(e) => setLogoSite(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void searchLogo(logoSite) } }} placeholder="es. poste.it" aria-label="Sito in cui cercare il logo" inputMode="url" autoCapitalize="none" autoCorrect="off" />
-                <button type="button" className="btn-soft" onClick={() => void searchLogo(logoSite)} disabled={logoBusy || !logoSite.trim()}>Cerca</button>
+                <button type="button" className="btn btn-tonal" onClick={() => void searchLogo(logoSite)} disabled={logoBusy || !logoSite.trim()}>Cerca</button>
               </div>
             </div>
           )}
@@ -250,7 +251,7 @@ export function EntrySheet() {
           {isLogin && (
             <>
               <p className="label">Accesso</p>
-              <TextField id="eu" label="Username / Email" wrapClassName="mb-3" value={f.username} onChange={(e) => set('username', e.target.value)} autoCapitalize="none" autoCorrect="off" autoComplete="off" />
+              <TextField id="eu" label="Username o email" wrapClassName="mb-3" value={f.username} onChange={(e) => set('username', e.target.value)} autoCapitalize="none" autoCorrect="off" autoComplete="off" />
             </>
           )}
           {spec.fields.map((fs) => (
@@ -280,7 +281,7 @@ export function EntrySheet() {
           {isLogin && (
             <>
               <p className="label">Promemoria di cambio</p>
-              <Segmented<string> value={String(ROTATE_OPTIONS.some((o) => o.days === (f.rotateDays ?? 0)) ? (f.rotateDays ?? 0) : 0)} onChange={(v) => set('rotateDays', Number(v) || undefined)} options={ROTATE_OPTIONS.map((o) => ({ id: String(o.days), label: o.label }))} />
+              <Segmented<string> label="Promemoria di cambio" value={String(ROTATE_OPTIONS.some((o) => o.days === (f.rotateDays ?? 0)) ? (f.rotateDays ?? 0) : 0)} onChange={(v) => set('rotateDays', Number(v) || undefined)} options={ROTATE_OPTIONS.map((o) => ({ id: String(o.days), label: o.label }))} />
               <p className="hint">{f.rotateDays ? `Ti avvisa quando la password ha ${ROTATE_OPTIONS.find((o) => o.days === f.rotateDays)?.label ?? `${f.rotateDays} giorni`}: il conto riparte ogni volta che la cambi.` : 'Facoltativo: un avviso nella Cassaforte quando è ora di cambiarla.'}</p>
             </>
           )}
@@ -290,8 +291,8 @@ export function EntrySheet() {
           <CheckRow className="mt-5" checked={!!f.expired} onChange={(v) => set('expired', v)} label={isLogin ? 'Account scaduto' : 'Non più in uso'} hint="Resta salvata in fondo all’elenco, nella sezione «Scaduti e non più in uso»." />
 
           <div className="mt-6 flex gap-2">
-            {found && <button type="button" className="btn-soft btn-lg flex-1" onClick={() => setEditing(false)}>Annulla</button>}
-            <button type="submit" className="btn-primary btn-lg flex-[2]" disabled={!valid}>Salva</button>
+            {found && <button type="button" className="btn btn-outlined btn-lg flex-1" onClick={() => setEditing(false)}>Annulla</button>}
+            <button type="submit" className="btn btn-filled btn-lg flex-[2]" disabled={!valid}>Salva</button>
           </div>
         </form>
       ) : (
@@ -306,7 +307,7 @@ export function EntrySheet() {
             {scope !== 'personal' && authorName && <span className="pl-1 text-body-sm text-on-surface-variant">di {authorName}</span>}
           </div>
           <div className="list empty:hidden">
-          {isLogin && <Row label="Username / Email" value={f.username} onCopy={() => void copy('Username', f.username)} />}
+          {isLogin && <Row label="Username o email" value={f.username} onCopy={() => void copy('Username', f.username)} />}
           {spec.fields.map((fs) => <FieldView key={fs.key} kind={kind} spec={fs} value={fv(fs.key)} shown={!!shown[fs.key]} onToggle={() => setShown((x) => ({ ...x, [fs.key]: !x[fs.key] }))} onCopy={(v) => void copy(fs.label, v)} expiry={exp} />)}
           {(isLogin || (kind === 'wifi' && fv('security') !== 'nopass' && f.password)) && (
             <div>
@@ -320,7 +321,7 @@ export function EntrySheet() {
                   <div className="mt-2 flex flex-wrap items-center gap-1" data-testid="entry-health">
                     {health?.issues.map((k) => <span key={k} className={`badge ${k === 'breached' || k === 'weak' ? 'bg-error-container text-on-error-container' : 'bg-warning-container text-on-warning-container'}`}><AlertTriangle size={14} />{k === 'reused' ? (health.reusedWith === 1 ? 'Uguale a un’altra voce' : `Uguale ad altre ${health.reusedWith} voci`) : k === 'breached' ? `In ${pwned?.toLocaleString('it-IT')} violazioni` : ISSUE_LABEL[k]}</span>)}
                     {pwned === 0 && <span className="badge bg-success-container text-on-success-container">Mai vista in violazioni</span>}
-                    {pwned === undefined && <button className="chip border-outline pl-2" onClick={() => void checkOne()} disabled={pwnBusy}>{pwnBusy ? <Loader2 size={18} className="animate-spin" /> : <Search size={18} />}Controlla violazioni</button>}
+                    {pwned === undefined && <button className="chip chip-assist" onClick={() => void checkOne()} disabled={pwnBusy}>{pwnBusy ? <LoadingIndicator size={20} /> : <Search size={18} />}Controlla violazioni</button>}
                   </div>
                 )}
               </div>}
@@ -343,8 +344,8 @@ export function EntrySheet() {
           )}
           {kind === 'wifi' && fv('ssid') && (
             qr
-              ? <><WifiQr ssid={fv('ssid')} password={f.password} security={fv('security') || 'WPA'} hidden={fv('hidden') === '1'} /><button className="btn-soft w-full" onClick={() => setQr(false)}><X size={18} />Nascondi QR</button></>
-              : <button className="btn-soft w-full" onClick={() => setQr(true)}><QrCode size={18} />Mostra QR per condividere la rete</button>
+              ? <><WifiQr ssid={fv('ssid')} password={f.password} security={fv('security') || 'WPA'} hidden={fv('hidden') === '1'} /><button className="btn btn-tonal w-full" onClick={() => setQr(false)}><X size={18} />Nascondi QR</button></>
+              : <button className="btn btn-tonal w-full" onClick={() => setQr(true)}><QrCode size={18} />Mostra QR per condividere la rete</button>
           )}
           {found && <p className="px-1 text-body-sm text-on-surface-variant">Aggiornata il {new Date(found.entry.updatedAt).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
           {found && (
@@ -354,12 +355,12 @@ export function EntrySheet() {
             }} />
           )}
           {canEdit && found && (
-            <button className="btn-soft w-full" onClick={toggleExpired}>{found.entry.expired ? <><ArchiveRestore size={18} />{isLogin ? 'Riattiva account' : 'Rimetti in uso'}</> : <><Archive size={18} />{isLogin ? 'Segna come scaduto' : 'Segna come non più in uso'}</>}</button>
+            <button className="btn btn-tonal w-full" onClick={toggleExpired}>{found.entry.expired ? <><ArchiveRestore size={18} />{isLogin ? 'Riattiva account' : 'Rimetti in uso'}</> : <><Archive size={18} />{isLogin ? 'Segna come scaduto' : 'Segna come non più in uso'}</>}</button>
           )}
           {canEdit ? (
             <div className="flex gap-2 pt-1">
               <ConfirmButton label="Elimina" icon={<Trash2 size={18} />} className="flex-1" onConfirm={() => { if (found) { deleteEntry(found.loc, found.entry.id); showToast('Voce eliminata'); close() } }} />
-              <button className="btn-primary flex-[2]" onClick={() => setEditing(true)}><Pencil size={18} />Modifica</button>
+              <button className="btn btn-filled flex-[2]" onClick={() => setEditing(true)}><Pencil size={18} />Modifica</button>
             </div>
           ) : <p className="notice bg-surface-container-highest text-on-surface-variant">Solo chi l’ha creata ({authorName ?? 'un altro familiare'}) o il Capofamiglia può modificare questa voce {scope === 'shared' ? 'condivisa' : 'comune'}.</p>}
         </div>
@@ -395,7 +396,7 @@ function FieldInput({ spec, value, onChange }: { spec: FieldSpec; value: string;
       <>
         <p className="label">{spec.label}</p>
         {spec.options.length <= 3
-          ? <Segmented<string> value={cur} onChange={onChange} options={spec.options} />
+          ? <Segmented<string> label={spec.label} value={cur} onChange={onChange} options={spec.options} />
           : <div className="flex flex-wrap gap-2" role="group" aria-label={spec.label}>{spec.options.map((o) => <Chip key={o.id} on={cur === o.id} onClick={() => onChange(o.id)}>{o.label}</Chip>)}</div>}
       </>
     )

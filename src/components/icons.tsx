@@ -17,8 +17,8 @@ export const PICK_COLORS = ['#c9692a', '#2a8f78', '#c0506a', '#e0a93e', '#8a5fa8
 
 /** Un colore scelto dall'utente nei toni di Material: contenitore tenue e testo leggibile sopra, in entrambi i temi. */
 export const tonal = (color: string) => ({
-  background: `color-mix(in srgb, ${color} 28%, rgb(var(--md-tint-base)))`,
-  color: `color-mix(in srgb, ${color} 45%, rgb(var(--md-on-surface)))`,
+  background: `color-mix(in srgb, ${color} 28%, var(--md-sys-color-tint-base))`,
+  color: `color-mix(in srgb, ${color} 45%, var(--md-sys-color-on-surface))`,
 })
 
 export function autoColor(seed: string): string {

@@ -1,0 +1,289 @@
+/* File generato da scripts/generate_theme.mjs: non modificarlo a mano.
+   Token di Material Design 3 / M3 Expressive. Colore di partenza #c7e1d8, terziario #b0520f. */
+:root {
+  /* palette tonali (reference token) */
+  --md-ref-palette-primary20: #00382e;
+  --md-ref-palette-primary30: #005143;
+  --md-ref-palette-primary40: #006b5a;
+  --md-ref-palette-primary80: #79d7c0;
+  --md-ref-palette-primary90: #95f4dc;
+  --md-ref-palette-primary100: #ffffff;
+  --md-ref-palette-secondary20: #19352e;
+  --md-ref-palette-secondary30: #304c45;
+  --md-ref-palette-secondary40: #47645c;
+  --md-ref-palette-secondary80: #aecdc3;
+  --md-ref-palette-secondary90: #c9e9df;
+  --md-ref-palette-secondary100: #ffffff;
+  --md-ref-palette-tertiary20: #542100;
+  --md-ref-palette-tertiary30: #773200;
+  --md-ref-palette-tertiary40: #974812;
+  --md-ref-palette-tertiary80: #ffb68f;
+  --md-ref-palette-tertiary90: #ffdbca;
+  --md-ref-palette-tertiary100: #ffffff;
+  --md-ref-palette-error20: #690005;
+  --md-ref-palette-error30: #93000a;
+  --md-ref-palette-error40: #ba1a1a;
+  --md-ref-palette-error80: #ffb4ab;
+  --md-ref-palette-error90: #ffdad6;
+  --md-ref-palette-error100: #ffffff;
+  --md-ref-palette-success20: #003913;
+  --md-ref-palette-success30: #035320;
+  --md-ref-palette-success40: #266b35;
+  --md-ref-palette-success80: #8fd795;
+  --md-ref-palette-success90: #aaf4af;
+  --md-ref-palette-success100: #ffffff;
+  --md-ref-palette-warning20: #422c00;
+  --md-ref-palette-warning30: #5f4100;
+  --md-ref-palette-warning40: #7d5700;
+  --md-ref-palette-warning80: #f2be64;
+  --md-ref-palette-warning90: #ffdeab;
+  --md-ref-palette-warning100: #ffffff;
+  --md-ref-palette-neutral0: #000000;
+  --md-ref-palette-neutral4: #090f0e;
+  --md-ref-palette-neutral6: #0e1513;
+  --md-ref-palette-neutral10: #171d1b;
+  --md-ref-palette-neutral12: #1b211f;
+  --md-ref-palette-neutral17: #252b29;
+  --md-ref-palette-neutral20: #2b322f;
+  --md-ref-palette-neutral22: #303634;
+  --md-ref-palette-neutral24: #343b38;
+  --md-ref-palette-neutral87: #d5dbd8;
+  --md-ref-palette-neutral90: #dee4e0;
+  --md-ref-palette-neutral92: #e3eae6;
+  --md-ref-palette-neutral94: #e9efec;
+  --md-ref-palette-neutral95: #ecf2ee;
+  --md-ref-palette-neutral96: #eff5f1;
+  --md-ref-palette-neutral98: #f5fbf7;
+  --md-ref-palette-neutral100: #ffffff;
+  --md-ref-palette-neutral-variant30: #3e4945;
+  --md-ref-palette-neutral-variant50: #6e7a75;
+  --md-ref-palette-neutral-variant60: #87938f;
+  --md-ref-palette-neutral-variant80: #bdc9c4;
+
+  /* ruoli di colore, tema chiaro (system token) */
+  --md-sys-color-primary: var(--md-ref-palette-primary40);
+  --md-sys-color-on-primary: var(--md-ref-palette-primary100);
+  --md-sys-color-primary-container: var(--md-ref-palette-primary90);
+  --md-sys-color-on-primary-container: var(--md-ref-palette-primary30);
+  --md-sys-color-secondary: var(--md-ref-palette-secondary40);
+  --md-sys-color-on-secondary: var(--md-ref-palette-secondary100);
+  --md-sys-color-secondary-container: var(--md-ref-palette-secondary90);
+  --md-sys-color-on-secondary-container: var(--md-ref-palette-secondary30);
+  --md-sys-color-tertiary: var(--md-ref-palette-tertiary40);
+  --md-sys-color-on-tertiary: var(--md-ref-palette-tertiary100);
+  --md-sys-color-tertiary-container: var(--md-ref-palette-tertiary90);
+  --md-sys-color-on-tertiary-container: var(--md-ref-palette-tertiary30);
+  --md-sys-color-error: var(--md-ref-palette-error40);
+  --md-sys-color-on-error: var(--md-ref-palette-error100);
+  --md-sys-color-error-container: var(--md-ref-palette-error90);
+  --md-sys-color-on-error-container: var(--md-ref-palette-error30);
+  --md-sys-color-success: var(--md-ref-palette-success40);
+  --md-sys-color-on-success: var(--md-ref-palette-success100);
+  --md-sys-color-success-container: var(--md-ref-palette-success90);
+  --md-sys-color-on-success-container: var(--md-ref-palette-success30);
+  --md-sys-color-warning: var(--md-ref-palette-warning40);
+  --md-sys-color-on-warning: var(--md-ref-palette-warning100);
+  --md-sys-color-warning-container: var(--md-ref-palette-warning90);
+  --md-sys-color-on-warning-container: var(--md-ref-palette-warning30);
+  --md-sys-color-surface: var(--md-ref-palette-neutral98);
+  --md-sys-color-surface-dim: var(--md-ref-palette-neutral87);
+  --md-sys-color-surface-bright: var(--md-ref-palette-neutral98);
+  --md-sys-color-surface-container-lowest: var(--md-ref-palette-neutral100);
+  --md-sys-color-surface-container-low: var(--md-ref-palette-neutral96);
+  --md-sys-color-surface-container: var(--md-ref-palette-neutral94);
+  --md-sys-color-surface-container-high: var(--md-ref-palette-neutral92);
+  --md-sys-color-surface-container-highest: var(--md-ref-palette-neutral90);
+  --md-sys-color-on-surface: var(--md-ref-palette-neutral10);
+  --md-sys-color-on-surface-variant: var(--md-ref-palette-neutral-variant30);
+  --md-sys-color-outline: var(--md-ref-palette-neutral-variant50);
+  --md-sys-color-outline-variant: var(--md-ref-palette-neutral-variant80);
+  --md-sys-color-inverse-surface: var(--md-ref-palette-neutral20);
+  --md-sys-color-inverse-on-surface: var(--md-ref-palette-neutral95);
+  --md-sys-color-inverse-primary: var(--md-ref-palette-primary80);
+  --md-sys-color-scrim: var(--md-ref-palette-neutral0);
+  --md-sys-color-shadow: var(--md-ref-palette-neutral0);
+  --md-sys-color-tint-base: var(--md-sys-color-surface-container-lowest); /* base su cui si stemperano i colori scelti dall'utente */
+  color-scheme: light dark;
+
+  /* testi */
+  --md-ref-typeface-brand: 'Google Sans Flex', Roboto, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --md-ref-typeface-plain: var(--md-ref-typeface-brand);
+  --md-ref-typeface-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --md-sys-typescale-display-large-size: 3.5625rem; --md-sys-typescale-display-large-line-height: 4rem; --md-sys-typescale-display-large-tracking: -0.015625rem; --md-sys-typescale-display-large-weight: 400; --md-sys-typescale-display-large-emphasized-weight: 500;
+  --md-sys-typescale-display-medium-size: 2.8125rem; --md-sys-typescale-display-medium-line-height: 3.25rem; --md-sys-typescale-display-medium-tracking: 0rem; --md-sys-typescale-display-medium-weight: 400; --md-sys-typescale-display-medium-emphasized-weight: 500;
+  --md-sys-typescale-display-small-size: 2.25rem; --md-sys-typescale-display-small-line-height: 2.75rem; --md-sys-typescale-display-small-tracking: 0rem; --md-sys-typescale-display-small-weight: 400; --md-sys-typescale-display-small-emphasized-weight: 500;
+  --md-sys-typescale-headline-large-size: 2rem; --md-sys-typescale-headline-large-line-height: 2.5rem; --md-sys-typescale-headline-large-tracking: 0rem; --md-sys-typescale-headline-large-weight: 400; --md-sys-typescale-headline-large-emphasized-weight: 500;
+  --md-sys-typescale-headline-medium-size: 1.75rem; --md-sys-typescale-headline-medium-line-height: 2.25rem; --md-sys-typescale-headline-medium-tracking: 0rem; --md-sys-typescale-headline-medium-weight: 400; --md-sys-typescale-headline-medium-emphasized-weight: 500;
+  --md-sys-typescale-headline-small-size: 1.5rem; --md-sys-typescale-headline-small-line-height: 2rem; --md-sys-typescale-headline-small-tracking: 0rem; --md-sys-typescale-headline-small-weight: 400; --md-sys-typescale-headline-small-emphasized-weight: 500;
+  --md-sys-typescale-title-large-size: 1.375rem; --md-sys-typescale-title-large-line-height: 1.75rem; --md-sys-typescale-title-large-tracking: 0rem; --md-sys-typescale-title-large-weight: 400; --md-sys-typescale-title-large-emphasized-weight: 500;
+  --md-sys-typescale-title-medium-size: 1rem; --md-sys-typescale-title-medium-line-height: 1.5rem; --md-sys-typescale-title-medium-tracking: 0.009375rem; --md-sys-typescale-title-medium-weight: 500; --md-sys-typescale-title-medium-emphasized-weight: 700;
+  --md-sys-typescale-title-small-size: 0.875rem; --md-sys-typescale-title-small-line-height: 1.25rem; --md-sys-typescale-title-small-tracking: 0.00625rem; --md-sys-typescale-title-small-weight: 500; --md-sys-typescale-title-small-emphasized-weight: 700;
+  --md-sys-typescale-body-large-size: 1rem; --md-sys-typescale-body-large-line-height: 1.5rem; --md-sys-typescale-body-large-tracking: 0.03125rem; --md-sys-typescale-body-large-weight: 400; --md-sys-typescale-body-large-emphasized-weight: 500;
+  --md-sys-typescale-body-medium-size: 0.875rem; --md-sys-typescale-body-medium-line-height: 1.25rem; --md-sys-typescale-body-medium-tracking: 0.015625rem; --md-sys-typescale-body-medium-weight: 400; --md-sys-typescale-body-medium-emphasized-weight: 500;
+  --md-sys-typescale-body-small-size: 0.75rem; --md-sys-typescale-body-small-line-height: 1rem; --md-sys-typescale-body-small-tracking: 0.025rem; --md-sys-typescale-body-small-weight: 400; --md-sys-typescale-body-small-emphasized-weight: 500;
+  --md-sys-typescale-label-large-size: 0.875rem; --md-sys-typescale-label-large-line-height: 1.25rem; --md-sys-typescale-label-large-tracking: 0.00625rem; --md-sys-typescale-label-large-weight: 500; --md-sys-typescale-label-large-emphasized-weight: 700;
+  --md-sys-typescale-label-medium-size: 0.75rem; --md-sys-typescale-label-medium-line-height: 1rem; --md-sys-typescale-label-medium-tracking: 0.03125rem; --md-sys-typescale-label-medium-weight: 500; --md-sys-typescale-label-medium-emphasized-weight: 700;
+  --md-sys-typescale-label-small-size: 0.6875rem; --md-sys-typescale-label-small-line-height: 1rem; --md-sys-typescale-label-small-tracking: 0.03125rem; --md-sys-typescale-label-small-weight: 500; --md-sys-typescale-label-small-emphasized-weight: 700;
+
+  /* forme */
+  --md-sys-shape-corner-none: 0px;
+  --md-sys-shape-corner-extra-small: 4px;
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-large-increased: 20px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-extra-large-increased: 32px;
+  --md-sys-shape-corner-extra-extra-large: 48px;
+  --md-sys-shape-corner-full: 9999px;
+  --md-sys-shape-circle: polygon(50% 0%,53.5% 0.1%,57% 0.5%,60.4% 1.1%,63.8% 1.9%,67.1% 3%,70.3% 4.3%,73.5% 5.9%,76.5% 7.6%,79.4% 9.5%,82.1% 11.7%,84.7% 14%,87.2% 16.5%,89.4% 19.2%,91.5% 22%,93.3% 25%,94.9% 28.1%,96.4% 31.3%,97.6% 34.5%,98.5% 37.9%,99.2% 41.3%,99.7% 44.8%,100% 48.3%,100% 51.7%,99.7% 55.2%,99.2% 58.7%,98.5% 62.1%,97.6% 65.5%,96.4% 68.7%,94.9% 71.9%,93.3% 75%,91.5% 78%,89.4% 80.8%,87.2% 83.5%,84.7% 86%,82.1% 88.3%,79.4% 90.5%,76.5% 92.4%,73.5% 94.1%,70.3% 95.7%,67.1% 97%,63.8% 98.1%,60.4% 98.9%,57% 99.5%,53.5% 99.9%,50% 100%,46.5% 99.9%,43% 99.5%,39.6% 98.9%,36.2% 98.1%,32.9% 97%,29.7% 95.7%,26.5% 94.1%,23.5% 92.4%,20.6% 90.5%,17.9% 88.3%,15.3% 86%,12.8% 83.5%,10.6% 80.8%,8.5% 78%,6.7% 75%,5.1% 71.9%,3.6% 68.7%,2.4% 65.5%,1.5% 62.1%,0.8% 58.7%,0.3% 55.2%,0% 51.7%,0% 48.3%,0.3% 44.8%,0.8% 41.3%,1.5% 37.9%,2.4% 34.5%,3.6% 31.3%,5.1% 28.1%,6.7% 25%,8.5% 22%,10.6% 19.2%,12.8% 16.5%,15.3% 14%,17.9% 11.7%,20.6% 9.5%,23.5% 7.6%,26.5% 5.9%,29.7% 4.3%,32.9% 3%,36.2% 1.9%,39.6% 1.1%,43% 0.5%,46.5% 0.1%);
+  --md-sys-shape-cookie-9: polygon(50% 0%,53.4% 0.7%,56.6% 2.7%,59.5% 5.3%,62.2% 7.6%,64.9% 9.2%,67.9% 9.7%,71.5% 9.6%,75.3% 9.5%,79% 10.1%,82.1% 11.7%,84.3% 14.5%,85.5% 18.1%,86% 21.9%,86.5% 25.3%,87.6% 28.3%,89.6% 30.7%,92.4% 32.9%,95.4% 35.2%,97.9% 38.1%,99.2% 41.3%,99.1% 44.8%,97.7% 48.3%,95.7% 51.6%,93.8% 54.6%,92.8% 57.5%,92.8% 60.7%,93.5% 64.1%,94.3% 67.9%,94.4% 71.6%,93.3% 75%,90.9% 77.6%,87.6% 79.4%,84% 80.6%,80.6% 81.7%,77.9% 83.3%,75.9% 85.7%,74.2% 88.8%,72.4% 92.2%,70.1% 95.1%,67.1% 97%,63.6% 97.5%,59.9% 96.7%,56.4% 95.3%,53.1% 94%,50% 93.5%,46.9% 94%,43.6% 95.3%,40.1% 96.7%,36.4% 97.5%,32.9% 97%,29.9% 95.1%,27.6% 92.2%,25.8% 88.8%,24.1% 85.7%,22.1% 83.3%,19.4% 81.7%,16% 80.6%,12.4% 79.4%,9.1% 77.6%,6.7% 75%,5.6% 71.6%,5.7% 67.9%,6.5% 64.1%,7.2% 60.7%,7.2% 57.5%,6.2% 54.6%,4.3% 51.6%,2.3% 48.3%,0.9% 44.8%,0.8% 41.3%,2.1% 38.1%,4.6% 35.2%,7.6% 32.9%,10.4% 30.7%,12.4% 28.3%,13.5% 25.3%,14% 21.9%,14.5% 18.1%,15.7% 14.5%,17.9% 11.7%,21% 10.1%,24.7% 9.5%,28.5% 9.6%,32.1% 9.7%,35.1% 9.2%,37.8% 7.6%,40.5% 5.3%,43.4% 2.7%,46.6% 0.7%);
+  --md-sys-shape-cookie-4: polygon(50% 3.1%,53.3% 2.9%,56.7% 2.5%,60.2% 1.8%,64% 1.1%,68% 0.5%,72.2% 0.1%,76.6% 0.1%,80.9% 0.6%,85% 1.8%,88.9% 3.6%,92.3% 6.2%,95.2% 9.3%,97.4% 13%,98.9% 17%,99.7% 21.3%,100% 25.6%,99.8% 29.9%,99.2% 34%,98.5% 37.9%,97.8% 41.6%,97.3% 45%,97% 48.4%,97% 51.6%,97.3% 55%,97.8% 58.4%,98.5% 62.1%,99.2% 66%,99.8% 70.1%,100% 74.4%,99.7% 78.7%,98.9% 83%,97.4% 87%,95.2% 90.7%,92.3% 93.8%,88.9% 96.4%,85% 98.2%,80.9% 99.4%,76.6% 99.9%,72.2% 99.9%,68% 99.5%,64% 98.9%,60.2% 98.2%,56.7% 97.5%,53.3% 97.1%,50% 96.9%,46.7% 97.1%,43.3% 97.5%,39.8% 98.2%,36% 98.9%,32% 99.5%,27.8% 99.9%,23.4% 99.9%,19.1% 99.4%,15% 98.2%,11.1% 96.4%,7.7% 93.8%,4.8% 90.7%,2.6% 87%,1.1% 83%,0.3% 78.7%,0% 74.4%,0.2% 70.1%,0.8% 66%,1.5% 62.1%,2.2% 58.4%,2.7% 55%,3% 51.6%,3% 48.4%,2.7% 45%,2.2% 41.6%,1.5% 37.9%,0.8% 34%,0.2% 29.9%,0% 25.6%,0.3% 21.3%,1.1% 17%,2.6% 13%,4.8% 9.3%,7.7% 6.2%,11.1% 3.6%,15% 1.8%,19.1% 0.6%,23.4% 0.1%,27.8% 0.1%,32% 0.5%,36% 1.1%,39.8% 1.8%,43.3% 2.5%,46.7% 2.9%);
+  --md-sys-shape-sunny: polygon(50% 0%,53.5% 0.2%,56.8% 1.3%,59.8% 3.8%,62.2% 7.4%,64.4% 10.5%,67% 11.8%,70.5% 11.4%,74.7% 10.5%,78.7% 10.5%,82% 11.9%,84.7% 14%,87.1% 16.6%,89% 19.6%,89.6% 23.3%,89.1% 27.5%,88.2% 31.4%,88.6% 34.4%,90.9% 36.7%,94.5% 38.9%,97.6% 41.6%,99.4% 44.8%,99.9% 48.3%,99.9% 51.7%,99.4% 55.2%,97.6% 58.4%,94.5% 61.1%,90.9% 63.3%,88.6% 65.6%,88.2% 68.6%,89.1% 72.5%,89.6% 76.7%,89% 80.4%,87.1% 83.4%,84.7% 86%,82% 88.1%,78.7% 89.5%,74.7% 89.5%,70.5% 88.6%,67% 88.2%,64.4% 89.5%,62.2% 92.6%,59.8% 96.2%,56.8% 98.7%,53.5% 99.8%,50% 100%,46.5% 99.8%,43.2% 98.7%,40.2% 96.2%,37.8% 92.6%,35.6% 89.5%,33% 88.2%,29.5% 88.6%,25.3% 89.5%,21.3% 89.5%,18% 88.1%,15.3% 86%,12.9% 83.4%,11% 80.4%,10.4% 76.7%,10.9% 72.5%,11.8% 68.6%,11.4% 65.6%,9.1% 63.3%,5.5% 61.1%,2.4% 58.4%,0.6% 55.2%,0.1% 51.7%,0.1% 48.3%,0.6% 44.8%,2.4% 41.6%,5.5% 38.9%,9.1% 36.7%,11.4% 34.4%,11.8% 31.4%,10.9% 27.5%,10.4% 23.3%,11% 19.6%,12.9% 16.6%,15.3% 14%,18% 11.9%,21.3% 10.5%,25.3% 10.5%,29.5% 11.4%,33% 11.8%,35.6% 10.5%,37.8% 7.4%,40.2% 3.8%,43.2% 1.3%,46.5% 0.2%);
+  --md-sys-shape-soft-burst: polygon(50% 0%,53.4% 2.1%,56.1% 6.5%,58.5% 10.1%,60.9% 11.9%,63.5% 12.8%,66.6% 12.7%,70.6% 11.2%,75.5% 9.3%,79.4% 9.5%,80.9% 13.2%,80.5% 18.4%,80.3% 22.7%,81.2% 25.6%,82.8% 27.9%,85.3% 29.6%,89.5% 30.7%,94.5% 32%,97.6% 34.5%,96.6% 38.4%,93.3% 42.4%,90.6% 45.7%,89.6% 48.6%,89.6% 51.4%,90.6% 54.3%,93.3% 57.6%,96.6% 61.6%,97.6% 65.5%,94.5% 68%,89.5% 69.3%,85.3% 70.4%,82.8% 72.1%,81.2% 74.4%,80.3% 77.3%,80.5% 81.6%,80.9% 86.8%,79.4% 90.5%,75.5% 90.7%,70.6% 88.8%,66.6% 87.3%,63.5% 87.2%,60.9% 88.1%,58.5% 89.9%,56.1% 93.5%,53.4% 97.9%,50% 100%,46.6% 97.9%,43.9% 93.5%,41.5% 89.9%,39.1% 88.1%,36.5% 87.2%,33.4% 87.3%,29.4% 88.8%,24.5% 90.7%,20.6% 90.5%,19.1% 86.8%,19.5% 81.6%,19.7% 77.3%,18.8% 74.4%,17.2% 72.1%,14.7% 70.4%,10.5% 69.3%,5.5% 68%,2.4% 65.5%,3.4% 61.6%,6.7% 57.6%,9.4% 54.3%,10.4% 51.4%,10.4% 48.6%,9.4% 45.7%,6.7% 42.4%,3.4% 38.4%,2.4% 34.5%,5.5% 32%,10.5% 30.7%,14.7% 29.6%,17.2% 27.9%,18.8% 25.6%,19.7% 22.7%,19.5% 18.4%,19.1% 13.2%,20.6% 9.5%,24.5% 9.3%,29.4% 11.2%,33.4% 12.7%,36.5% 12.8%,39.1% 11.9%,41.5% 10.1%,43.9% 6.5%,46.6% 2.1%);
+  --md-sys-shape-pentagon: polygon(50% 0%,53.5% 0.4%,56.8% 1.7%,59.9% 3.5%,62.7% 5.5%,65.4% 7.6%,68% 9.5%,70.6% 11.3%,73.1% 13%,75.6% 14.8%,78% 16.6%,80.4% 18.5%,82.9% 20.3%,85.6% 22.2%,88.3% 24.1%,91.2% 26.2%,93.8% 28.6%,96.1% 31.4%,97.6% 34.5%,98.2% 38%,98% 41.5%,97.3% 45%,96.2% 48.4%,95.1% 51.6%,94.1% 54.6%,93.2% 57.6%,92.3% 60.5%,91.4% 63.5%,90.4% 66.3%,89.4% 69.2%,88.4% 72.2%,87.4% 75.2%,86.4% 78.5%,85.3% 81.8%,83.9% 85.1%,81.9% 88.1%,79.4% 90.5%,76.3% 92.1%,72.9% 93.1%,69.3% 93.4%,65.8% 93.5%,62.4% 93.4%,59.2% 93.3%,56.1% 93.4%,53% 93.5%,50% 93.5%,47% 93.5%,43.9% 93.4%,40.8% 93.3%,37.6% 93.4%,34.2% 93.5%,30.7% 93.4%,27.1% 93.1%,23.7% 92.1%,20.6% 90.5%,18.1% 88.1%,16.1% 85.1%,14.7% 81.8%,13.6% 78.5%,12.6% 75.2%,11.6% 72.2%,10.6% 69.2%,9.6% 66.3%,8.6% 63.5%,7.7% 60.5%,6.8% 57.6%,5.9% 54.6%,4.9% 51.6%,3.8% 48.4%,2.7% 45%,2% 41.5%,1.8% 38%,2.4% 34.5%,3.9% 31.4%,6.2% 28.6%,8.8% 26.2%,11.7% 24.1%,14.4% 22.2%,17.1% 20.3%,19.6% 18.5%,22% 16.6%,24.4% 14.8%,26.9% 13%,29.4% 11.3%,32% 9.5%,34.6% 7.6%,37.3% 5.5%,40.1% 3.5%,43.2% 1.7%,46.5% 0.4%);
+  --md-sys-shape-oval: polygon(50% 3.5%,53.3% 2.4%,56.8% 1.4%,60.5% 0.7%,64.3% 0.2%,68.2% 0%,72.2% 0.2%,76.2% 0.8%,80.1% 1.8%,83.9% 3.4%,87.4% 5.4%,90.6% 7.9%,93.4% 10.9%,95.7% 14.3%,97.5% 18%,98.8% 21.8%,99.6% 25.8%,100% 29.8%,99.9% 33.8%,99.6% 37.6%,99% 41.4%,98.1% 44.9%,97.1% 48.4%,95.9% 51.6%,94.6% 54.7%,93.2% 57.6%,91.7% 60.4%,90.1% 63%,88.5% 65.5%,86.8% 67.9%,85.1% 70.2%,83.3% 72.5%,81.5% 74.6%,79.6% 76.6%,77.6% 78.6%,75.6% 80.5%,73.5% 82.4%,71.4% 84.2%,69.1% 85.9%,66.8% 87.6%,64.3% 89.3%,61.7% 90.9%,59% 92.4%,56.2% 93.9%,53.2% 95.2%,50% 96.5%,46.7% 97.6%,43.2% 98.6%,39.5% 99.3%,35.7% 99.8%,31.8% 100%,27.8% 99.8%,23.8% 99.2%,19.9% 98.2%,16.1% 96.6%,12.6% 94.6%,9.4% 92.1%,6.6% 89.1%,4.3% 85.7%,2.5% 82%,1.2% 78.2%,0.4% 74.2%,0% 70.2%,0.1% 66.2%,0.4% 62.4%,1% 58.6%,1.9% 55.1%,2.9% 51.6%,4.1% 48.4%,5.4% 45.3%,6.8% 42.4%,8.3% 39.6%,9.9% 37%,11.5% 34.5%,13.2% 32.1%,14.9% 29.8%,16.7% 27.5%,18.5% 25.4%,20.4% 23.4%,22.4% 21.4%,24.4% 19.5%,26.5% 17.6%,28.6% 15.8%,30.9% 14.1%,33.2% 12.4%,35.7% 10.7%,38.3% 9.1%,41% 7.6%,43.8% 6.1%,46.8% 4.8%);
+
+  /* elevazione: ombre solo per ciò che galleggia (FAB, finestre, avvisi); il resto usa i toni di surface-container */
+  --md-sys-elevation-level0: none;
+  --md-sys-elevation-level1: 0 1px 2px rgb(0 0 0 / .3), 0 1px 3px 1px rgb(0 0 0 / .15);
+  --md-sys-elevation-level2: 0 1px 2px rgb(0 0 0 / .3), 0 2px 6px 2px rgb(0 0 0 / .15);
+  --md-sys-elevation-level3: 0 1px 3px rgb(0 0 0 / .3), 0 4px 8px 3px rgb(0 0 0 / .15);
+
+  /* livelli di stato */
+  --md-sys-state-hover-state-layer-opacity: 8%;
+  --md-sys-state-focus-state-layer-opacity: 10%;
+  --md-sys-state-pressed-state-layer-opacity: 10%;
+  --md-sys-state-dragged-state-layer-opacity: 16%;
+  --md-sys-state-disabled-container-opacity: 12%;
+  --md-sys-state-disabled-content-opacity: 38%;
+
+  /* movimento */
+  --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-duration-short1: 50ms;
+  --md-sys-motion-duration-short2: 100ms;
+  --md-sys-motion-duration-short3: 150ms;
+  --md-sys-motion-duration-short4: 200ms;
+  --md-sys-motion-duration-medium1: 250ms;
+  --md-sys-motion-duration-medium2: 300ms;
+  --md-sys-motion-duration-medium4: 400ms;
+  --md-sys-motion-duration-long2: 500ms;
+  --md-sys-motion-spring-fast-spatial: 350ms cubic-bezier(0.42, 1.67, 0.21, 0.9);
+  --md-sys-motion-spring-default-spatial: 500ms cubic-bezier(0.38, 1.21, 0.22, 1);
+  --md-sys-motion-spring-slow-spatial: 650ms cubic-bezier(0.39, 1.29, 0.35, 0.98);
+  --md-sys-motion-spring-fast-effects: 150ms cubic-bezier(0.31, 0.94, 0.34, 1);
+  --md-sys-motion-spring-default-effects: 200ms cubic-bezier(0.34, 0.8, 0.34, 1);
+  --md-sys-motion-spring-slow-effects: 300ms cubic-bezier(0.34, 0.88, 0.34, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --md-sys-motion-spring-fast-spatial: 330ms linear(0, 0.064, 0.215, 0.403, 0.592, 0.759, 0.893, 0.989, 1.051, 1.084, 1.095, 1.09, 1.076, 1.059, 1.041, 1.025, 1.012, 1.002, 0.996, 0.992, 0.991, 0.991, 0.993, 0.994, 1);
+    --md-sys-motion-spring-default-spatial: 390ms linear(0, 0.041, 0.137, 0.261, 0.391, 0.517, 0.629, 0.726, 0.805, 0.868, 0.916, 0.952, 0.977, 0.994, 1.005, 1.012, 1.014, 1.015, 1.014, 1.013, 1.011, 1.009, 1.007, 1.005, 1);
+    --md-sys-motion-spring-slow-spatial: 530ms linear(0, 0.041, 0.138, 0.261, 0.392, 0.518, 0.63, 0.727, 0.806, 0.869, 0.917, 0.952, 0.978, 0.995, 1.005, 1.012, 1.014, 1.015, 1.014, 1.013, 1.011, 1.009, 1.007, 1.005, 1);
+    --md-sys-motion-spring-fast-effects: 130ms linear(0, 0.041, 0.134, 0.248, 0.364, 0.473, 0.569, 0.653, 0.722, 0.78, 0.827, 0.864, 0.894, 0.918, 0.937, 0.951, 0.963, 0.971, 0.978, 0.983, 0.987, 0.99, 0.993, 0.995, 1);
+    --md-sys-motion-spring-default-effects: 200ms linear(0, 0.041, 0.135, 0.25, 0.366, 0.475, 0.572, 0.655, 0.725, 0.782, 0.829, 0.866, 0.896, 0.919, 0.938, 0.952, 0.963, 0.972, 0.979, 0.984, 0.988, 0.991, 0.993, 0.995, 1);
+    --md-sys-motion-spring-slow-effects: 280ms linear(0, 0.041, 0.135, 0.249, 0.365, 0.474, 0.571, 0.654, 0.724, 0.781, 0.828, 0.865, 0.895, 0.919, 0.937, 0.952, 0.963, 0.972, 0.978, 0.984, 0.988, 0.991, 0.993, 0.995, 1);
+  }
+}
+
+/* tema scuro: quello del dispositivo, se non si è scelto il chiaro, oppure quello scelto nelle impostazioni */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --md-sys-color-primary: var(--md-ref-palette-primary80);
+    --md-sys-color-on-primary: var(--md-ref-palette-primary20);
+    --md-sys-color-primary-container: var(--md-ref-palette-primary30);
+    --md-sys-color-on-primary-container: var(--md-ref-palette-primary90);
+    --md-sys-color-secondary: var(--md-ref-palette-secondary80);
+    --md-sys-color-on-secondary: var(--md-ref-palette-secondary20);
+    --md-sys-color-secondary-container: var(--md-ref-palette-secondary30);
+    --md-sys-color-on-secondary-container: var(--md-ref-palette-secondary90);
+    --md-sys-color-tertiary: var(--md-ref-palette-tertiary80);
+    --md-sys-color-on-tertiary: var(--md-ref-palette-tertiary20);
+    --md-sys-color-tertiary-container: var(--md-ref-palette-tertiary30);
+    --md-sys-color-on-tertiary-container: var(--md-ref-palette-tertiary90);
+    --md-sys-color-error: var(--md-ref-palette-error80);
+    --md-sys-color-on-error: var(--md-ref-palette-error20);
+    --md-sys-color-error-container: var(--md-ref-palette-error30);
+    --md-sys-color-on-error-container: var(--md-ref-palette-error90);
+    --md-sys-color-success: var(--md-ref-palette-success80);
+    --md-sys-color-on-success: var(--md-ref-palette-success20);
+    --md-sys-color-success-container: var(--md-ref-palette-success30);
+    --md-sys-color-on-success-container: var(--md-ref-palette-success90);
+    --md-sys-color-warning: var(--md-ref-palette-warning80);
+    --md-sys-color-on-warning: var(--md-ref-palette-warning20);
+    --md-sys-color-warning-container: var(--md-ref-palette-warning30);
+    --md-sys-color-on-warning-container: var(--md-ref-palette-warning90);
+    --md-sys-color-surface: var(--md-ref-palette-neutral6);
+    --md-sys-color-surface-dim: var(--md-ref-palette-neutral6);
+    --md-sys-color-surface-bright: var(--md-ref-palette-neutral24);
+    --md-sys-color-surface-container-lowest: var(--md-ref-palette-neutral4);
+    --md-sys-color-surface-container-low: var(--md-ref-palette-neutral10);
+    --md-sys-color-surface-container: var(--md-ref-palette-neutral12);
+    --md-sys-color-surface-container-high: var(--md-ref-palette-neutral17);
+    --md-sys-color-surface-container-highest: var(--md-ref-palette-neutral22);
+    --md-sys-color-on-surface: var(--md-ref-palette-neutral90);
+    --md-sys-color-on-surface-variant: var(--md-ref-palette-neutral-variant80);
+    --md-sys-color-outline: var(--md-ref-palette-neutral-variant60);
+    --md-sys-color-outline-variant: var(--md-ref-palette-neutral-variant30);
+    --md-sys-color-inverse-surface: var(--md-ref-palette-neutral90);
+    --md-sys-color-inverse-on-surface: var(--md-ref-palette-neutral20);
+    --md-sys-color-inverse-primary: var(--md-ref-palette-primary40);
+    --md-sys-color-scrim: var(--md-ref-palette-neutral0);
+    --md-sys-color-shadow: var(--md-ref-palette-neutral0);
+    --md-sys-color-tint-base: var(--md-sys-color-surface-container-highest);
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --md-sys-color-primary: var(--md-ref-palette-primary80);
+  --md-sys-color-on-primary: var(--md-ref-palette-primary20);
+  --md-sys-color-primary-container: var(--md-ref-palette-primary30);
+  --md-sys-color-on-primary-container: var(--md-ref-palette-primary90);
+  --md-sys-color-secondary: var(--md-ref-palette-secondary80);
+  --md-sys-color-on-secondary: var(--md-ref-palette-secondary20);
+  --md-sys-color-secondary-container: var(--md-ref-palette-secondary30);
+  --md-sys-color-on-secondary-container: var(--md-ref-palette-secondary90);
+  --md-sys-color-tertiary: var(--md-ref-palette-tertiary80);
+  --md-sys-color-on-tertiary: var(--md-ref-palette-tertiary20);
+  --md-sys-color-tertiary-container: var(--md-ref-palette-tertiary30);
+  --md-sys-color-on-tertiary-container: var(--md-ref-palette-tertiary90);
+  --md-sys-color-error: var(--md-ref-palette-error80);
+  --md-sys-color-on-error: var(--md-ref-palette-error20);
+  --md-sys-color-error-container: var(--md-ref-palette-error30);
+  --md-sys-color-on-error-container: var(--md-ref-palette-error90);
+  --md-sys-color-success: var(--md-ref-palette-success80);
+  --md-sys-color-on-success: var(--md-ref-palette-success20);
+  --md-sys-color-success-container: var(--md-ref-palette-success30);
+  --md-sys-color-on-success-container: var(--md-ref-palette-success90);
+  --md-sys-color-warning: var(--md-ref-palette-warning80);
+  --md-sys-color-on-warning: var(--md-ref-palette-warning20);
+  --md-sys-color-warning-container: var(--md-ref-palette-warning30);
+  --md-sys-color-on-warning-container: var(--md-ref-palette-warning90);
+  --md-sys-color-surface: var(--md-ref-palette-neutral6);
+  --md-sys-color-surface-dim: var(--md-ref-palette-neutral6);
+  --md-sys-color-surface-bright: var(--md-ref-palette-neutral24);
+  --md-sys-color-surface-container-lowest: var(--md-ref-palette-neutral4);
+  --md-sys-color-surface-container-low: var(--md-ref-palette-neutral10);
+  --md-sys-color-surface-container: var(--md-ref-palette-neutral12);
+  --md-sys-color-surface-container-high: var(--md-ref-palette-neutral17);
+  --md-sys-color-surface-container-highest: var(--md-ref-palette-neutral22);
+  --md-sys-color-on-surface: var(--md-ref-palette-neutral90);
+  --md-sys-color-on-surface-variant: var(--md-ref-palette-neutral-variant80);
+  --md-sys-color-outline: var(--md-ref-palette-neutral-variant60);
+  --md-sys-color-outline-variant: var(--md-ref-palette-neutral-variant30);
+  --md-sys-color-inverse-surface: var(--md-ref-palette-neutral90);
+  --md-sys-color-inverse-on-surface: var(--md-ref-palette-neutral20);
+  --md-sys-color-inverse-primary: var(--md-ref-palette-primary40);
+  --md-sys-color-scrim: var(--md-ref-palette-neutral0);
+  --md-sys-color-shadow: var(--md-ref-palette-neutral0);
+  --md-sys-color-tint-base: var(--md-sys-color-surface-container-highest);
+  color-scheme: dark;
+}
+:root[data-theme='light'] { color-scheme: light; }
+/* «Aumenta contrasto»: contorni e testi secondari più netti */
+@media (prefers-contrast: more) {
+  :root:root { --md-sys-color-outline-variant: var(--md-sys-color-outline); --md-sys-color-on-surface-variant: var(--md-sys-color-on-surface); }
+}

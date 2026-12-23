@@ -1,4 +1,5 @@
-import { AlertTriangle, BellRing, CheckCircle2, History, Repeat2, Loader2, ShieldAlert, ShieldCheck, ShieldQuestion, type Icon } from './symbols'
+import { AlertTriangle, BellRing, CheckCircle2, History, Repeat2, ShieldAlert, ShieldCheck, ShieldQuestion, type Icon } from './symbols'
+import { LoadingIndicator, WavyProgress, scoreRole } from './Loading'
 import { useState } from 'react'
 import { ISSUE_LABEL, ageDays, reminderOf, reminderText, scoreLabel, type Issue } from '../lib/health'
 import { checkPasswords } from '../lib/hibp'
@@ -20,19 +21,21 @@ const ISSUE_HINT: Record<Issue, string> = {
 }
 const ORDER: Issue[] = ['breached', 'weak', 'reused', 'due', 'old']
 
-/** Colore del punteggio: rosso → verde. */
-export const scoreHue = (s: number) => Math.round((Math.max(0, Math.min(100, s)) / 100) * 140)
+const RING = { error: 'text-error', warning: 'text-warning', success: 'text-success' }
+/** cerchio ondulato (12 onde) di raggio medio 26 in un riquadro 64×64, dall'alto in senso orario */
+const WAVE = 'M' + Array.from({ length: 145 }, (_, i) => { const a = (i / 144) * 2 * Math.PI, r = 26 + 1.8 * Math.cos(12 * a); return `${(32 + r * Math.sin(a)).toFixed(2)} ${(32 - r * Math.cos(a)).toFixed(2)}` }).join('L')
 
-/** Anello del punteggio generale. */
+/** Anello del punteggio generale: tratto ondulato per il punteggio, traccia liscia per il resto. */
 export function ScoreRing({ score, size = 64 }: { score: number; size?: number }) {
-  const r = 26, c = 2 * Math.PI * r
+  const gap = score >= 100 ? 0 : 5
+  const rest = Math.max(0, 100 - score - 2 * gap)
   return (
     <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }} data-testid="health-score">
-      <svg viewBox="0 0 64 64" width={size} height={size} className="-rotate-90">
-        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" stroke="currentColor" opacity=".18" />
-        <circle cx="32" cy="32" r={r} fill="none" strokeWidth="6" strokeLinecap="round" stroke={`hsl(${scoreHue(score)} 58% 46%)`} strokeDasharray={c} strokeDashoffset={c * (1 - score / 100)} style={{ transition: 'stroke-dashoffset .6s' }} />
+      <svg viewBox="0 0 64 64" width={size} height={size} fill="none" strokeWidth="5" strokeLinecap="round" aria-hidden>
+        {rest > 0 && <circle cx="32" cy="32" r="26" pathLength={100} stroke="currentColor" opacity=".24" strokeDasharray={`${rest} 100`} strokeDashoffset={-(score + gap)} transform="rotate(-90 32 32)" />}
+        {score > 0 && <path d={WAVE} pathLength={100} className={RING[scoreRole(score)]} stroke="currentColor" strokeDasharray={score >= 100 ? undefined : `${score} 100`} style={{ transition: 'stroke-dasharray var(--md-sys-motion-spring-slow-spatial)' }} />}
       </svg>
-      <span className="absolute font-medium" style={{ fontSize: size * 0.28 }}>{score}</span>
+      <span className="absolute font-brand emphasized" style={{ fontSize: size * 0.3 }}>{score}</span>
     </span>
   )
 }
@@ -69,15 +72,15 @@ export function HealthSheet() {
   return (
     <Sheet open={healthOpen} onClose={() => openHealth(false)} title="Salute password">
       <div className="flex items-center gap-4 pt-1">
-        <ScoreRing score={report.score} size={76} />
+        <ScoreRing score={report.score} size={96} />
         <div className="min-w-0">
-          <p className="text-title-lg">{report.total ? scoreLabel(report.score) : 'Nessuna password'}</p>
+          <p className="font-brand text-headline-sm emphasized">{report.total ? scoreLabel(report.score) : 'Nessuna password'}</p>
           <p className="text-body-md text-on-surface-variant">{report.total ? `${report.total} ${report.total === 1 ? 'password analizzata' : 'password analizzate'} sul dispositivo` : 'Aggiungi una password per vederne la salute.'}</p>
           <p className="text-body-sm text-on-surface-variant">Gli account scaduti non contano.</p>
         </div>
       </div>
 
-      <div className="mt-5 rounded-2xl bg-surface-container-high p-4">
+      <div className="mt-5 panel">
         <div className="flex items-start gap-3">
           {checked ? <ShieldCheck className="text-primary" /> : <ShieldQuestion className="text-on-surface-variant" />}
           <div className="min-w-0 flex-1">
@@ -86,8 +89,9 @@ export function HealthSheet() {
             {checked > 0 && <p className="mt-1 text-body-sm text-on-surface-variant" data-testid="breach-checked">Controllate alle {new Date(checked).toLocaleTimeString('it-IT', { timeStyle: 'short' })}{unchecked ? ` · ${unchecked} da controllare` : ''}. I risultati restano solo finché la cassaforte è sbloccata.</p>}
           </div>
         </div>
-        <button className="btn-soft mt-3 w-full" onClick={() => void runCheck()} disabled={busy || !live.length}>
-          {busy ? <><Loader2 size={18} className="animate-spin" />Controllo {progress[0]}/{progress[1] || '…'}</> : <><ShieldAlert size={18} />{checked ? 'Controlla di nuovo' : 'Controlla violazioni'}</>}
+        {busy && progress[1] > 0 && <div className="mt-3"><WavyProgress value={progress[0] / progress[1]} label="Avanzamento del controllo" /></div>}
+        <button className="btn btn-tonal mt-3 w-full" onClick={() => void runCheck()} disabled={busy || !live.length}>
+          {busy ? <><LoadingIndicator size={20} />Controllo {progress[0]}/{progress[1] || '…'}</> : <><ShieldAlert size={18} />{checked ? 'Controlla di nuovo' : 'Controlla violazioni'}</>}
         </button>
       </div>
 
@@ -116,7 +120,7 @@ export function HealthSheet() {
                           <span className="block truncate text-body-lg">{i.entry.title}</span>
                           <span className="block truncate text-body-md text-on-surface-variant">{detail(k, i, { reusedWith: h.reusedWith, breaches: breaches.get(i.entry.password) ?? 0 })}</span>
                         </span>
-                        <span className="text-label-lg" style={{ color: `color-mix(in srgb, hsl(${scoreHue(h.score)} 70% 45%) 55%, rgb(var(--md-on-surface)))` }}>{h.score}</span>
+                        <span className={`text-label-lg emphasized-bold ${RING[scoreRole(h.score)]}`}>{h.score}</span>
                       </button>
                     </li>
                   )
