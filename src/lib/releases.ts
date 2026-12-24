@@ -30,6 +30,23 @@ export const RELEASES: Release[] = [
     ],
   },
   {
+    version: '1.15.0', date: '2026-12-24',
+    it: [
+      'Modalità scura senza più la tinta verde: gli sfondi vanno dal nero all\'antracite scuro, come in Money Duo.',
+      'Su telefono la barra in basso si nasconde mentre scorri e torna appena risali.',
+      'Quando crei o modifichi una voce, «Salva» è sempre in alto a destra: non serve più scorrere fino in fondo.',
+      'Su tablet e computer le voci si aprono in una finestra al centro.',
+      'Schede, elenchi, campi e scelte hanno lo stesso aspetto di Money Duo.',
+    ],
+    en: [
+      'Dark mode no longer has a green tint: backgrounds go from black to dark charcoal, as in Money Duo.',
+      'On phones the bottom bar hides as you scroll down and comes back as soon as you scroll up.',
+      'When you create or edit an entry, «Salva» (Save) is always at the top right: no more scrolling to the end.',
+      'On tablets and computers entries open in a window in the centre.',
+      'Cards, lists, fields and choices look the same as in Money Duo.',
+    ],
+  },
+  {
     version: '1.14.0', date: '2026-12-23',
     it: [
       'Stile rifatto da capo secondo Material 3 Expressive di Google: nuovo carattere, titoli grandi, colori più vivi, forme che cambiano quando le tocchi e animazioni a molla.',

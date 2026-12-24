@@ -35,6 +35,11 @@ describe('token di Material Design 3', () => {
       expect(low).toEqual([])
     })
   }
+  it('tema scuro: superfici e contorni neutri, tra il nero e l’antracite scuro', () => {
+    const t = THEMES['scuro (scelto)']
+    for (const r of [...SURFACES, 'surface-dim', 'surface-bright', 'on-surface', 'on-surface-variant', 'outline', 'outline-variant']) expect(t[r], r).toMatch(/^#([0-9a-f]{2})\1\1$/)
+    for (const r of [...SURFACES, 'surface-bright']) expect(parseInt(t[r].slice(1, 3), 16), r).toBeLessThanOrEqual(0x39)
+  })
   it('i due blocchi del tema scuro sono uguali', () => expect(THEMES['scuro (dispositivo)']).toEqual(THEMES['scuro (scelto)']))
   it('lo sfondo scritto fuori dal CSS coincide con i token', () => {
     const { surface: light } = THEMES.chiaro, { surface: dark } = THEMES['scuro (scelto)']

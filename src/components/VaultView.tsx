@@ -135,12 +135,12 @@ export function VaultView() {
       <div className="large:sticky large:top-20 large:col-start-2 large:row-span-2 large:row-start-1 large:-mt-11 large:self-start">
         <MascotPeek kind="mochi" side={report.total > 0 ? 'left' : 'right'}>
           <div className={`grid gap-2 large:grid-cols-1 ${report.total > 0 ? 'grid-cols-2' : ''}`}>
-            <div className="rounded-xl bg-primary-container p-5 text-on-primary-container">
-              <p className="flex items-baseline gap-2"><span className="font-brand text-display-lg emphasized" data-testid="count">{items.length}</span><span className="text-title-md">{items.length === 1 ? 'voce' : 'voci'}</span></p>
+            <div className="card p-5">
+              <p className="flex items-baseline gap-2"><span className="font-brand text-display-md text-primary emphasized" data-testid="count">{items.length}</span><span className="text-title-md">{items.length === 1 ? 'voce' : 'voci'}</span></p>
               <p className="mt-1 text-body-md">{nCommon} comuni, {nShared ? `${nShared} condivise, ` : ''}{items.length - nCommon - nShared} personali</p>
             </div>
             {report.total > 0 && (
-              <button className="state flex flex-col justify-between gap-2 rounded-xl bg-tertiary-container p-5 text-left text-on-tertiary-container active:rounded-lg" onClick={() => openHealth(true)} aria-label="Salute password" data-testid="health-card">
+              <button className="state card flex flex-col justify-between gap-2 p-5 text-left" onClick={() => openHealth(true)} aria-label="Salute password" data-testid="health-card">
                 <span className="flex w-full flex-wrap items-center gap-x-3 gap-y-1">
                   <ScoreRing score={report.score} size={64} />
                   <span className="min-w-0 text-title-md">{scoreLabel(report.score)}</span>

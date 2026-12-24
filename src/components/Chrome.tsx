@@ -24,13 +24,23 @@ function useScrollingDown(): boolean {
   return down
 }
 
+/** Su telefono la barra di navigazione si nasconde scorrendo in giù e torna risalendo; il FAB la segue (regole in index.css). */
+function useHideOnScroll(): void {
+  const hidden = useScrollingDown()
+  useEffect(() => {
+    const root = document.documentElement
+    root.toggleAttribute('data-nav-hidden', hidden)
+    return () => root.removeAttribute('data-nav-hidden')
+  }, [hidden])
+}
+
 /** FAB esteso sopra la barra di navigazione: scorrendo in giù si riduce all'icona; sale quando compare un avviso. Con `compactOnly` da 600 px in su lascia il posto al pulsante della barra laterale. */
 export function Fab({ label, onClick, compactOnly = false }: { label: string; onClick: () => void; compactOnly?: boolean }) {
   const { toast } = useUi()
   const collapsed = useScrollingDown()
   return createPortal(
     <motion.button initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1, y: toast ? -64 : 0 }} transition={SPRING.fastSpatial} onClick={onClick} aria-label={label} title={label} data-collapsed={collapsed || undefined}
-      className={`fab !fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-30 medium:bottom-6 medium:right-6 ${compactOnly ? 'medium:!hidden' : ''}`}>
+      className={`fab fab-float !fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-30 medium:bottom-6 medium:right-6 ${compactOnly ? 'medium:!hidden' : ''}`}>
       <Plus /><span className="fab-label"><span>{label}</span></span>
     </motion.button>,
     document.body,
@@ -57,19 +67,20 @@ function useNavBadge(): (id: TabId) => string | undefined {
 }
 const Dot = () => <span aria-hidden className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-error" />
 
-/** Barra di navigazione (64 px) con icona e nome. Solo su telefono. */
+/** Barra di navigazione (80 px) con icona e nome. Solo su telefono; si nasconde scorrendo in giù. */
 export function BottomNav() {
   const { tab, setTab } = useUi()
   const badge = useNavBadge()
+  useHideOnScroll()
   return (
-    <nav aria-label="Sezioni" className="fixed inset-x-0 bottom-0 z-40 bg-surface-container medium:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-      <div className="mx-auto grid h-16 max-w-lg grid-cols-4">
+    <nav aria-label="Sezioni" className="nav-bar fixed inset-x-0 bottom-0 z-40 bg-surface-container medium:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <div className="mx-auto grid h-20 max-w-lg grid-cols-4">
         {TABS.map(({ id, label, icon: I }) => {
           const active = tab === id
           return (
             <button key={id} onClick={() => setTab(id)} aria-current={active ? 'page' : undefined} aria-label={label} title={badge(id)}
-              className={`nav-tab flex min-w-0 flex-col items-center justify-center gap-1 ${active ? 'text-secondary' : 'text-on-surface-variant'}`}>
-              <span className="relative flex h-8 w-14 items-center justify-center">
+              className={`nav-tab flex min-w-0 flex-col items-center justify-center gap-1 ${active ? 'text-on-surface' : 'text-on-surface-variant'}`}>
+              <span className="relative flex h-8 w-16 items-center justify-center">
                 {active && <Indicator id="nav-bar" />}<span className="nav-item !absolute inset-0 rounded-full" />
                 <span className="relative"><I filled={active} className={active ? 'text-on-secondary-container' : ''} />{badge(id) && <Dot />}</span>
               </span>
@@ -154,7 +165,7 @@ export function Toast() {
     <AnimatePresence>
       {toast && (
         <motion.div role="status" initial={{ opacity: 0, y: 24, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, transition: { duration: 0.15, ease: EASE.accelerate } }} transition={SPRING.defaultSpatial}
-          className="pointer-events-none fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[70] mx-auto flex min-h-12 max-w-[600px] items-center rounded-xs bg-inverse-surface px-4 py-3 text-body-md text-inverse-on-surface shadow-elevation-3 medium:bottom-6 medium:w-fit medium:min-w-[344px]">
+          className="pointer-events-none fixed inset-x-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[70] mx-auto flex min-h-12 max-w-[600px] items-center rounded-xs bg-inverse-surface px-4 py-3 text-body-md text-inverse-on-surface shadow-elevation-3 medium:bottom-6 medium:w-fit medium:min-w-[344px]">
           {toast}
         </motion.div>
       )}

@@ -45,7 +45,7 @@ export function GeneratorPanel({ onUse, useLabel = 'Usa questa password' }: { on
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg-inc bg-surface-container-highest px-4 py-6">
+      <div className="rounded-lg bg-surface-container-highest px-4 py-6">
         <p className="break-all text-center font-mono text-headline-sm" aria-live="polite" data-testid="generated">{pw}</p>
         <div className="mt-4"><StrengthBar password={pw} /></div>
       </div>

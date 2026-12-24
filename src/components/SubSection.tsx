@@ -17,7 +17,7 @@ export function SubSection({ storageKey, id, testId, icon, title, summary, badge
     return n
   })
   return (
-    <div data-testid={testId} data-open={open || undefined} className="mt-2 overflow-hidden rounded-lg-inc bg-surface-container-high">
+    <div data-testid={testId} data-open={open || undefined} className="mt-2 overflow-hidden rounded-lg bg-surface-container-high">
       <button type="button" onClick={flip} aria-expanded={open} className="state flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left">
         <span className="shrink-0 text-on-surface-variant">{icon}</span>
         <span className="min-w-0 flex-1">

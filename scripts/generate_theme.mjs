@@ -27,13 +27,15 @@ const PALETTES = {
   tertiary: TonalPalette.fromHueAndChroma(t ? t.hue : (s.hue + 60) % 360, t ? 48 : 32),
   neutral: TonalPalette.fromHueAndChroma(s.hue, 6),
   'neutral-variant': TonalPalette.fromHueAndChroma(s.hue, 9),
+  // superfici del tema scuro: grigi senza tinta (croma 0), tra il nero e l'antracite scuro, come in Money Duo
+  'neutral-dark': TonalPalette.fromHueAndChroma(s.hue, 0),
   error: TonalPalette.fromHueAndChroma(25, 84),
   // colori estesi, con le stesse tonalità dei ruoli
   success: TonalPalette.fromHueAndChroma(150, 44),
   warning: TonalPalette.fromHueAndChroma(80, 39),
 }
-const N = 'neutral', NV = 'neutral-variant'
-/** ruolo → [palette, tono chiaro, tono scuro] */
+const N = 'neutral', NV = 'neutral-variant', ND = 'neutral-dark'
+/** ruolo → [palette, tono chiaro, tono scuro]; nel tema scuro i neutri vengono sempre da `neutral-dark` */
 const ROLES = {}
 for (const p of ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning']) {
   ROLES[p] = [p, 40, 80]; ROLES[`on-${p}`] = [p, 100, 20]
@@ -47,11 +49,12 @@ Object.assign(ROLES, {
   'inverse-surface': [N, 20, 90], 'inverse-on-surface': [N, 95, 20], 'inverse-primary': ['primary', 80, 40],
   scrim: [N, 0, 0], shadow: [N, 0, 0],
 })
+const paletteOf = (p, dark) => (dark && (p === N || p === NV) ? ND : p)
 const tones = {}
-for (const [p, l, d] of Object.values(ROLES)) (tones[p] ??= new Set()).add(l).add(d)
+for (const [p, l, d] of Object.values(ROLES)) { (tones[p] ??= new Set()).add(l); (tones[paletteOf(p, true)] ??= new Set()).add(d) }
 const hex = (p, tone) => hexFromArgb(PALETTES[p].tone(tone))
 const ref = Object.entries(tones).flatMap(([p, set]) => [...set].sort((a, b) => a - b).map((x) => `  --md-ref-palette-${p}${x}: ${hex(p, x)};`))
-const sys = (i, pad) => Object.entries(ROLES).map(([r, v]) => `${pad}--md-sys-color-${r}: var(--md-ref-palette-${v[0]}${v[i]});`)
+const sys = (i, pad) => Object.entries(ROLES).map(([r, v]) => `${pad}--md-sys-color-${r}: var(--md-ref-palette-${paletteOf(v[0], i === 2)}${v[i]});`)
 
 // ── Testi: [corpo, interlinea, spaziatura, peso, peso «emphasized»] ──────────────────────────────────────────────
 const TYPE = {
@@ -107,7 +110,7 @@ const SHAPES = {
 // ── Scrittura ────────────────────────────────────────────────────────────────────────────────────────────────────
 const OUT = new URL('../src/styles/tokens.css', import.meta.url)
 const old = existsSync(OUT) ? readFileSync(OUT, 'utf8') : ''
-const oldTone = (n) => old.match(new RegExp(`--md-ref-palette-neutral${n}: (#[0-9a-f]{6})`))?.[1]
+const oldTone = (p, n) => old.match(new RegExp(`--md-ref-palette-${p}${n}: (#[0-9a-f]{6})`))?.[1]
 const dark = (pad) => [...sys(2, pad), `${pad}--md-sys-color-tint-base: var(--md-sys-color-surface-container-highest);`, `${pad}color-scheme: dark;`].join('\n')
 
 writeFileSync(OUT, `/* File generato da scripts/generate_theme.mjs: non modificarlo a mano.
@@ -185,9 +188,9 @@ ${dark('  ')}
 `)
 
 // lo sfondo scritto fuori dal CSS (barra di stato del telefono, manifest, pagina della privacy)
-const swap = [[oldTone(98), hex(N, 98)], [oldTone(6), hex(N, 6)]].filter(([a, b]) => a && a !== b)
+const swap = [[oldTone(N, 98), hex(N, 98)], [oldTone(ND, 6) ?? oldTone(N, 6), hex(ND, 6)]].filter(([a, b]) => a && a !== b)
 if (swap.length) for (const f of ['index.html', 'vite.config.ts', 'src/lib/theme.ts', 'public/privacy.html']) {
   const u = new URL('../' + f, import.meta.url)
   writeFileSync(u, swap.reduce((x, [a, b]) => x.replaceAll(a, b), readFileSync(u, 'utf8')))
 }
-console.log(`tokens.css aggiornato: seed ${seed}, sfondo ${hex(N, 98)} / ${hex(N, 6)}`)
+console.log(`tokens.css aggiornato: seed ${seed}, sfondo ${hex(N, 98)} / ${hex(ND, 6)}`)
