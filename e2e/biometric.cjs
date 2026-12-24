@@ -1,5 +1,6 @@
 // Sblocco con impronta / Face ID: passkey con estensione PRF su un autenticatore virtuale di Chrome (CDP WebAuthn).
 const { chromium, devices } = require('playwright')
+const { goTab } = require('./_nav.cjs')
 const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { recursive: true })
 ;(async () => {
   const browser = await chromium.launch()
@@ -23,7 +24,7 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
     await page.click('button:has-text("Crea cassaforte")')
     await page.waitForSelector('text=La cassaforte è vuota', { timeout: 20000 })
     // Impostazioni → Sicurezza → attiva
-    await page.click('nav [aria-label="Impostazioni"]')
+    await goTab(page, 'Impostazioni')
     await page.click('button[aria-expanded]:has-text("Sicurezza")')
     await page.click('[data-testid=bio-setting] [role=switch]')
     await page.fill('[aria-label="Password personale per lo sblocco biometrico"]', 'sbagliata-sbagliata')

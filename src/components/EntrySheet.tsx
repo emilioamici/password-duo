@@ -171,9 +171,10 @@ export function EntrySheet() {
   )
 
   return (
-    <Sheet open={open} onClose={close} title={!found ? `Nuova voce · ${spec.label}` : editing ? 'Modifica voce' : f.title}>
+    <Sheet open={open} onClose={close} title={!found ? `Nuova voce · ${spec.label}` : editing ? 'Modifica voce' : f.title}
+      save={editing ? { form: 'entry-form', disabled: !valid } : undefined} onCancel={editing && found ? () => setEditing(false) : undefined}>
       {editing ? (
-        <form onSubmit={(e) => { e.preventDefault(); save() }}>
+        <form id="entry-form" onSubmit={(e) => { e.preventDefault(); save() }}>
           {!found && (
             <>
               <p className="label !mt-1">Tipo</p>
@@ -289,11 +290,6 @@ export function EntrySheet() {
           <TextArea id="en" label={kind === 'note' ? 'Testo della nota' : 'Note sicure'} wrapClassName="mt-5" rows={kind === 'note' ? 6 : 3} value={f.notes} onChange={(e) => set('notes', e.target.value)} placeholder={kind === 'note' ? 'Scrivi qui: è cifrata come le password.' : kind === 'login' ? 'PIN, domande di sicurezza, codici di recupero 2FA…' : 'Altri dettagli…'} />
 
           <CheckRow className="mt-5" checked={!!f.expired} onChange={(v) => set('expired', v)} label={isLogin ? 'Account scaduto' : 'Non più in uso'} hint="Resta salvata in fondo all’elenco, nella sezione «Scaduti e non più in uso»." />
-
-          <div className="mt-6 flex gap-2">
-            {found && <button type="button" className="btn btn-outlined btn-lg flex-1" onClick={() => setEditing(false)}>Annulla</button>}
-            <button type="submit" className="btn btn-filled btn-lg flex-[2]" disabled={!valid}>Salva</button>
-          </div>
         </form>
       ) : (
         <div className="space-y-4 pt-1">
@@ -306,7 +302,7 @@ export function EntrySheet() {
             <span className="badge bg-surface-container-highest text-on-surface-variant">{cats.find((c) => c.id === f.categoryId)?.name ?? 'Generale'}</span>
             {scope !== 'personal' && authorName && <span className="pl-1 text-body-sm text-on-surface-variant">di {authorName}</span>}
           </div>
-          <div className="list empty:hidden">
+          <div className="rows empty:hidden">
           {isLogin && <Row label="Username o email" value={f.username} onCopy={() => void copy('Username', f.username)} />}
           {spec.fields.map((fs) => <FieldView key={fs.key} kind={kind} spec={fs} value={fv(fs.key)} shown={!!shown[fs.key]} onToggle={() => setShown((x) => ({ ...x, [fs.key]: !x[fs.key] }))} onCopy={(v) => void copy(fs.label, v)} expiry={exp} />)}
           {(isLogin || (kind === 'wifi' && fv('security') !== 'nopass' && f.password)) && (

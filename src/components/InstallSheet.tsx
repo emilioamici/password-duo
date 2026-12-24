@@ -63,5 +63,5 @@ function InstallGuide() {
 
 /** Impostazioni → «Aggiungi alla schermata Home». */
 export function InstallSheet({ onClose }: { onClose: () => void }) {
-  return <Sheet open onClose={onClose} kind="dialog" title="Aggiungi alla schermata Home" footer={<SheetClose className="btn btn-filled">Ok</SheetClose>}><InstallGuide /></Sheet>
+  return <Sheet open onClose={onClose} title="Aggiungi alla schermata Home" footer={<SheetClose className="btn btn-filled">Ok</SheetClose>}><InstallGuide /></Sheet>
 }

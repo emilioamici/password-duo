@@ -66,10 +66,10 @@ export function UnlockScreen() {
     <div className="flex min-h-full flex-col justify-center px-1 py-10">
       <div className="mb-6 text-center">
         <MascotImg kind="pair" className="mx-auto h-32 w-auto" />
-        <h1 className="mt-4 font-brand text-display-sm emphasized">{setup ? 'Benvenuto!' : 'Cassaforte bloccata'}</h1>
+        <h1 className="mt-4 font-brand text-headline-lg emphasized">{setup ? 'Benvenuto!' : 'Cassaforte bloccata'}</h1>
         <p className="mt-2 flex items-center justify-center gap-2 text-body-lg text-on-surface-variant">{me && <Avatar member={me} size={24} />}{file?.houseName}{me ? ` · ${me.name}` : ''}</p>
       </div>
-      <form className="card fields-outlined space-y-4 p-6" onSubmit={(e) => { e.preventDefault(); if (!busy && !problem && per && (!needFam || fam)) void submit() }}>
+      <form className="card space-y-4 p-6" onSubmit={(e) => { e.preventDefault(); if (!busy && !problem && per && (!needFam || fam)) void submit() }}>
         {lockReason && <p className="notice bg-secondary-container text-on-secondary-container">{lockReason}</p>}
         {err && <p role="alert" className="notice bg-error-container text-on-error-container">{err}</p>}
         {bio && (

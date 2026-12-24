@@ -32,13 +32,15 @@ export function StrengthBar({ password }: { password: string }) {
   )
 }
 
-/** Gruppo di pulsanti collegati: la scelta attiva diventa una capsula piena. */
+/** Scelta fra poche alternative (segmented button): contorno unico, la scelta attiva è tonale con la spunta (con più di 3 voci, su telefono, senza: non c'è posto). */
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label?: string }) {
   return (
-    <div className="flex gap-0.5" role="group" aria-label={label}>
+    <div className="flex" role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)}
-          className={`seg ${options.length > 3 ? 'px-1' : 'px-3'} ${value === o.id ? 'seg-on' : ''}`}>{o.label}</button>
+          className={`seg ${options.length > 3 ? 'px-1' : 'px-2'} ${value === o.id ? 'seg-on' : ''}`}>
+          {value === o.id && <Check size={18} className={`shrink-0 ${options.length > 3 ? 'hidden medium:block' : 'hidden min-[360px]:block'}`} />}<span className="truncate">{o.label}</span>
+        </button>
       ))}
     </div>
   )
@@ -64,8 +66,8 @@ export function PageHeader({ title, subtitle, right }: { title: string; subtitle
         <span aria-hidden className="app-bar-title min-w-0 flex-1 truncate font-brand text-title-lg emphasized">{title}</span>
         <div className="-mr-2 flex shrink-0 items-center gap-1">{right}</div>
       </div>
-      <header className="-mt-2 pb-4">
-        <h1 className="font-brand text-display-sm emphasized">{title}</h1>
+      <header className="pb-4">
+        <h1 className="font-brand text-headline-md emphasized">{title}</h1>
         {subtitle && <p className="truncate text-title-sm text-on-surface-variant">{subtitle}</p>}
       </header>
     </>
@@ -100,21 +102,20 @@ export function SheetClose({ className, children }: { className: string; childre
 }
 
 /**
- * Finestra dell'app, secondo lo spazio: foglio dal basso su telefono e tablet, foglio laterale da 840 px.
- * Con `kind="dialog"` (testi brevi da leggere) da 600 px è invece un dialogo al centro.
+ * Finestra dell'app, secondo lo spazio: foglio dal basso su telefono, dialogo al centro da 600 px.
+ * Nei moduli `save` mette «Salva» in alto a destra (invia il <form> con quell'id) e la X a sinistra; `onCancel` cambia ciò che fa la X.
  * Si chiude con la X, con Esc, toccando fuori o trascinando giù la maniglia. Quando il genitore mette `open` a falso
  * esce comunque con la sua animazione, mostrando l'ultimo contenuto (inerte).
  */
-export function Sheet({ open, onClose, title, children, footer, kind = 'sheet' }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; kind?: 'sheet' | 'dialog' }) {
-  const medium = useMedia('(min-width: 600px)'), expanded = useMedia('(min-width: 840px)')
-  const form = kind === 'dialog' ? (medium ? 'dialog' : 'bottom') : expanded ? 'side' : 'bottom'
+export function Sheet({ open, onClose, title, children, footer, save, onCancel }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; save?: { form: string; disabled?: boolean }; onCancel?: () => void }) {
+  const form = useMedia('(min-width: 600px)') ? 'dialog' : 'bottom'
   const [closing, setClosing] = useState(false)
   const [present, setPresent] = useState(open)
   const closingRef = useRef(false)
   const panel = useRef<HTMLDivElement>(null)
-  const last = useRef({ title, children, footer })
+  const last = useRef({ title, children, footer, save, onCancel })
   const back = useRef<{ open: boolean; el: Element | null }>({ open: false, el: null })
-  if (open) last.current = { title, children, footer }
+  if (open) last.current = { title, children, footer, save, onCancel }
   // chi aveva il fuoco prima dell'apertura (letto qui: `autoFocus` lo sposta prima degli effetti)
   if (open !== back.current.open) back.current = { open, el: open ? document.activeElement : back.current.el }
   const close = useCallback(() => {
@@ -154,11 +155,11 @@ export function Sheet({ open, onClose, title, children, footer, kind = 'sheet' }
   if (!open && !present) return null
   const shown = open && !closing
   const c = last.current
+  const closeButton = <button type="button" onClick={c.onCancel ?? close} aria-label={c.onCancel ? 'Annulla' : 'Chiudi'} className="icon-btn"><X /></button>
   // stesse chiavi di quando è aperto: se ne manca una, Framer Motion la ripristina a parte e la fine dell'uscita arriva troppo presto
-  const hidden = { x: form === 'side' ? '110%' : 0, y: form === 'bottom' ? '100%' : 0, opacity: form === 'dialog' ? 0 : 1, scale: form === 'dialog' ? 0.9 : 1 }
+  const hidden = { y: form === 'bottom' ? '100%' : 0, opacity: form === 'dialog' ? 0 : 1, scale: form === 'dialog' ? 0.9 : 1 }
   const FORM = {
     bottom: { wrap: 'items-end justify-center', drag: 'w-full max-w-[640px] justify-center', panel: 'max-h-[92dvh] w-full rounded-t-xl' },
-    side: { wrap: 'items-stretch justify-end p-4', drag: 'w-full max-w-[400px]', panel: 'h-full w-full rounded-xl' },
     dialog: { wrap: 'items-center justify-center p-6', drag: 'w-full max-w-[560px]', panel: 'max-h-full w-full rounded-xl' },
   }[form]
   return createPortal(
@@ -167,7 +168,7 @@ export function Sheet({ open, onClose, title, children, footer, kind = 'sheet' }
       <motion.div style={{ y: dragY }} className={`relative flex max-h-full ${FORM.drag}`}>
         <motion.div ref={panel} key={form} role="dialog" aria-modal="true" aria-label={c.title} tabIndex={-1} onKeyDown={trapTab}
           className={`relative flex flex-col bg-surface-container-low shadow-elevation-1 outline-none ${FORM.panel}`}
-          initial={hidden} animate={shown ? { x: 0, y: 0, opacity: 1, scale: 1 } : hidden}
+          initial={hidden} animate={shown ? { y: 0, opacity: 1, scale: 1 } : hidden}
           transition={shown ? { duration: 0.4, ease: EASE.decelerate } : { duration: 0.2, ease: EASE.accelerate }}
           onAnimationComplete={() => {
             if (shown) return
@@ -180,9 +181,10 @@ export function Sheet({ open, onClose, title, children, footer, kind = 'sheet' }
                 <div className="h-1 w-8 rounded-full bg-on-surface-variant" />
               </div>
             )}
-            <div className={`flex items-center justify-between gap-2 pb-2 pl-6 pr-3 ${form === 'bottom' ? '' : 'pt-4'}`}>
-              <h2 className="min-w-0 truncate font-brand text-headline-sm emphasized">{c.title}</h2>
-              <button onClick={close} aria-label="Chiudi" className="icon-btn"><X /></button>
+            <div className={`flex min-h-14 items-center gap-2 pb-2 ${c.save ? 'pl-3 pr-6' : 'pl-6 pr-3'} ${form === 'bottom' ? '' : 'pt-4'}`}>
+              {c.save && closeButton}
+              <h2 className="min-w-0 flex-1 truncate font-brand text-title-lg emphasized">{c.title}</h2>
+              {c.save ? <button type="submit" form={c.save.form} disabled={c.save.disabled} className="btn btn-filled"><Check size={18} />Salva</button> : closeButton}
             </div>
             <div className="dialog-body min-h-0 flex-1 overflow-y-auto px-6 pb-6">{c.children}</div>
             {c.footer && <div className="flex justify-end px-6 pt-3" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}>{c.footer}</div>}
@@ -246,10 +248,8 @@ export function Swatch({ color, on, onPick }: { color: string; on: boolean; onPi
   )
 }
 
-/** Icona di una riga dentro un cerchio tonale da 40 px; con `active` il cerchio diventa un «cookie» (le forme di M3 Expressive). */
-export function LeadingIcon({ icon: I, active = false, className }: { icon: Icon; active?: boolean; className?: string }) {
-  return <span className={`shape flex h-10 w-10 shrink-0 items-center justify-center ${active ? 'shape-cookie bg-primary text-on-primary' : className ?? 'bg-secondary-container text-on-secondary-container'}`}><I size={24} /></span>
-}
+/** Icona a sinistra di una riga delle impostazioni, nel colore principale. */
+export const LeadingIcon = ({ icon: I }: { icon: Icon }) => <I className="shrink-0 text-primary" />
 
 /** Voce a scomparsa di un elenco: da chiusa mostra titolo e riepilogo, aperta anche il dettaglio. */
 export function Accordion({ title, summary, icon, open, onToggle, children }: {
@@ -257,15 +257,15 @@ export function Accordion({ title, summary, icon, open, onToggle, children }: {
 }) {
   return (
     <section className="overflow-hidden" data-open={open || undefined}>
-      <button type="button" onClick={onToggle} aria-expanded={open} className="state flex min-h-[72px] w-full items-center gap-4 px-4 py-3 text-left">
-        <LeadingIcon icon={icon} active={open} />
+      <button type="button" onClick={onToggle} aria-expanded={open} className="state flex min-h-16 w-full items-center gap-4 px-4 py-3 text-left">
+        <LeadingIcon icon={icon} />
         <span className="min-w-0 flex-1">
           <span className={`block text-title-md ${open ? 'emphasized-bold' : ''}`}>{title}</span>
           {summary && !open && <span className="block truncate text-body-md text-on-surface-variant">{summary}</span>}
         </span>
         <Chevron open={open} />
       </button>
-      <Expand open={open}><div className="fields-outlined px-4 pb-5 pt-2">{children}</div></Expand>
+      <Expand open={open}><div className="px-4 pb-5 pt-2">{children}</div></Expand>
     </section>
   )
 }
@@ -292,7 +292,7 @@ export function ConfirmButton({ label, confirmLabel = 'Tocca ancora per conferma
 
 interface FieldExtra { label: string; trailing?: ReactNode; wrapClassName?: string; /** testo di aiuto sotto il campo */ helper?: ReactNode; /** errore: prende il posto dell'aiuto e colora il campo */ error?: string }
 
-/** Struttura comune dei campi: etichetta che sale, contorno (dentro `.fields-outlined`), aiuto o errore sotto. */
+/** Struttura comune dei campi: etichetta che sale, contorno con lo spazio per l'etichetta, aiuto o errore sotto. */
 function FieldFrame({ id, label, trailing, wrapClassName = '', helper, error, padded, children }: FieldExtra & { id: string; padded?: boolean; children: ReactNode }) {
   return (
     <div className={`w-full ${wrapClassName}`}>
@@ -308,7 +308,7 @@ function FieldFrame({ id, label, trailing, wrapClassName = '', helper, error, pa
 }
 const described = (id: string, x: Pick<FieldExtra, 'helper' | 'error'>) => ({ 'aria-invalid': x.error ? true : undefined, 'aria-describedby': x.error || x.helper ? `${id}-s` : undefined })
 
-/** Campo di testo: pieno di base, con contorno dentro `.fields-outlined`. */
+/** Campo di testo con contorno. */
 export function TextField({ label, trailing, wrapClassName, helper, error, id, placeholder, className = '', ...rest }: FieldExtra & InputHTMLAttributes<HTMLInputElement>) {
   const auto = useId(), fid = id ?? auto
   return (

@@ -19,7 +19,7 @@ export function EntryHistory({ entry, canEdit, onCopy, onRestore }: { entry: Ent
   useEffect(() => { setShown(null); setArmed(null) }, [entry.updatedAt])
   if (!list.length) return null
   return (
-    <div className="overflow-hidden rounded-lg-inc bg-surface-container-high" data-testid="entry-history">
+    <div className="overflow-hidden rounded-lg bg-surface-container-high" data-testid="entry-history">
       <button type="button" className="state flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <History className="text-on-surface-variant" />
         <span className="flex-1 text-title-sm">Cronologia · {list.length === 1 ? '1 versione precedente' : `${list.length} versioni precedenti`}</span>

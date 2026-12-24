@@ -6,7 +6,7 @@ import { useUi } from '../store/UiContext'
 import { Fab, LockButton, SyncPill } from './Chrome'
 import { iconFor, tonal } from './icons'
 import { MascotPeek } from './Mascots'
-import { LeadingIcon, PageHeader } from './ui'
+import { PageHeader } from './ui'
 
 export function CategoriesView() {
   const { session, file, isOwner } = useVault()
@@ -26,8 +26,8 @@ export function CategoriesView() {
     <>
       <PageHeader title="Categorie" subtitle={isOwner ? 'Gestite da te' : 'Gestite dal Capofamiglia'} right={<><SyncPill /><LockButton /></>} />
       <MascotPeek kind="mochi">
-        <div className="flex items-center gap-4 rounded-xl bg-primary-container p-5 text-on-primary-container">
-          <LeadingIcon icon={ShieldCheck} active />
+        <div className="flex items-center gap-4 card p-5">
+          <ShieldCheck className="shrink-0 text-primary" />
           <div className="min-w-0">
             <p className="text-title-md">{isOwner ? 'Sei il Capofamiglia' : 'Gestite dal Capofamiglia'}</p>
             <p className="text-body-md">{isOwner ? 'Puoi aggiungere, rinominare ed eliminare le categorie. Le voci di una categoria eliminata passano a «Generale».' : 'Puoi usarle per ordinare le tue password, ma solo il Capofamiglia può modificarle.'}</p>
@@ -41,7 +41,7 @@ export function CategoriesView() {
           const { n, exp } = counts.get(c.id) ?? { n: 0, exp: 0 }
           const inner = (
             <>
-              <span className="shape shape-cookie flex h-12 w-12 shrink-0 items-center justify-center" style={tonal(c.color)}><I /></span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={tonal(c.color)}><I /></span>
               <span className="min-w-0 flex-1 text-left"><span className="block truncate text-body-lg">{c.name}</span><span className="block text-body-md text-on-surface-variant">{n} {n === 1 ? 'voce' : 'voci'}{exp > 0 && ` · ${exp} ${exp === 1 ? 'scaduta' : 'scadute'}`}</span></span>
               {isOwner && <ChevronRight className="text-on-surface-variant" />}
             </>
@@ -49,8 +49,8 @@ export function CategoriesView() {
           return (
             <li key={c.id} className="overflow-hidden">
               {isOwner
-                ? <button className="state flex min-h-[72px] w-full items-center gap-4 px-4 py-3" onClick={() => openCategorySheet({ id: c.id })} aria-label={`Modifica ${c.name}`}>{inner}</button>
-                : <button className="state flex min-h-[72px] w-full items-center gap-4 px-4 py-3" onClick={() => setTab('vault')} aria-label={c.name}>{inner}</button>}
+                ? <button className="state flex min-h-16 w-full items-center gap-4 px-4 py-3" onClick={() => openCategorySheet({ id: c.id })} aria-label={`Modifica ${c.name}`}>{inner}</button>
+                : <button className="state flex min-h-16 w-full items-center gap-4 px-4 py-3" onClick={() => setTab('vault')} aria-label={c.name}>{inner}</button>}
             </li>
           )
         })}
