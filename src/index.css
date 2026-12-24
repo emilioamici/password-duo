@@ -90,14 +90,9 @@ b, strong { font-weight: 500; }
   .icon-btn::after, .chip::after { content: ''; position: absolute; inset: -4px; }
   .chip::after { inset: -8px 0; }
 
-  /* FAB esteso: scorrendo verso il basso il testo si richiude e resta l'icona */
   .fab { @apply inline-flex h-14 min-w-14 items-center justify-center bg-primary-container px-4 text-on-primary-container shadow-elevation-3; border-radius: var(--md-sys-shape-corner-large); }
   .fab:active { border-radius: var(--md-sys-shape-corner-extra-large); }
   @media (hover: hover) { .fab:hover { box-shadow: var(--md-sys-elevation-level3), var(--md-sys-elevation-level1); } }
-  .fab-label { display: grid; grid-template-columns: 1fr; opacity: 1; transition: grid-template-columns var(--md-sys-motion-spring-default-spatial), opacity var(--md-sys-motion-spring-default-effects); }
-  .fab-label > span { @apply overflow-hidden whitespace-nowrap pl-3 text-title-md; min-width: 0; }
-  .fab[data-collapsed] .fab-label { grid-template-columns: 0fr; opacity: 0; }
-  .fab[data-collapsed] .fab-label > span { padding-left: 0; }
 
   /* ── Barra di navigazione su telefono: scorrendo in giù si nasconde e il FAB scende con lei; torna risalendo o con il fuoco da tastiera ── */
   .nav-bar { transition: translate var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-emphasized); }
@@ -172,7 +167,7 @@ b, strong { font-weight: 500; }
   .field > input[type='date']::-webkit-date-and-time-value { text-align: left; min-height: 1.2em; }
 
   .search { @apply flex h-14 items-center gap-3 rounded-full bg-surface-container-high pl-4 pr-2 text-on-surface-variant; transition: background-color var(--md-sys-motion-spring-default-effects); }
-  .search:focus-within { @apply bg-surface-container-highest; outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
+  .search:focus-within { @apply bg-surface-container-highest; outline: 3px solid var(--md-sys-color-secondary); outline-offset: -3px; }
   .search input { @apply h-full min-w-0 flex-1 bg-transparent text-body-lg text-on-surface outline-none placeholder:text-on-surface-variant; }
   .search input::-webkit-search-cancel-button { display: none; }
 
@@ -220,12 +215,10 @@ b, strong { font-weight: 500; }
   .slider:focus-visible::-moz-range-thumb { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
 
   /* ── Barra in alto ─────────────────────────────────────────────────────────────────────────────────────────
-     Stesso colore della pagina, si stacca con un tono più marcato quando la pagina scorre. Il titolo grande sta sotto e scorre via:
-     a quel punto compare quello piccolo nella barra. Il colore arriva ai bordi della colonna anche sugli schermi larghi. */
+     Stesso colore della pagina, si stacca con un tono più marcato quando la pagina scorre.
+     Il colore arriva ai bordi della colonna anche sugli schermi larghi. */
   .app-bar { @apply sticky top-0 z-20 flex items-center gap-2 bg-surface; min-height: calc(64px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); box-shadow: 0 0 0 100vmax var(--md-sys-color-surface); clip-path: inset(0 -100vmax); transition: background-color var(--md-sys-motion-spring-default-effects), box-shadow var(--md-sys-motion-spring-default-effects); }
   :root[data-scrolled] .app-bar { @apply bg-surface-container; box-shadow: 0 0 0 100vmax var(--md-sys-color-surface-container); }
-  .app-bar-title { opacity: 0; transform: translateY(8px); transition: opacity var(--md-sys-motion-spring-default-effects), transform var(--md-sys-motion-spring-default-spatial); }
-  :root[data-collapsed] .app-bar-title { opacity: 1; transform: none; }
 
   /* ── Forme e indicatori Expressive ────────────────────────────────────────────────────────────────────────── */
   .shape { clip-path: var(--md-sys-shape-circle); transition: clip-path var(--md-sys-motion-spring-default-spatial), background-color var(--md-sys-motion-spring-default-effects), color var(--md-sys-motion-spring-default-effects), transform var(--md-sys-motion-spring-default-spatial); }

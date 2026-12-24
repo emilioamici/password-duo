@@ -17,6 +17,25 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.17.0', date: '2026-12-24',
+    it: [
+      'I due gattini sono sempre in alto a sinistra, in tutte le schede.',
+      'In alto ci sono solo icone, come in Money Duo: sincronizzazione (nuvola con la spunta verde quando è tutto salvato), ricerca, filtri, blocco e Impostazioni.',
+      'Su telefono le Impostazioni si aprono dall\'ingranaggio in alto a destra nella Cassaforte, non più dalla barra in basso.',
+      'La ricerca si apre dalla lente; tipo e categoria si scelgono dalla nuova finestra «Filtri».',
+      'Tutte, Comuni, Con alcuni e Personali stanno subito sotto il titolo, con la spunta sulla scelta attiva.',
+      'Se la sincronizzazione ha un problema, toccando la sua icona arrivi direttamente ai dettagli.',
+    ],
+    en: [
+      'The two kittens are always at the top left, in every tab.',
+      'The top bar now has icons only, as in Money Duo: sync (a cloud with a green tick when everything is saved), search, filters, lock and Settings.',
+      'On phones, Settings opens from the gear at the top right of the vault, no longer from the bottom bar.',
+      'Search opens from the magnifying glass; type and category are chosen in the new «Filtri» (Filters) window.',
+      'All, Common, With some and Personal sit right below the title, with a tick on the active choice.',
+      'If sync has a problem, tapping its icon takes you straight to the details.',
+    ],
+  },
+  {
     version: '1.16.0', date: '2026-12-24',
     it: [
       'Ci sono una pagina pubblica che spiega cos\'è Password Duo e le condizioni d\'uso complete, in italiano e in inglese: si aprono dalla pagina della privacy.',

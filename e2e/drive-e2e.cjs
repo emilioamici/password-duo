@@ -66,8 +66,8 @@ const addEntry = async (page, scope, title) => {
 // Impostazioni → apre (se è chiusa) la scheda o sotto-sezione con quel titolo
 const openSection = async (page, title) => { const b = page.locator(`button[aria-expanded]:has-text("${title}")`).first(); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click(); await page.waitForTimeout(250) }
 const openFamily = async (page, invite = true) => { await goTab(page, 'Impostazioni'); await page.waitForTimeout(300); await openSection(page, 'Famiglia'); if (invite) await openSection(page, 'Invita un membro') }
-const sync = async (page) => { await page.click('[aria-label="Sincronizza"]'); await page.waitForTimeout(1500) }
-const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri "]', (els) => els.map((e) => e.getAttribute('aria-label').slice(5)))
+const sync = async (page) => { await page.click('[data-testid=sync-btn]'); await page.waitForTimeout(1500) }
+const titles = async (page) => page.$$eval('[data-testid=entries] li button[aria-label^="Apri "]', (els) => els.map((e) => e.getAttribute('aria-label').slice(5)))
 
 ;(async () => {
   const browser = await chromium.launch()
@@ -161,7 +161,7 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   // una sync lenta NON deve riaprire una cassaforte bloccata nel frattempo
   await addEntry(B.page, 'common', 'Hulu'); await sync(B.page)
   drive.delayMedia = 1800
-  await A.page.click('[aria-label="Sincronizza"]'); await A.page.waitForTimeout(300)
+  await A.page.click('[data-testid=sync-btn]'); await A.page.waitForTimeout(300)
   await A.page.click('[aria-label="Blocca ora"]'); await A.page.waitForSelector('text=Cassaforte bloccata')
   await A.page.waitForTimeout(4500)
   ok(await A.page.locator('text=Cassaforte bloccata').count() === 1 && await A.page.locator('[data-testid=count]').count() === 0, 'una sync lenta non riapre la cassaforte bloccata')
@@ -188,14 +188,17 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   await A.page.fill('[aria-label="Nuova Password di Famiglia"]', 'nuova-famiglia-2027'); await A.page.fill('[aria-label="Ripeti Password di Famiglia"]', 'nuova-famiglia-2027')
   await A.page.locator('form:has([aria-label="Nuova Password di Famiglia"]) button:has-text("Cambia")').click(); await A.page.waitForTimeout(2500)
   drive.blocked.delete('tok-bruno')
-  await B.page.click('[aria-label="Sincronizza"]'); await B.page.waitForSelector('text=La Password di Famiglia è stata cambiata', { timeout: 15000 })
+  // con un problema in corso l'icona porta ai dettagli: da lì si riprova
+  await B.page.click('[data-testid=sync-btn]:is([data-status=error], [data-status=offline])'); await B.page.click('button:has-text("Sincronizza ora")')
+  await B.page.waitForSelector('text=La Password di Famiglia è stata cambiata', { timeout: 15000 })
   ok(await B.page.locator('text=messe da parte').count() > 0, 'Bruno è avvisato che le sue modifiche non sincronizzate sono state messe da parte')
   ok(true, 'Bruno viene bloccato e avvisato del cambio password (nessuna scrittura con la chiave vecchia)')
   // con la sola password personale non basta più: la nuova Password di Famiglia si chiede una volta
   await B.page.fill('[aria-label="Password personale"]', 'personale-bruno-456'); await B.page.click('button:has-text("Sblocca")')
   await B.page.waitForSelector('text=Inserisci la Password di Famiglia', { timeout: 20000 })
   await B.page.fill('[aria-label="Password di Famiglia"]', 'nuova-famiglia-2027')
-  await B.page.click('button:has-text("Sblocca")'); await B.page.waitForSelector('[data-testid=count]', { timeout: 20000 })
+  await B.page.click('button:has-text("Sblocca")'); await B.page.waitForSelector('nav [aria-label="Cassaforte"]', { timeout: 20000 })
+  await goTab(B.page, 'Cassaforte'); await B.page.waitForSelector('[data-testid=count]')
   ok((await titles(B.page)).includes('Segreto di Bruno'), 'con la nuova password Bruno ritrova anche le sue voci personali')
   ok((await titles(B.page)).includes('Offline personale'), 'la voce personale scritta offline prima del cambio password viene recuperata')
   ok(await B.page.locator('text=Recuperate le modifiche').count() > 0, 'Bruno vede l’avviso di recupero')
@@ -207,8 +210,8 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   const rec = JSON.parse(drive.files[fid].content).members.find((m) => m.email === 'bruno@example.com')
   ok(rec && rec.deleted === true && rec.personal === null, 'rimozione: Bruno segnato come rimosso e blocco personale eliminato dal file')
   await A.page.waitForSelector('text=cambia la Password di Famiglia')
-  await goTab(B.page, 'Cassaforte'); await B.page.click('[aria-label="Sincronizza"]'); await B.page.waitForTimeout(1500)
-  ok(await B.page.locator('text=Errore').count() > 0, 'rimozione: Bruno non riesce più a sincronizzare (Errore)')
+  await goTab(B.page, 'Cassaforte'); await B.page.click('[data-testid=sync-btn]'); await B.page.waitForTimeout(1500)
+  ok(await B.page.locator('[data-testid=sync-btn][data-status=error]').count() > 0, 'rimozione: Bruno non riesce più a sincronizzare (Errore)')
   await A.page.screenshot({ path: `${S}/shots/e2e-anna-family2.png` })
   console.log(errs.length ? '\nFALLITI: ' + errs.length + '\n' + errs.join('\n') : '\nTutto ok')
   await browser.close(); process.exit(errs.length ? 1 : 0)

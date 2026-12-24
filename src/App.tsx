@@ -32,9 +32,9 @@ export default function App() {
   // la barra in alto cambia tono quando la pagina è scorsa, e mostra il titolo piccolo quando quello grande è uscito
   useEffect(() => {
     const root = document.documentElement
-    const f = () => { root.toggleAttribute('data-scrolled', window.scrollY > 6); root.toggleAttribute('data-collapsed', window.scrollY > 44) }
+    const f = () => root.toggleAttribute('data-scrolled', window.scrollY > 6)
     f(); window.addEventListener('scroll', f, { passive: true })
-    return () => { window.removeEventListener('scroll', f); root.removeAttribute('data-scrolled'); root.removeAttribute('data-collapsed') }
+    return () => { window.removeEventListener('scroll', f); root.removeAttribute('data-scrolled') }
   }, [])
 
   // prima pagina (nessuna cassaforte) → accesso; sessione Google scaduta → riaccesso; bloccata → sblocco; altrimenti l'app
