@@ -33,6 +33,8 @@ jobs:
       # Le credenziali Google sono facoltative: si possono anche inserire dall'app (Impostazioni).
       - run: npm run build
         env:
+          # Dominio personalizzato: variabile di repository VITE_BASE = / (l'app sta alla radice). Senza, resta /<nome-repo>/.
+          VITE_BASE: ${{ vars.VITE_BASE }}
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
           VITE_GOOGLE_API_KEY: ${{ vars.VITE_GOOGLE_API_KEY }}
           VITE_GOOGLE_APP_ID: ${{ vars.VITE_GOOGLE_APP_ID }}

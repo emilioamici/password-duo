@@ -180,6 +180,18 @@ worker/                            Cloudflare Worker (accesso persistente e pont
 `.github/workflows/deploy.yml` costruisce e pubblica a ogni push su `main`. In *Settings → Pages* imposta **Source: GitHub Actions**.
 `vite.config.ts` calcola il `base` dal nome del repository (`/<repo>/`, oppure `/` se il repo è `<utente>.github.io`); in locale è `/`. Si può forzare con `VITE_BASE`.
 
+### Dominio personalizzato (password-duo.duoapps.it)
+
+Stesso schema di FM Coach: duoapps.it è registrato su Register.it e ha il DNS su Cloudflare. L'ordine conta: finché il passo 3 non è fatto l'app resta su `github.io`.
+
+1. **DNS su Cloudflare**: `CNAME` `password-duo` → `<utente>.github.io`, **solo DNS** (nuvola grigia), altrimenti GitHub non emette il certificato.
+2. **Autorizza il nuovo indirizzo prima di spostare l'app**, senza togliere i vecchi: origine `https://password-duo.duoapps.it` e redirect `https://password-duo-api.duoapps.it/auth/callback` nel client OAuth; sito `https://password-duo.duoapps.it/*` nella chiave API; `https://password-duo.duoapps.it` in `ALLOWED_ORIGINS` del Worker (anche nel tuo `wrangler.toml`, o si perde al prossimo `wrangler deploy`).
+3. **GitHub**, tutto insieme: variabile di repository `VITE_BASE` = `/`; *Settings → Pages → Custom domain* `password-duo.duoapps.it`; rilancia il deploy; poi *Enforce HTTPS*. Con il deploy da Actions il file `CNAME` non serve.
+4. **Worker**: *Settings → Domains & Routes → Custom domain* `password-duo-api.duoapps.it`, poi `VITE_AUTH_URL` = `https://password-duo-api.duoapps.it` e nuovo deploy. Con `workers.dev` Google mostra quell'indirizzo al posto del nome dell'app.
+5. **Google Auth Platform → Branding**: nome `Password Duo`, home `https://password-duo.duoapps.it/info.html` (la pagina iniziale è una schermata di accesso e Google la rifiuta), privacy `…/privacy.html`, condizioni `…/termini.html`, dominio autorizzato `duoapps.it` (verificato in Search Console), nessun logo. Poi *Verifica del branding* e, una volta accettato, *Pubblica branding*.
+
+Cambiando indirizzo il browser riparte da zero: accesso, preferenze, icona sulla Home e dati solo locali non passano dal vecchio al nuovo.
+
 ## Decisioni
 
 - **Un solo file, due tipi di blocco.** Rispetta il requisito di un database condiviso su Drive con voci comuni e personali nello stesso JSON.
