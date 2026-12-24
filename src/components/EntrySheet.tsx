@@ -1,4 +1,4 @@
-import { AlertTriangle, Archive, ArchiveRestore, BellRing,  Copy, ExternalLink, Eye, EyeOff, ImageUp, Pencil, QrCode, Search, Sparkles, Trash2, X } from './symbols'
+import { AlertTriangle, Archive, ArchiveRestore, BellRing,  Copy, ExternalLink, Eye, EyeOff, ImageUp, Pencil, QrCode, Search, Sparkles, Trash2, X } from 'lucide-react'
 import { LoadingIndicator } from './Loading'
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { GENERAL_CATEGORY_ID, type Entry, type EntryKind, type Loc, type Scope, type Visibility } from '../types'
@@ -308,7 +308,7 @@ export function EntrySheet() {
           {(isLogin || (kind === 'wifi' && fv('security') !== 'nopass' && f.password)) && (
             <div>
               <DetailRow label={kind === 'wifi' ? 'Password della rete' : 'Password'} actions={<>
-                <button className="icon-btn" onClick={() => setShowPw((s) => !s)} aria-label={showPw ? 'Nascondi password' : 'Mostra password'}>{showPw ? <EyeOff /> : <Eye />}</button>
+                <button className="icon-btn" onClick={() => setShowPw((s) => !s)} aria-label={showPw ? 'Nascondi password' : 'Mostra password'}>{showPw ? <EyeOff size={20} /> : <Eye size={20} />}</button>
                 <button className="icon-btn icon-btn-tonal" onClick={() => void copy('Password', f.password)} aria-label="Copia password"><Copy size={20} /></button>
               </>}><span className="font-mono" data-testid="pw-value">{showPw ? f.password : '•'.repeat(Math.min(f.password.length || 8, 20))}</span></DetailRow>
               {(showPw || (!!f.password && !f.expired)) && <div className="px-4 pb-3">
@@ -422,7 +422,7 @@ function FieldView({ kind, spec, value, shown, onToggle, onCopy, expiry }: { kin
   return (
     <DetailRow label={spec.label} actions={<>
       {isExpiry && expiry && expiry !== 'ok' && <ExpiryBadge state={expiry} />}
-      {spec.secret && <button className="icon-btn" onClick={onToggle} aria-label={shown ? `Nascondi ${spec.label}` : `Mostra ${spec.label}`}>{shown ? <EyeOff /> : <Eye />}</button>}
+      {spec.secret && <button className="icon-btn" onClick={onToggle} aria-label={shown ? `Nascondi ${spec.label}` : `Mostra ${spec.label}`}>{shown ? <EyeOff size={20} /> : <Eye size={20} />}</button>}
       {!spec.date && !isExpiry && <button className="icon-btn icon-btn-tonal" onClick={() => onCopy(copyValue)} aria-label={`Copia ${spec.label}`}><Copy size={20} /></button>}
     </>}><span className={spec.mono ? 'font-mono' : ''} data-testid={`field-${spec.key}`}>{spec.secret && !shown ? '•'.repeat(Math.min(text.length || 8, 20)) : text}</span></DetailRow>
   )

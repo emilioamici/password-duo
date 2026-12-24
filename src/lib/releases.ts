@@ -17,6 +17,11 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.19.0', date: '2026-12-24',
+    it: ['Le icone di tutta l\'app sono ora le stesse di Money Duo. Funzioni e posizioni non cambiano.'],
+    en: ['Icons across the whole app are now the same as in Money Duo. Features and positions are unchanged.'],
+  },
+  {
     version: '1.18.0', date: '2026-12-24',
     it: [
       'Password Duo ora si trova su password-duo.duoapps.it: il vecchio indirizzo ti porta lì. La prima volta accedi di nuovo con Google, riattiva Face ID o impronta e aggiungi di nuovo l\'icona alla schermata Home.',

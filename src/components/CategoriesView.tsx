@@ -1,4 +1,4 @@
-import { ChevronRight, ShieldCheck } from './symbols'
+import { ChevronRight, ShieldCheck } from 'lucide-react'
 import { useMemo } from 'react'
 import { listItems, liveCategories } from '../lib/entries'
 import { useVault } from '../store/VaultContext'
@@ -40,7 +40,7 @@ export function CategoriesView() {
             <>
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={tonal(c.color)}><I /></span>
               <span className="min-w-0 flex-1 text-left"><span className="block truncate text-body-lg">{c.name}</span><span className="block text-body-md text-on-surface-variant">{n} {n === 1 ? 'voce' : 'voci'}{exp > 0 && ` · ${exp} ${exp === 1 ? 'scaduta' : 'scadute'}`}</span></span>
-              {isOwner && <ChevronRight className="text-on-surface-variant" />}
+              {isOwner && <ChevronRight size={20} className="text-on-surface-variant" />}
             </>
           )
           return (

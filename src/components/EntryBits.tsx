@@ -1,4 +1,4 @@
-import type { Icon as IconType } from './symbols'
+import type { LucideIcon as IconType } from 'lucide-react'
 import type { MemberRec } from '../types'
 import { firstName } from '../lib/entries'
 import { isLogo } from '../lib/logo'

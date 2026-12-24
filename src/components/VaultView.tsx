@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { BellRing, ChevronRight, Copy, Search, SlidersHorizontal, UserRound, Users, X } from './symbols'
+import { BellRing, ChevronRight, Copy, Search, SlidersHorizontal, UserRound, Users, X } from 'lucide-react'
 import { SPRING } from '../lib/motion'
 import { useMemo, useState } from 'react'
 import type { Entry, EntryKind, Scope } from '../types'
@@ -129,9 +129,9 @@ export function VaultView() {
     <>
       <TopBar right={<>
         <SyncButton />
-        <button type="button" className="icon-btn" aria-label="Apri la ricerca" title="Cerca" aria-expanded={searching} onClick={() => setSearching(true)}><Search /></button>
+        <button type="button" className="icon-btn" aria-label="Apri la ricerca" title="Cerca" aria-expanded={searching} onClick={() => setSearching(true)}><Search size={20} /></button>
         <button type="button" className="icon-btn" aria-label={nFilters ? `Filtri, ${nFilters} ${nFilters === 1 ? 'attivo' : 'attivi'}` : 'Filtri'} title="Filtri" data-testid="filter-btn" onClick={() => setFiltering(true)}>
-          <SlidersHorizontal />{nFilters > 0 && <span aria-hidden className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-label-sm text-on-error">{nFilters}</span>}
+          <SlidersHorizontal size={20} />{nFilters > 0 && <span aria-hidden className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-label-sm text-on-error">{nFilters}</span>}
         </button>
         <LockButton />
         <SettingsButton />
@@ -145,7 +145,7 @@ export function VaultView() {
             <input autoFocus type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') closeSearch() }} placeholder="Cerca nella cassaforte" aria-label="Cerca" autoCapitalize="none" autoCorrect="off" />
             {q && <button type="button" className="icon-btn" onClick={() => setQ('')} aria-label="Svuota la ricerca"><X /></button>}
           </div>
-          <button type="button" className="icon-btn -mr-2" onClick={closeSearch} aria-label="Chiudi la ricerca"><X /></button>
+          <button type="button" className="icon-btn -mr-2" onClick={closeSearch} aria-label="Chiudi la ricerca"><X size={20} /></button>
         </div>
       ) : (
         <header className="flex min-h-10 items-baseline gap-2 pt-1">
@@ -184,7 +184,7 @@ export function VaultView() {
               <span className="block text-title-md">{scoreLabel(report.score)}</span>
               <span className="block text-body-md text-on-surface-variant">Salute password · {toFix ? `${toFix} da sistemare` : 'nessun problema'}{nDue ? ` · ${nDue} da cambiare` : ''}</span>
             </span>
-            <ChevronRight className="text-on-surface-variant" />
+            <ChevronRight size={20} className="text-on-surface-variant" />
           </button>
         )}
       </div>

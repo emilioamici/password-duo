@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, CircleAlert, Cloud, CloudOff, Dices, Lock, Plus, RefreshCw, Settings, Tags, Vault, type Icon } from './symbols'
+import { Check, CircleAlert, Cloud, CloudOff, Dices, Lock, Plus, RefreshCw, Settings, Tags, Vault, type LucideIcon as Icon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { TabId } from '../types'
@@ -148,8 +148,8 @@ export function SyncButton() {
   }
   return (
     <button type="button" onClick={() => void tap()} className="icon-btn" aria-label={`Sincronizzazione: ${label}`} title={label} data-testid="sync-btn" data-status={local ? 'local' : status}>
-      {local ? <CloudOff /> : spinning ? <RefreshCw className="animate-spin text-warning" /> : alert ? <CircleAlert className="text-error" />
-        : <span className="relative"><Cloud /><Check size={16} stroke="currentColor" strokeWidth={70} className="absolute -bottom-1 -right-1.5 text-success" /></span>}
+      {local ? <CloudOff size={20} /> : spinning ? <RefreshCw size={20} className="animate-spin text-warning" /> : alert ? <CircleAlert size={20} className="text-error" />
+        : <span className="relative"><Cloud size={20} /><Check size={11} strokeWidth={3.5} className="absolute -bottom-0.5 -right-1 text-success" /></span>}
       {dirty && <span aria-hidden className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-warning" />}
     </button>
   )
@@ -157,13 +157,13 @@ export function SyncButton() {
 
 export function LockButton() {
   const { lock } = useVault()
-  return <button onClick={() => void lock()} className="icon-btn" aria-label="Blocca ora" title="Blocca ora"><Lock /></button>
+  return <button onClick={() => void lock()} className="icon-btn" aria-label="Blocca ora" title="Blocca ora"><Lock size={20} /></button>
 }
 
 /** Ingranaggio in alto a destra nella Cassaforte, solo su telefono: da 600 px Impostazioni è nella navigazione laterale. */
 export function SettingsButton() {
   const { openSettings } = useUi()
-  return <button onClick={() => openSettings()} className="icon-btn medium:hidden" aria-label="Impostazioni" title="Impostazioni" data-testid="settings-btn"><Settings /></button>
+  return <button onClick={() => openSettings()} className="icon-btn medium:hidden" aria-label="Impostazioni" title="Impostazioni" data-testid="settings-btn"><Settings size={20} /></button>
 }
 
 /** Avviso breve in basso (snackbar), sopra la barra di navigazione. */

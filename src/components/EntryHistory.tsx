@@ -1,4 +1,4 @@
-import { Copy, Eye, EyeOff, History, RotateCcw } from './symbols'
+import { Copy, Eye, EyeOff, History, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Entry, EntryVersion } from '../types'
 import { Chevron, Expand } from './ui'

@@ -1,4 +1,4 @@
-import { Check, Copy, RefreshCw } from './symbols'
+import { Check, Copy, RefreshCw } from 'lucide-react'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { DEFAULT_GEN, generatePassword, type GenOptions } from '../services/cryptoService'
 import { copyText } from '../lib/clipboard'

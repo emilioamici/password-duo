@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Copy, Crown, FolderOpen, KeyRound, Mail, Share2, ShieldCheck, UserMinus } from './symbols'
+import { Copy, Crown, FolderOpen, KeyRound, Mail, Share2, ShieldCheck, UserMinus } from 'lucide-react'
 import { LoadingIndicator } from './Loading'
 import { activeMembers } from '../services/vaultModel'
 import { inviteLink } from '../services/invite'

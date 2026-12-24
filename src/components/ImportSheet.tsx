@@ -1,4 +1,4 @@
-import { FileUp, KeyRound } from './symbols'
+import { FileUp, KeyRound } from 'lucide-react'
 import { LoadingIndicator } from './Loading'
 import { useMemo, useRef, useState } from 'react'
 import { FIELDS, SOURCE_NAME, applyMapping, autoMap, categoryFor, detectSource, parseCsv, parseJsonTable, type Field, type Source } from '../lib/csv'

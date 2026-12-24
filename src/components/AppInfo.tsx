@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronRight, Info, Megaphone, SquarePlus, type Icon } from './symbols'
+import { ChevronRight, Info, Megaphone, SquarePlus, type LucideIcon as Icon } from 'lucide-react'
 import { ABOUT, aboutLinks, type AboutLinkId } from '../lib/about'
 import { APP_VERSION, RELEASES } from '../lib/releases'
 import { Accordion, LeadingIcon } from './ui'
@@ -20,7 +20,7 @@ function Row({ icon, title, hint, testid, onClick }: { icon: Icon; title: string
     <button type="button" className="state flex w-full items-center gap-4 px-4 py-3 text-left" data-testid={testid} onClick={onClick}>
       <LeadingIcon icon={icon} />
       <span className="min-w-0 flex-1"><span className="block text-body-lg">{title}</span><span className="block text-body-md text-on-surface-variant">{hint}</span></span>
-      <ChevronRight className="text-on-surface-variant" />
+      <ChevronRight size={20} className="text-on-surface-variant" />
     </button>
   )
 }

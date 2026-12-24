@@ -29,6 +29,8 @@ input, textarea { -webkit-touch-callout: default; }
   input, textarea, select { font-size: 16px !important; }
 }
 button { @apply select-none; }
+/* icone (Lucide): non si stringono accanto a testi lunghi */
+.lucide { flex-shrink: 0; }
 b, strong { font-weight: 500; }
 :focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
 /* dentro gli elenchi, che tagliano ciò che sporge, l'anello sta all'interno */
