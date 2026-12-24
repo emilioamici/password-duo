@@ -1,4 +1,4 @@
-import { Folder, RefreshCw, ShieldCheck, Smartphone, UserRound, Users } from './symbols'
+import { Folder, RefreshCw, ShieldCheck, Smartphone, UserRound, Users } from 'lucide-react'
 import { LoadingIndicator } from './Loading'
 import { useEffect, useRef, useState } from 'react'
 import * as drive from '../services/googleDriveService'

@@ -6,7 +6,7 @@ import { estimateStrength } from '../services/cryptoService'
 import { EASE, SPRING } from '../lib/motion'
 import { scoreRole } from './Loading'
 import { MascotImg } from './Mascots'
-import { AlertTriangle, Check, ChevronDown, ChevronLeft, Eye, EyeOff, X, type Icon } from './symbols'
+import { AlertTriangle, Check, ChevronDown, ChevronLeft, Eye, EyeOff, X, type LucideIcon as Icon } from 'lucide-react'
 
 export function Avatar({ member, size = 32 }: { member?: Pick<MemberRec, 'avatar' | 'color'> | null; size?: number }) {
   return (
@@ -63,7 +63,7 @@ export function Chip({ on, icon, children, className = '', ...rest }: { on: bool
 export function TopBar({ right, onBack }: { right?: ReactNode; onBack?: () => void }) {
   return (
     <div className="app-bar">
-      {onBack && <button type="button" className="icon-btn -ml-2 medium:hidden" aria-label="Indietro" data-testid="settings-back" onClick={onBack}><ChevronLeft /></button>}
+      {onBack && <button type="button" className="icon-btn -ml-2 medium:hidden" aria-label="Indietro" data-testid="settings-back" onClick={onBack}><ChevronLeft size={22} /></button>}
       <span data-testid="top-mascots" className="mr-auto shrink-0"><MascotImg kind="pair" className="h-12 w-auto" /></span>
       <div className="-mr-2 flex shrink-0 items-center">{right}</div>
     </div>
@@ -255,7 +255,7 @@ export function Swatch({ color, on, onPick }: { color: string; on: boolean; onPi
 }
 
 /** Icona a sinistra di una riga delle impostazioni, nel colore principale. */
-export const LeadingIcon = ({ icon: I }: { icon: Icon }) => <I className="shrink-0 text-primary" />
+export const LeadingIcon = ({ icon: I }: { icon: Icon }) => <I size={20} className="shrink-0 text-primary" />
 
 /** Voce a scomparsa di un elenco: da chiusa mostra titolo e riepilogo, aperta anche il dettaglio. */
 export function Accordion({ title, summary, icon, open, onToggle, children }: {
@@ -278,7 +278,7 @@ export function Accordion({ title, summary, icon, open, onToggle, children }: {
 
 /** Freccia di ciò che si apre e si chiude. */
 export const Chevron = ({ open }: { open: boolean }) => (
-  <ChevronDown className={`text-on-surface-variant ${open ? 'rotate-180' : ''}`} style={{ transition: 'transform var(--md-sys-motion-spring-default-spatial)' }} />
+  <ChevronDown size={20} className={`text-on-surface-variant ${open ? 'rotate-180' : ''}`} style={{ transition: 'transform var(--md-sys-motion-spring-default-spatial)' }} />
 )
 
 /** Pulsante a due tocchi per le azioni distruttive: «Elimina» → «Tocca ancora per confermare». */
@@ -348,6 +348,6 @@ export function PasswordInput({ value, onChange, label, placeholder, autoComplet
   return (
     <TextField label={label} helper={helper} error={error} className={mono && show ? 'font-mono' : ''} type={show ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder} autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label={ariaLabel ?? label}
-      trailing={<button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? 'Nascondi password' : 'Mostra password'} className="icon-btn">{show ? <EyeOff /> : <Eye />}</button>} />
+      trailing={<button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? 'Nascondi password' : 'Mostra password'} className="icon-btn">{show ? <EyeOff size={20} /> : <Eye size={20} />}</button>} />
   )
 }

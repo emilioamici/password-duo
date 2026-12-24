@@ -1,4 +1,4 @@
-import { Fingerprint, LockKeyhole, ScanFace } from './symbols'
+import { Fingerprint, LockKeyhole, ScanFace } from 'lucide-react'
 import { LoadingIndicator } from './Loading'
 import { useState } from 'react'
 import { useHoldUpdate } from '../lib/appUpdate'

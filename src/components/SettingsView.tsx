@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronRight, Fingerprint, ScanFace, Cloud, CloudOff, Database, Download, FileUp, KeyRound, Lock, LogOut, Palette, RefreshCw, ShieldCheck, UserRound, Users } from './symbols'
+import { ChevronRight, Fingerprint, ScanFace, Cloud, CloudOff, Database, Download, FileUp, KeyRound, Lock, LogOut, Palette, RefreshCw, ShieldCheck, UserRound, Users } from 'lucide-react'
 import { LoadingIndicator } from './Loading'
 import { activeMembers, verifyPersonalSecret } from '../services/vaultModel'
 import { bioAvailable, bioName, clearBio, enableBio, getBio } from '../lib/biometric'
@@ -236,7 +236,7 @@ export function SettingsView() {
         </Accordion>
 
         <a className="state flex min-h-[72px] w-full items-center gap-4 px-4 py-3 text-left" href={import.meta.env.BASE_URL + 'privacy.html'} target="_blank" rel="noopener" data-testid="privacy-link">
-          <LeadingIcon icon={ShieldCheck} /><span className="flex-1"><span className="block text-title-md">Privacy e contatti</span><span className="block text-body-md text-on-surface-variant">Dove stanno i tuoi dati e come scriverci</span></span><ChevronRight className="text-on-surface-variant" />
+          <LeadingIcon icon={ShieldCheck} /><span className="flex-1"><span className="block text-title-md">Privacy e contatti</span><span className="block text-body-md text-on-surface-variant">Dove stanno i tuoi dati e come scriverci</span></span><ChevronRight size={20} className="text-on-surface-variant" />
         </a>
 
         <Accordion title="Backup e dati" icon={Database} open={!!open.data} onToggle={() => flip('data')} summary="Backup cifrato, importa da Chrome, Bitwarden, KeePass">

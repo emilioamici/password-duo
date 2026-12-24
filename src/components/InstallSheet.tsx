@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, Compass, Download, EllipsisVertical, Share, SquarePlus } from './symbols'
+import { Check, Compass, Download, EllipsisVertical, Share, SquarePlus } from 'lucide-react'
 import { detectPlatform, isInstalled, type Platform } from '../lib/platform'
 import { Segmented, Sheet, SheetClose } from './ui'
 

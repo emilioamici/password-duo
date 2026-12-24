@@ -26,7 +26,7 @@
 - Componenti in `src/components/ui.tsx`: `TextField`, `PasswordInput`, `SelectField`, `TextArea` (con `helper` ed `error`), `Chip`, `Segmented`, `Toggle`, `CheckRow`, `RadioMark`, `Accordion`, `Expand`, `Sheet` (foglio dal basso, dialogo al centro da 600 px; nei moduli `save={{ form: id }}` mette «Salva» in alto a destra); in `Loading.tsx` `LoadingIndicator` e `WavyProgress`. Per le conferme `askConfirm()` (`src/lib/confirm.ts`), mai `window.confirm`.
 - Schermi: `medium:` 600 px, `expanded:` 840 px, `large:` 1200 px. Schede Cassaforte, Generatore, Categorie, Impostazioni: barra in basso su telefono (senza Impostazioni, che si apre dall'ingranaggio in alto nella Cassaforte; si nasconde scorrendo in giù; negli e2e si tocca con `goTab` di `e2e/_nav.cjs`), rail da 600 px, drawer da 1200 px.
 - Barra in alto (`TopBar`, `PageHeader`): i due gattini a sinistra in **tutte** le schede, segno distintivo delle app Duo; a destra solo icone, nell'ordine sincronizzazione (`SyncButton`), azioni della scheda, blocco, Impostazioni. Ricerca e filtri della Cassaforte si aprono da lì.
-- Icone: Material Symbols Rounded in `src/components/symbols.tsx`, file generato da `scripts/generate_symbols.mjs`.
+- Icone: **Lucide** (`lucide-react`), le stesse di Money Duo dove la funzione è la stessa. 24 px nella navigazione, 20 nella barra in alto e nelle righe, 18 dentro pulsanti e chip, 14 nei badge.
 
 ## Altro
 - Testi dell'app in italiano.

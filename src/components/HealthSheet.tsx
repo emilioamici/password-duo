@@ -1,4 +1,4 @@
-import { AlertTriangle, BellRing, CheckCircle2, History, Repeat2, ShieldAlert, ShieldCheck, ShieldQuestion, type Icon } from './symbols'
+import { AlertTriangle, BellRing, CheckCircle2, History, Repeat2, ShieldAlert, ShieldCheck, ShieldQuestion, type LucideIcon as Icon } from 'lucide-react'
 import { LoadingIndicator, WavyProgress, scoreRole } from './Loading'
 import { useState } from 'react'
 import { ISSUE_LABEL, ageDays, reminderOf, reminderText, scoreLabel, type Issue } from '../lib/health'

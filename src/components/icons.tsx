@@ -1,7 +1,7 @@
 import {
   AtSign, Briefcase, Car, CreditCard, Film, Folder, Gamepad2, GraduationCap, Heart, Home, Landmark, Mail, Plane, ShieldCheck,
-  IdCard, KeyRound, ShoppingBag, Smartphone, StickyNote, Tv, Wifi, type Icon,
-} from './symbols'
+  IdCard, KeyRound, ShoppingBag, Smartphone, StickyNote, Tv, Wifi, type LucideIcon as Icon,
+} from 'lucide-react'
 
 /** Icone selezionabili per le categorie (il nome è salvato nel file: non cambiarlo). */
 export const CATEGORY_ICONS: Record<string, Icon> = {

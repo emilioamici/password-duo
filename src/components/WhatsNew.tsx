@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Sparkles } from './symbols'
+import { Sparkles } from 'lucide-react'
 import { APP_VERSION, readSeenVersion, unseenReleases, writeSeenVersion, type Release } from '../lib/releases'
 import { Sheet, SheetClose } from './ui'
 
