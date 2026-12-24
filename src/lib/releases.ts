@@ -17,7 +17,7 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
-    version: '1.15.0', date: '2026-12-24',
+    version: '1.16.0', date: '2026-12-24',
     it: [
       'Ci sono una pagina pubblica che spiega cos\'è Password Duo e le condizioni d\'uso complete, in italiano e in inglese: si aprono dalla pagina della privacy.',
       'Presto Password Duo si sposterà su password-duo.duoapps.it. Quel giorno dovrai accedere di nuovo con Google, riattivare Face ID o impronta e aggiungere di nuovo l\'icona alla schermata Home: tieni a portata di mano la Password di Famiglia e la tua password personale.',
