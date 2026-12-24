@@ -105,11 +105,11 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
     <div className="flex min-h-full flex-col justify-center px-1 py-10">
       <div className="mb-8 text-center">
         <img src={import.meta.env.BASE_URL + 'app-icon.png'} alt="" draggable={false} className="shape shape-cookie mx-auto mb-6 h-44 w-44" />
-        <h1 className="font-brand text-display-md emphasized">Password <span className="text-primary">Duo</span></h1>
+        <h1 className="font-brand text-display-sm emphasized">Password <span className="text-primary">Duo</span></h1>
         <p className="mx-auto mt-2 max-w-xs text-body-lg text-on-surface-variant">La cassaforte di famiglia. Cifrata sul tuo dispositivo, sincronizzata nel tuo Google Drive.</p>
       </div>
 
-      <div className="card fields-outlined space-y-4 p-6">
+      <div className="card space-y-4 p-6">
         {err && <p role="alert" className="notice bg-error-container text-on-error-container">{err}</p>}
 
         {phase === 'login' && reconnect && (

@@ -1,5 +1,6 @@
 // Due dispositivi (Anna = Capofamiglia, Bruno = invitato) contro un Google Drive simulato in memoria.
 const { chromium, devices } = require('playwright')
+const { goTab } = require('./_nav.cjs')
 const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { recursive: true })
 const USERS = { 'tok-anna': { email: 'anna@example.com', name: 'Anna Rossi' }, 'tok-bruno': { email: 'bruno@example.com', name: 'Bruno Rossi' }, 'tok-carla': { email: 'carla@example.com', name: 'Carla Rossi' } }
 const drive = { files: {}, n: 0, delayMedia: 0, blocked: new Set() } // id -> {name, content, version, owner, writers:Set, perms:[]}
@@ -64,7 +65,7 @@ const addEntry = async (page, scope, title) => {
 }
 // Impostazioni → apre (se è chiusa) la scheda o sotto-sezione con quel titolo
 const openSection = async (page, title) => { const b = page.locator(`button[aria-expanded]:has-text("${title}")`).first(); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click(); await page.waitForTimeout(250) }
-const openFamily = async (page, invite = true) => { await page.click('nav [aria-label="Impostazioni"]'); await page.waitForTimeout(300); await openSection(page, 'Famiglia'); if (invite) await openSection(page, 'Invita un membro') }
+const openFamily = async (page, invite = true) => { await goTab(page, 'Impostazioni'); await page.waitForTimeout(300); await openSection(page, 'Famiglia'); if (invite) await openSection(page, 'Invita un membro') }
 const sync = async (page) => { await page.click('[aria-label="Sincronizza"]'); await page.waitForTimeout(1500) }
 const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri "]', (els) => els.map((e) => e.getAttribute('aria-label').slice(5)))
 
@@ -105,13 +106,13 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   const members = JSON.parse(drive.files[fid].content).members
   ok(members.length === 2, 'nessun membro duplicato (' + members.length + ')')
   await addEntry(B.page, 'common', 'Netflix'); await addEntry(B.page, 'personal', 'Segreto di Bruno')
-  await B.page.click('nav [aria-label="Categorie"]'); await B.page.waitForSelector('text=Gestite dal Capofamiglia')
+  await goTab(B.page, 'Categorie'); await B.page.waitForSelector('text=Gestite dal Capofamiglia')
   ok(await B.page.locator('[aria-label="Nuova categoria"]').count() === 0, 'Bruno non vede i controlli delle categorie')
   await openFamily(B.page, false); await B.page.waitForTimeout(400)
   ok(await B.page.locator('[aria-label="Email del familiare"]').count() === 0, 'Bruno non vede il modulo di invito')
-  await B.page.click('nav [aria-label="Cassaforte"]'); await B.page.waitForTimeout(2800)
+  await goTab(B.page, 'Cassaforte'); await B.page.waitForTimeout(2800)
   // ---- Anna sincronizza
-  await A.page.click('nav [aria-label="Cassaforte"]'); await sync(A.page)
+  await goTab(A.page, 'Cassaforte'); await sync(A.page)
   t = await titles(A.page)
   ok(t.includes('Netflix') && t.includes('Wi-Fi Casa') && t.includes('Banca di Anna'), 'Anna riceve Netflix e conserva le sue: ' + JSON.stringify(t))
   ok(!t.includes('Segreto di Bruno'), 'Anna NON vede la voce personale di Bruno')
@@ -122,7 +123,7 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   // ---- voce condivisa solo con alcuni: Anna invita Carla, poi condivide il conto cointestato solo con Bruno
   await openFamily(A.page); await A.page.fill('[aria-label="Email del familiare"]', 'carla@example.com')
   await A.page.click('button:has-text("Invia invito")'); await A.page.waitForTimeout(2500)
-  await A.page.click('nav [aria-label="Cassaforte"]'); await sync(A.page)
+  await goTab(A.page, 'Cassaforte'); await sync(A.page)
   await A.page.click('[aria-label="Nuova voce"]'); await A.page.getByRole('dialog').getByRole('button', { name: 'Con alcuni', exact: true }).click()
   ok(await A.page.locator('[data-testid=share-with] button:has-text("Carla")').isDisabled(), 'Carla non è ancora entrata: non si può ancora scegliere')
   await A.page.click('[data-testid=share-with] button:has-text("Bruno")')
@@ -137,7 +138,7 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   await A.page.locator('#root').getByRole('button', { name: 'Tutte', exact: true }).first().click()
   ok(!drive.files[fid].content.includes('Conto cointestato'), 'nel file su Drive la voce condivisa è cifrata')
   ok(JSON.parse(drive.files[fid].content).version === 2, 'il file con gruppi passa alla versione 2')
-  await B.page.click('nav [aria-label="Cassaforte"]'); await sync(B.page)
+  await goTab(B.page, 'Cassaforte'); await sync(B.page)
   ok((await titles(B.page)).includes('Conto cointestato'), 'Bruno vede la voce condivisa con lui')
   const C = await newDevice(browser, 'tok-carla')
   await C.page.goto('http://localhost:4173/'); await C.page.click('text=Accedi con Google')
@@ -183,7 +184,7 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   await B.page.waitForTimeout(2500); drive.blocked.add('tok-bruno')
   await addEntry(B.page, 'personal', 'Offline personale'); await addEntry(B.page, 'common', 'Offline comune'); await B.page.waitForTimeout(2500)
   // rotazione della Password di Famiglia da parte di Anna → Bruno deve reinserirla
-  await A.page.click('nav [aria-label="Impostazioni"]'); await A.page.waitForTimeout(300); await openSection(A.page, 'Sicurezza')
+  await goTab(A.page, 'Impostazioni'); await A.page.waitForTimeout(300); await openSection(A.page, 'Sicurezza')
   await A.page.fill('[aria-label="Nuova Password di Famiglia"]', 'nuova-famiglia-2027'); await A.page.fill('[aria-label="Ripeti Password di Famiglia"]', 'nuova-famiglia-2027')
   await A.page.locator('form:has([aria-label="Nuova Password di Famiglia"]) button:has-text("Cambia")').click(); await A.page.waitForTimeout(2500)
   drive.blocked.delete('tok-bruno')
@@ -206,7 +207,7 @@ const titles = async (page) => page.$$eval('ul.mt-3 li button[aria-label^="Apri 
   const rec = JSON.parse(drive.files[fid].content).members.find((m) => m.email === 'bruno@example.com')
   ok(rec && rec.deleted === true && rec.personal === null, 'rimozione: Bruno segnato come rimosso e blocco personale eliminato dal file')
   await A.page.waitForSelector('text=cambia la Password di Famiglia')
-  await B.page.click('nav [aria-label="Cassaforte"]'); await B.page.click('[aria-label="Sincronizza"]'); await B.page.waitForTimeout(1500)
+  await goTab(B.page, 'Cassaforte'); await B.page.click('[aria-label="Sincronizza"]'); await B.page.waitForTimeout(1500)
   ok(await B.page.locator('text=Errore').count() > 0, 'rimozione: Bruno non riesce più a sincronizzare (Errore)')
   await A.page.screenshot({ path: `${S}/shots/e2e-anna-family2.png` })
   console.log(errs.length ? '\nFALLITI: ' + errs.length + '\n' + errs.join('\n') : '\nTutto ok')

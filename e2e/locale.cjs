@@ -1,4 +1,5 @@
 const { chromium, devices } = require('playwright')
+const { goTab } = require('./_nav.cjs')
 const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { recursive: true })
 ;(async () => {
   const browser = await chromium.launch()
@@ -96,7 +97,7 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
     await page.click('[aria-label="Apri Altro forum"]'); await del()
     await page.waitForSelector('[data-testid=count]:has-text("2")')
     for (const [name, shot] of [['Generatore', 'generator'], ['Categorie', 'categories'], ['Impostazioni', 'settings']]) {
-      await page.click(`nav [aria-label="${name}"]`); await page.waitForTimeout(500)
+      await goTab(page, name); await page.waitForTimeout(500)
       await page.screenshot({ path: `${S}/shots/${scheme}-6-${shot}.png` })
     }
     // Impostazioni: Famiglia e Info sull'app aperte
@@ -112,7 +113,7 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
     })
     for (const s of ['Netflix', 'Wi-Fi Casa', 'anna@example.com'.replace('anna', 'ZZ'), 'PIN 4321', 'famiglia-segreta']) if (dump.includes(s)) errs.push('PLAINTEXT in cache: ' + s)
     // blocco e sblocco
-    await page.click('nav [aria-label="Cassaforte"]'); await page.waitForTimeout(400)
+    await goTab(page, 'Cassaforte'); await page.waitForTimeout(400)
     await page.click('[aria-label="Blocca ora"]')
     await page.waitForSelector('text=Cassaforte bloccata')
     await page.screenshot({ path: `${S}/shots/${scheme}-7-locked.png` })
@@ -153,7 +154,7 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
       if ((await page.textContent('[data-testid=history-item]')).includes('nuova-password-e2e')) errs.push('la password mostrata senza toccare «Mostra»')
       await closeSheet()
       // backup cifrato: si scarica e si reimporta (tutte le voci sono già presenti → nessun doppione)
-      await page.click('nav [aria-label="Impostazioni"]'); await page.waitForTimeout(300)
+      await goTab(page, 'Impostazioni'); await page.waitForTimeout(300)
       if (!(await page.locator('[data-testid=backup-open]').count())) await page.click('button[aria-expanded]:has-text("Backup e dati")')
       await page.click('[data-testid=backup-open]')
       await page.fill('[aria-label="Password del backup"]', 'backup-e2e-2026'); await page.fill('[aria-label="Ripeti la password del backup"]', 'backup-e2e-2026')
@@ -175,7 +176,7 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
       await page.waitForSelector('[data-testid=import-summary]:has-text("Chrome")')
       await page.screenshot({ path: `${S}/shots/${scheme}-10-import.png` })
       await page.click('button:has-text("Importa 1 voci")')
-      await page.click('nav [aria-label="Cassaforte"]'); await page.waitForSelector('[data-testid=count]:has-text("3")')
+      await goTab(page, 'Cassaforte'); await page.waitForSelector('[data-testid=count]:has-text("3")')
     }
     await page.keyboard.press('Escape'); await page.waitForTimeout(500)
     // altri tipi di voce: carta (numero nascosto, circuito, scadenza), Wi‑Fi con QR, nota sicura
@@ -217,6 +218,13 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
     await page.click('[data-testid=kind-filter] button:has-text("Tutti i tipi")')
     await page.fill('[aria-label="Cerca"]', 'casa-rossi')
     await page.waitForFunction(() => document.querySelectorAll('li [aria-label^="Apri "]').length === 1, null, { timeout: 4000 }).catch(() => errs.push('la ricerca per rete non funziona'))
+    // la barra in basso si nasconde scorrendo in giù e torna risalendo
+    await page.fill('[aria-label="Cerca"]', '')
+    const navTop = () => page.evaluate(() => document.querySelector('.nav-bar').getBoundingClientRect().top - innerHeight)
+    await page.evaluate(() => window.scrollTo(0, 400)); await page.waitForTimeout(700)
+    if (await navTop() < 0) errs.push('design: scorrendo in giù la barra non si nasconde')
+    await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(700)
+    if (await navTop() >= 0) errs.push('design: risalendo la barra non torna')
     // controlli di design
     const checks = await page.evaluate(() => {
       const css = (sel) => getComputedStyle(document.querySelector(sel))
@@ -227,7 +235,7 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
         scrollX: document.documentElement.scrollWidth > innerWidth,
       }
     })
-    if (checks.blur || checks.navHeight !== 64 || checks.font.replace(/["']/g, '') !== 'Google Sans Flex' || !checks.fontLoaded || checks.scrollX) errs.push('design: ' + JSON.stringify(checks))
+    if (checks.blur || checks.navHeight !== 80 || checks.font.replace(/["']/g, '') !== 'Google Sans Flex' || !checks.fontLoaded || checks.scrollX) errs.push('design: ' + JSON.stringify(checks))
     console.log(scheme, JSON.stringify(checks), errs.length ? errs : 'no errors')
     if (errs.some((e) => /design|cronologia|ripristino|backup|PLAINTEXT|Mostra/.test(e))) process.exitCode = 1
     await ctx.close()

@@ -17,7 +17,7 @@ function BrandIcon({ id, size = 16 }: { id: AboutLinkId; size?: number }) {
 /** Riga toccabile che apre un foglio. */
 function Row({ icon, title, hint, testid, onClick }: { icon: Icon; title: string; hint: string; testid: string; onClick: () => void }) {
   return (
-    <button type="button" className="state flex w-full items-center gap-4 px-4 py-3 text-left !bg-surface-container-high" data-testid={testid} onClick={onClick}>
+    <button type="button" className="state flex w-full items-center gap-4 px-4 py-3 text-left" data-testid={testid} onClick={onClick}>
       <LeadingIcon icon={icon} />
       <span className="min-w-0 flex-1"><span className="block text-body-lg">{title}</span><span className="block text-body-md text-on-surface-variant">{hint}</span></span>
       <ChevronRight className="text-on-surface-variant" />
@@ -35,14 +35,14 @@ export function AppInfo({ open, onToggle }: { open: boolean; onToggle: () => voi
       <Accordion title="Info sull’app" icon={Info} open={open} onToggle={onToggle} summary={`Versione ${APP_VERSION}`}>
         <div className="space-y-3" data-testid="app-info">
           <div className="flex items-center gap-4 pb-1">
-            <img src={import.meta.env.BASE_URL + 'pwa-192.png'} alt="" draggable={false} className="h-14 w-14 shrink-0 rounded-lg" />
+            <img src={import.meta.env.BASE_URL + 'pwa-192.png'} alt="" draggable={false} className="h-14 w-14 shrink-0 rounded-md" />
             <div className="min-w-0">
               <p className="text-title-lg">Password Duo</p>
               <p className="text-label-lg text-primary" data-testid="app-version">Versione {APP_VERSION}</p>
               <p className="text-body-md text-on-surface-variant">Le password di famiglia, cifrate nel tuo Google Drive.</p>
             </div>
           </div>
-          <div className="list">
+          <div className="rows">
           <Row icon={Megaphone} title="Novità" hint="Cosa è cambiato negli ultimi aggiornamenti" testid="whatsnew-row" onClick={() => setNews(true)} />
           <Row icon={SquarePlus} title="Aggiungi alla schermata Home" hint="Come installare l'app sul telefono" testid="install-row" onClick={() => setInstall(true)} />
           </div>

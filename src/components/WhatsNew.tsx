@@ -16,7 +16,7 @@ function ReleaseBlock({ r }: { r: Release }) {
 /** Foglio con le novità: dopo un aggiornamento solo quelle nuove, da Impostazioni tutta la cronologia. */
 export function WhatsNewSheet({ releases, onClose }: { releases: Release[]; onClose: () => void }) {
   return (
-    <Sheet open onClose={onClose} kind="dialog" title="Cosa c'è di nuovo" footer={<SheetClose className="btn btn-filled">Ok</SheetClose>}>
+    <Sheet open onClose={onClose} title="Cosa c'è di nuovo" footer={<SheetClose className="btn btn-filled">Ok</SheetClose>}>
       <p className="mb-3 flex items-center gap-2 text-body-sm text-on-surface-variant"><Sparkles size={20} className="text-primary" />Password Duo è stata aggiornata alla versione {APP_VERSION}.</p>
       {releases.map((r) => <ReleaseBlock key={r.version} r={r} />)}
     </Sheet>

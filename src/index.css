@@ -32,7 +32,7 @@ button { @apply select-none; }
 b, strong { font-weight: 500; }
 :focus-visible { outline: 3px solid var(--md-sys-color-secondary); outline-offset: 2px; }
 /* dentro gli elenchi, che tagliano ciò che sporge, l'anello sta all'interno */
-:is(.list, .inset-focus) .state:focus-visible { outline-offset: -3px; }
+:is(.list, .rows, .inset-focus) .state:focus-visible { outline-offset: -3px; }
 
 /* onda (ripple): raggio e forza sono animabili perché registrati; li muove lib/ripple.ts */
 @property --ripple { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
@@ -66,7 +66,8 @@ b, strong { font-weight: 500; }
   :is(.btn, .chip, .icon-btn, .state):disabled { @apply pointer-events-none; color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-content-opacity), transparent); }
 
   /* ── Pulsanti: `btn` + variante (40 px; con `btn-lg` 56 px). Capsula che si squadra quando la premi ────────────────────────────────── */
-  .btn { @apply inline-flex min-h-10 select-none items-center justify-center gap-2 px-4 py-2 text-center text-label-lg; border-radius: 20px; }
+  .btn { @apply inline-flex min-h-10 select-none items-center justify-center gap-2 px-6 py-2 text-center text-label-lg; border-radius: 20px; }
+  .btn:is(.flex-1, .btn-text) { @apply px-3; } /* affiancati o di solo testo: meno margine */
   .btn:active { border-radius: var(--md-sys-shape-corner-small); }
   .btn::after { content: ''; position: absolute; inset: -4px 0; } /* area di tocco da 48 px */
   .btn-lg { @apply min-h-14 px-6 text-title-md; border-radius: 28px; }
@@ -98,6 +99,14 @@ b, strong { font-weight: 500; }
   .fab[data-collapsed] .fab-label { grid-template-columns: 0fr; opacity: 0; }
   .fab[data-collapsed] .fab-label > span { padding-left: 0; }
 
+  /* ── Barra di navigazione su telefono: scorrendo in giù si nasconde e il FAB scende con lei; torna risalendo o con il fuoco da tastiera ── */
+  .nav-bar { transition: translate var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-emphasized); }
+  .fab-float { transition: translate var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-emphasized), border-radius var(--md-sys-motion-spring-fast-spatial), box-shadow var(--md-sys-motion-spring-default-effects); }
+  @media (max-width: 599.98px) {
+    :root[data-nav-hidden]:not(:has(.nav-bar :focus-visible)) .nav-bar { translate: 0 100%; }
+    :root[data-nav-hidden]:not(:has(.nav-bar :focus-visible)) .fab-float { translate: 0 5rem; }
+  }
+
   /* ── Chip ─────────────────────────────────────────────────────────────────────────────────────────────────
      `chip` da solo è un filtro (o una scelta); `chip-assist` è un'azione breve legata al contenuto, con l'icona colorata. */
   .chip { @apply inline-flex h-8 shrink-0 select-none items-center gap-2 whitespace-nowrap border border-outline-variant px-3 text-label-lg text-on-surface-variant; border-radius: var(--md-sys-shape-corner-small); }
@@ -106,66 +115,57 @@ b, strong { font-weight: 500; }
   .chip-assist { @apply pl-2 text-on-surface; }
   .chip-assist:not(:disabled) > svg:first-child { @apply text-primary; }
 
-  /* ── Gruppo di pulsanti collegati (l'evoluzione Expressive del segmented button) ─────────────────────────── */
-  .seg { @apply flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1 bg-surface-container-highest py-2 text-label-lg text-on-surface-variant; border-radius: var(--md-sys-shape-corner-small); }
-  .seg::after { content: ''; position: absolute; inset: -4px 0; }
-  .seg:first-child { border-start-start-radius: 20px; border-end-start-radius: 20px; }
+  /* ── Segmented button: contorno unico, la scelta attiva è tonale con la spunta ─────────────────────────────── */
+  .seg { @apply -ml-px flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1 border border-outline py-2 text-label-lg text-on-surface; }
+  .seg::after { content: ''; position: absolute; inset: -4px 0; } /* area di tocco da 48 px */
+  .seg:first-child { @apply ml-0; border-start-start-radius: 20px; border-end-start-radius: 20px; }
   .seg:last-child { border-start-end-radius: 20px; border-end-end-radius: 20px; }
-  .seg:active { border-radius: var(--md-sys-shape-corner-extra-small); }
-  .seg-on, .seg-on:active { @apply bg-primary text-on-primary; border-radius: 20px; }
+  .seg:focus-visible { outline-offset: -3px; }
+  .seg-on { @apply bg-secondary-container text-on-secondary-container; }
 
   /* ── Card: piena (di base), con contorno, rilevata ───────────────────────────────────────────────────────── */
-  .card { @apply bg-surface-container; border-radius: var(--md-sys-shape-corner-extra-large); }
-  .card-outlined { @apply border border-outline-variant bg-surface; border-radius: var(--md-sys-shape-corner-extra-large); }
-  .card-elevated { @apply bg-surface-container-low shadow-elevation-1; border-radius: var(--md-sys-shape-corner-extra-large); }
+  .card { @apply bg-surface-container; border-radius: var(--md-sys-shape-corner-medium); }
+  .card-outlined { @apply border border-outline-variant bg-surface; border-radius: var(--md-sys-shape-corner-medium); }
+  .card-elevated { @apply bg-surface-container-low shadow-elevation-1; border-radius: var(--md-sys-shape-corner-medium); }
   /* riquadro dentro una card, un foglio o un elenco: un tono più marcato */
-  .panel { @apply bg-surface-container-high p-4; border-radius: var(--md-sys-shape-corner-large-increased); }
+  .panel { @apply bg-surface-container-high p-4; border-radius: var(--md-sys-shape-corner-large); }
 
-  /* elenco segmentato: voci staccate di 2 px, angoli grandi solo all'inizio e alla fine; la voce toccata o aperta si arrotonda */
-  .list { @apply flex flex-col gap-0.5; }
-  .list > *, .list-item { @apply bg-surface-container; border-radius: var(--md-sys-shape-corner-extra-small); transition: border-radius var(--md-sys-motion-spring-fast-spatial), background-color var(--md-sys-motion-spring-default-effects); }
-  .list > :first-child { border-top-left-radius: var(--md-sys-shape-corner-large-increased); border-top-right-radius: var(--md-sys-shape-corner-large-increased); }
-  .list > :last-child { border-bottom-left-radius: var(--md-sys-shape-corner-large-increased); border-bottom-right-radius: var(--md-sys-shape-corner-large-increased); }
-  @media (hover: hover) { .list > :is(.state:hover, :has(> .state:hover)) { border-radius: var(--md-sys-shape-corner-medium); } }
-  .list > :is([data-open], .state:active, :has(> .state:active), :has(> .state:focus-visible)) { border-radius: var(--md-sys-shape-corner-large-increased); }
+  /* elenco: ogni voce è una card, a 8 px dalla vicina */
+  .list { @apply flex flex-col gap-2; }
+  .list > * { @apply bg-surface-container; border-radius: var(--md-sys-shape-corner-medium); }
+  .list > :is(.state:active, :has(> .state:active)) { border-radius: var(--md-sys-shape-corner-large); }
+  /* righe di uno stesso gruppo (dettaglio di una voce, collegamenti): un contenitore solo, divise da una linea */
+  .rows { @apply overflow-hidden bg-surface-container-high; border-radius: var(--md-sys-shape-corner-large); }
+  .rows > * + * { @apply border-t border-outline-variant; }
   .dialog-body .list > * { @apply bg-surface-container-high; }
   .notice { @apply p-4 text-body-md; border-radius: var(--md-sys-shape-corner-large); }
   .badge { @apply inline-flex items-center gap-1 px-2 py-0.5 text-label-sm; border-radius: var(--md-sys-shape-corner-small); }
 
-  /* ── Campi di testo ───────────────────────────────────────────────────────────────────────────────────────
-     Pieni di base; dentro `.fields-outlined` diventano con contorno (la <legend> apre lo spazio per l'etichetta).
+  /* ── Campi di testo ────────────────────────────────────────────────────────────────────────────────────────
+     Con contorno (la <legend> apre lo spazio per l'etichetta), che diventa di 2 px con il fuoco.
      L'etichetta sale quando il campo è attivo o compilato. `data-error` colora bordo, etichetta e testo di aiuto. */
-  .field { @apply relative w-full bg-surface-container-highest; border-radius: 4px 4px 0 0; --line: var(--md-sys-color-on-surface-variant); --accent: var(--md-sys-color-primary); }
-  .field[data-error] { --line: var(--md-sys-color-error); --accent: var(--md-sys-color-error); }
-  .field > :is(input, select, textarea) {
-    @apply block w-full appearance-none bg-transparent px-4 pb-2 pt-6 text-body-lg text-on-surface outline-none; min-height: 56px; border-radius: inherit;
-    box-shadow: inset 0 -1px var(--line); caret-color: var(--accent); transition: box-shadow var(--md-sys-motion-spring-fast-effects), background-color var(--md-sys-motion-spring-default-effects);
-  }
-  .field > textarea { @apply pt-0; margin-top: 0; border-top: 26px solid transparent; }
-  @media (hover: hover) { .field > :is(input, select, textarea):hover:not(:focus) { background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-state-layer-opacity), transparent); } }
-  .field > :is(input, select, textarea):focus { box-shadow: inset 0 -3px var(--accent); }
+  .field { @apply relative w-full; border-radius: var(--md-sys-shape-corner-extra-small); --line: var(--md-sys-color-outline); --hint: var(--md-sys-color-on-surface-variant); --accent: var(--md-sys-color-primary); }
+  .field[data-error] { --line: var(--md-sys-color-error); --hint: var(--md-sys-color-error); --accent: var(--md-sys-color-error); }
+  @media (hover: hover) { .field:not([data-error]):hover { --line: var(--md-sys-color-on-surface); } }
+  .field > :is(input, select, textarea) { @apply block w-full appearance-none bg-transparent px-4 py-4 text-body-lg text-on-surface outline-none; min-height: 56px; border-radius: inherit; caret-color: var(--accent); }
   .field > ::placeholder { color: var(--md-sys-color-on-surface-variant); opacity: 0; transition: opacity var(--md-sys-motion-spring-default-effects); }
   .field > :focus::placeholder { opacity: 1; }
-  .field > label { @apply pointer-events-none absolute left-4 right-4 top-4 truncate text-body-lg; color: var(--line); transform-origin: 0 0; transition: transform var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-standard), color var(--md-sys-motion-spring-default-effects); }
-  .field > :is(input, textarea):is(:focus, :not(:placeholder-shown)) ~ label, .field > select ~ label, .field > input[type='date'] ~ label { transform: translateY(-9px) scale(.75); right: -20%; }
-  .field > input:-webkit-autofill ~ label { transform: translateY(-9px) scale(.75); }
+  .field > label { @apply pointer-events-none absolute left-4 right-4 top-4 truncate text-body-lg; color: var(--hint); transform-origin: 0 0; transition: transform var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-standard), color var(--md-sys-motion-spring-default-effects); }
+  .field > :is(input, textarea):is(:focus, :not(:placeholder-shown)) ~ label, .field > select ~ label, .field > input[type='date'] ~ label { transform: translateY(-24px) scale(.75); right: -20%; }
+  .field > input:-webkit-autofill ~ label { transform: translateY(-24px) scale(.75); right: -20%; }
   .field > :focus ~ label { color: var(--accent); }
   .field-trailing > :is(input, select) { @apply pr-14; }
   .field > .trailing { @apply absolute right-2 top-2; }
   .field > select ~ .trailing { @apply pointer-events-none p-2 text-on-surface-variant; }
   .field option { @apply bg-surface-container text-on-surface; }
-  .field > fieldset { @apply pointer-events-none absolute inset-x-0 bottom-0 hidden min-w-0 px-3; top: -5px; border: 1px solid var(--line); border-radius: inherit; transition: border-color var(--md-sys-motion-spring-default-effects); }
+  .field > fieldset { @apply pointer-events-none absolute inset-x-0 bottom-0 min-w-0 px-3; top: -5px; border: 1px solid var(--line); border-radius: inherit; transition: border-color var(--md-sys-motion-spring-default-effects); }
   .field > fieldset > legend { @apply invisible block h-[11px] max-w-0 overflow-hidden whitespace-nowrap p-0 text-body-sm; transition: max-width var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard); }
   .field > fieldset > legend > span { @apply px-1; }
+  .field > :focus ~ fieldset { border: 2px solid var(--accent); padding-inline: 11px; }
+  .field > :is(input, textarea):is(:focus, :not(:placeholder-shown)) ~ fieldset > legend, .field > select ~ fieldset > legend, .field > input[type='date'] ~ fieldset > legend { max-width: 100%; }
+  .field > input:-webkit-autofill ~ fieldset > legend { max-width: 100%; }
   .field-support { @apply flex gap-2 px-4 pt-1 text-body-sm text-on-surface-variant; }
   .field-support[data-error] { @apply text-error; }
-
-  .fields-outlined .field { background: transparent; border-radius: var(--md-sys-shape-corner-extra-small); }
-  .fields-outlined .field > fieldset { display: block; }
-  .fields-outlined .field > :is(input, select, textarea), .fields-outlined .field > :is(input, select, textarea):focus { @apply py-4; box-shadow: none; }
-  .fields-outlined .field > :focus ~ fieldset { border: 3px solid var(--accent); padding-inline: 10px; }
-  .fields-outlined .field > :is(input, textarea):is(:focus, :not(:placeholder-shown)) ~ label, .fields-outlined .field > select ~ label, .fields-outlined .field > input:-webkit-autofill ~ label { transform: translateY(-24px) scale(.75); right: -20%; }
-  .fields-outlined .field > :is(input, textarea):is(:focus, :not(:placeholder-shown)) ~ fieldset > legend, .fields-outlined .field > select ~ fieldset > legend, .fields-outlined .field > input:-webkit-autofill ~ fieldset > legend { max-width: 100%; }
 
   /* date su iPhone: il campo non ha una larghezza sua e sbordava dal modulo (o restava vuoto e stretto) */
   .field > input[type='date'] { -webkit-appearance: none; min-width: 0; max-width: 100%; text-align: left; }
