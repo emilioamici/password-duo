@@ -17,6 +17,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.18.0', date: '2026-12-24',
+    it: [
+      'Password Duo ora si trova su password-duo.duoapps.it: il vecchio indirizzo ti porta lì. La prima volta accedi di nuovo con Google, riattiva Face ID o impronta e aggiungi di nuovo l\'icona alla schermata Home.',
+      'La pagina che spiega cos\'è Password Duo dice subito che è pubblica e si legge senza accedere.',
+    ],
+    en: [
+      'Password Duo now lives at password-duo.duoapps.it: the old address takes you there. The first time, sign in with Google again, turn Face ID or fingerprint back on and add the icon to your home screen again.',
+      'The page explaining what Password Duo is now says up front that it is public and can be read without signing in.',
+    ],
+  },
+  {
     version: '1.17.0', date: '2026-12-24',
     it: [
       'I due gattini sono sempre in alto a sinistra, in tutte le schede.',
