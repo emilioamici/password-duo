@@ -17,6 +17,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.16.0', date: '2026-12-24',
+    it: [
+      'Ci sono una pagina pubblica che spiega cos\'è Password Duo e le condizioni d\'uso complete, in italiano e in inglese: si aprono dalla pagina della privacy.',
+      'Presto Password Duo si sposterà su password-duo.duoapps.it. Quel giorno dovrai accedere di nuovo con Google, riattivare Face ID o impronta e aggiungere di nuovo l\'icona alla schermata Home: tieni a portata di mano la Password di Famiglia e la tua password personale.',
+      'Se usi la cassaforte solo su questo dispositivo, senza Google Drive, crea prima un backup cifrato: dal nuovo indirizzo i dati salvati qui non si vedono.',
+    ],
+    en: [
+      'There is now a public page explaining what Password Duo is, and the full terms of use, in Italian and English: you can open them from the privacy page.',
+      'Password Duo will soon move to password-duo.duoapps.it. On that day you will need to sign in with Google again, turn Face ID or fingerprint back on and add the icon to your home screen again: keep the Family Password and your personal password at hand.',
+      'If you use the vault only on this device, without Google Drive, create an encrypted backup first: data saved here is not visible from the new address.',
+    ],
+  },
+  {
     version: '1.15.0', date: '2026-12-24',
     it: [
       'Modalità scura senza più la tinta verde: gli sfondi vanno dal nero all\'antracite scuro, come in Money Duo.',
