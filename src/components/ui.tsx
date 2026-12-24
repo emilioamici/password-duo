@@ -5,7 +5,8 @@ import type { MemberRec } from '../types'
 import { estimateStrength } from '../services/cryptoService'
 import { EASE, SPRING } from '../lib/motion'
 import { scoreRole } from './Loading'
-import { AlertTriangle, Check, ChevronDown, Eye, EyeOff, X, type Icon } from './symbols'
+import { MascotImg } from './Mascots'
+import { AlertTriangle, Check, ChevronDown, ChevronLeft, Eye, EyeOff, X, type Icon } from './symbols'
 
 export function Avatar({ member, size = 32 }: { member?: Pick<MemberRec, 'avatar' | 'color'> | null; size?: number }) {
   return (
@@ -32,14 +33,14 @@ export function StrengthBar({ password }: { password: string }) {
   )
 }
 
-/** Scelta fra poche alternative (segmented button): contorno unico, la scelta attiva è tonale con la spunta (con più di 3 voci, su telefono, senza: non c'è posto). */
+/** Scelta fra poche alternative (segmented button): contorno unico, la scelta attiva è tonale con la spunta. Con più di 3 voci i segmenti prendono la larghezza del loro testo, così ci sta anche la spunta. */
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label?: string }) {
   return (
     <div className="flex" role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)}
-          className={`seg ${options.length > 3 ? 'px-1' : 'px-2'} ${value === o.id ? 'seg-on' : ''}`}>
-          {value === o.id && <Check size={18} className={`shrink-0 ${options.length > 3 ? 'hidden medium:block' : 'hidden min-[360px]:block'}`} />}<span className="truncate">{o.label}</span>
+          className={`seg ${options.length > 3 ? '!flex-auto px-1' : 'px-2'} ${value === o.id ? 'seg-on' : ''}`}>
+          {value === o.id && <Check size={18} className="hidden min-[360px]:block" />}<span className="truncate">{o.label}</span>
         </button>
       ))}
     </div>
@@ -56,20 +57,25 @@ export function Chip({ on, icon, children, className = '', ...rest }: { on: bool
 }
 
 /**
- * Barra in alto «medium flexible»: 64 px sempre visibili con le azioni, e sotto il titolo grande, che scorre via con la pagina.
- * Quando non si vede più, il titolo compare in piccolo nella barra.
+ * Barra in alto, uguale in tutte le schede: i due gattini a sinistra (il segno distintivo delle app Duo) e le azioni a destra (icone da 40 px).
+ * Resta visibile e si stacca con un tono più marcato quando la pagina scorre. `onBack` (solo su telefono) aggiunge la freccia per tornare indietro.
  */
-export function PageHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
+export function TopBar({ right, onBack }: { right?: ReactNode; onBack?: () => void }) {
+  return (
+    <div className="app-bar">
+      {onBack && <button type="button" className="icon-btn -ml-2 medium:hidden" aria-label="Indietro" data-testid="settings-back" onClick={onBack}><ChevronLeft /></button>}
+      <span data-testid="top-mascots" className="mr-auto shrink-0"><MascotImg kind="pair" className="h-12 w-auto" /></span>
+      <div className="-mr-2 flex shrink-0 items-center">{right}</div>
+    </div>
+  )
+}
+
+/** Intestazione di una scheda: barra in alto e, sotto, il titolo. */
+export function PageHeader({ title, ...bar }: { title: string; right?: ReactNode; onBack?: () => void }) {
   return (
     <>
-      <div className="app-bar">
-        <span aria-hidden className="app-bar-title min-w-0 flex-1 truncate font-brand text-title-lg emphasized">{title}</span>
-        <div className="-mr-2 flex shrink-0 items-center gap-1">{right}</div>
-      </div>
-      <header className="pb-4">
-        <h1 className="font-brand text-headline-md emphasized">{title}</h1>
-        {subtitle && <p className="truncate text-title-sm text-on-surface-variant">{subtitle}</p>}
-      </header>
+      <TopBar {...bar} />
+      <h1 className="pb-1 pt-1 font-brand text-headline-md emphasized">{title}</h1>
     </>
   )
 }

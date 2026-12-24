@@ -3,9 +3,8 @@ import { useMemo } from 'react'
 import { listItems, liveCategories } from '../lib/entries'
 import { useVault } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
-import { Fab, LockButton, SyncPill } from './Chrome'
+import { Fab, LockButton, SyncButton } from './Chrome'
 import { iconFor, tonal } from './icons'
-import { MascotPeek } from './Mascots'
 import { PageHeader } from './ui'
 
 export function CategoriesView() {
@@ -24,18 +23,16 @@ export function CategoriesView() {
 
   return (
     <>
-      <PageHeader title="Categorie" subtitle={isOwner ? 'Gestite da te' : 'Gestite dal Capofamiglia'} right={<><SyncPill /><LockButton /></>} />
-      <MascotPeek kind="mochi">
-        <div className="flex items-center gap-4 card p-5">
+      <PageHeader title="Categorie" right={<><SyncButton /><LockButton /></>} />
+        <div className="card mt-2 flex items-center gap-4 p-4">
           <ShieldCheck className="shrink-0 text-primary" />
           <div className="min-w-0">
             <p className="text-title-md">{isOwner ? 'Sei il Capofamiglia' : 'Gestite dal Capofamiglia'}</p>
             <p className="text-body-md">{isOwner ? 'Puoi aggiungere, rinominare ed eliminare le categorie. Le voci di una categoria eliminata passano a «Generale».' : 'Puoi usarle per ordinare le tue password, ma solo il Capofamiglia può modificarle.'}</p>
           </div>
         </div>
-      </MascotPeek>
 
-      <ul className="list mt-4">
+      <ul className="list mt-3">
         {cats.map((c) => {
           const I = iconFor(c.icon)
           const { n, exp } = counts.get(c.id) ?? { n: 0, exp: 0 }

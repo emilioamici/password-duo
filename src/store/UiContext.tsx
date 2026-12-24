@@ -6,6 +6,11 @@ export interface EntrySheetState { id?: string; scope?: Scope; /** voce nuova: t
 interface UiCtx {
   tab: TabId
   setTab: (t: TabId) => void
+  /** apre le Impostazioni; con `sync` anche la scheda della sincronizzazione */
+  openSettings: (section?: 'sync') => void
+  /** scheda delle Impostazioni da aprire all'arrivo (si consuma una volta) */
+  settingsSection: 'sync' | null
+  clearSettingsSection: () => void
   entrySheet: EntrySheetState | null
   openEntrySheet: (s: EntrySheetState | null) => void
   categorySheet: { id?: string } | null
@@ -31,11 +36,14 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const [categorySheet, openCategorySheet] = useState<{ id?: string } | null>(null)
   const [importOpen, openImport] = useState(false)
   const [healthOpen, openHealth] = useState(false)
+  const [settingsSection, setSettingsSection] = useState<'sync' | null>(null)
+  const openSettings = useCallback((section?: 'sync') => { setSettingsSection(section ?? null); setTab('settings') }, [])
+  const clearSettingsSection = useCallback(() => setSettingsSection(null), [])
   const [toast, setToast] = useState('')
   const timer = useRef<number | undefined>(undefined)
   const showToast = useCallback((m: string) => {
     setToast(m); window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => setToast(''), 3200)
   }, [])
-  return <Ctx.Provider value={{ tab, setTab, entrySheet, openEntrySheet, categorySheet, openCategorySheet, importOpen, openImport, healthOpen, openHealth, toast, showToast }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ tab, setTab, openSettings, settingsSection, clearSettingsSection, entrySheet, openEntrySheet, categorySheet, openCategorySheet, importOpen, openImport, healthOpen, openHealth, toast, showToast }}>{children}</Ctx.Provider>
 }

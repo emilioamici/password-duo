@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { BellRing, Copy, Search, X } from './symbols'
+import { BellRing, ChevronRight, Copy, Search, SlidersHorizontal, UserRound, Users, X } from './symbols'
 import { SPRING } from '../lib/motion'
 import { useMemo, useState } from 'react'
 import type { Entry, EntryKind, Scope } from '../types'
@@ -9,13 +9,13 @@ import { ISSUE_LABEL, reminderOf, scoreLabel, type EntryHealth, type Issue } fro
 import { KINDS, KIND_ORDER, digits, expiryState, field, kindOf, searchText, summary } from '../lib/kinds'
 import { useVault } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
-import { Fab, LockButton, SyncPill } from './Chrome'
+import { Fab, LockButton, SettingsButton, SyncButton } from './Chrome'
 import { EntryLogo, ExpiryBadge, PeopleTags } from './EntryBits'
 import { KIND_ICONS, autoColor, iconFor } from './icons'
-import { MascotImg, MascotPeek } from './Mascots'
+import { MascotImg } from './Mascots'
 import { ScoreRing } from './HealthSheet'
 import { useHealth } from './useHealth'
-import { Avatar, Chevron, Chip, Expand, PageHeader, Segmented } from './ui'
+import { Avatar, Chevron, Chip, Expand, Segmented, Sheet, SheetClose, TopBar } from './ui'
 
 type Filter = 'all' | Scope
 
@@ -92,6 +92,8 @@ export function VaultView() {
   const { openEntrySheet, openHealth } = useUi()
   const { items, report } = useHealth()
   const [q, setQ] = useState('')
+  const [searching, setSearching] = useState(false)
+  const [filtering, setFiltering] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const [cat, setCat] = useState<string>('all')
   const [who, setWho] = useState<string>('all') // voci condivise: con quale familiare
@@ -119,68 +121,91 @@ export function VaultView() {
   const nShared = items.filter((i) => i.scope === 'shared').length
   const toFix = [...report.byId.values()].filter((h) => h.issues.length).length
   const nDue = report.counts.due
+  const nFilters = (kind === 'all' ? 0 : 1) + (cat === 'all' ? 0 : 1)
+  const clearFilters = () => { setKind('all'); setCat('all') }
+  const closeSearch = () => { setSearching(false); setQ('') }
 
   return (
     <>
-      <PageHeader title="Cassaforte" subtitle={file?.houseName} right={<><SyncPill /><LockButton /></>} />
-      {/* da 1200 px due colonne: elenco a sinistra, riepilogo fisso a destra; altrimenti il riepilogo sta sopra i filtri */}
-      <div className="large:grid large:grid-cols-[minmax(0,1fr)_320px] large:gap-x-6">
-      <div className="search">
-        <Search />
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca nella cassaforte" aria-label="Cerca" autoCapitalize="none" autoCorrect="off" />
-        {q && <button type="button" className="icon-btn" onClick={() => setQ('')} aria-label="Svuota la ricerca"><X /></button>}
-      </div>
+      <TopBar right={<>
+        <SyncButton />
+        <button type="button" className="icon-btn" aria-label="Apri la ricerca" title="Cerca" aria-expanded={searching} onClick={() => setSearching(true)}><Search /></button>
+        <button type="button" className="icon-btn" aria-label={nFilters ? `Filtri, ${nFilters} ${nFilters === 1 ? 'attivo' : 'attivi'}` : 'Filtri'} title="Filtri" data-testid="filter-btn" onClick={() => setFiltering(true)}>
+          <SlidersHorizontal />{nFilters > 0 && <span aria-hidden className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-label-sm text-on-error">{nFilters}</span>}
+        </button>
+        <LockButton />
+        <SettingsButton />
+      </>} />
 
-      {/* riepilogo: quante voci e la salute delle password, in due riquadri affiancati */}
-      <div className="large:sticky large:top-20 large:col-start-2 large:row-span-2 large:row-start-1 large:-mt-11 large:self-start">
-        <MascotPeek kind="mochi" side={report.total > 0 ? 'left' : 'right'}>
-          <div className={`grid gap-2 large:grid-cols-1 ${report.total > 0 ? 'grid-cols-2' : ''}`}>
-            <div className="card p-5">
-              <p className="flex items-baseline gap-2"><span className="font-brand text-display-md text-primary emphasized" data-testid="count">{items.length}</span><span className="text-title-md">{items.length === 1 ? 'voce' : 'voci'}</span></p>
-              <p className="mt-1 text-body-md">{nCommon} comuni, {nShared ? `${nShared} condivise, ` : ''}{items.length - nCommon - nShared} personali</p>
-            </div>
-            {report.total > 0 && (
-              <button className="state card flex flex-col justify-between gap-2 p-5 text-left" onClick={() => openHealth(true)} aria-label="Salute password" data-testid="health-card">
-                <span className="flex w-full flex-wrap items-center gap-x-3 gap-y-1">
-                  <ScoreRing score={report.score} size={64} />
-                  <span className="min-w-0 text-title-md">{scoreLabel(report.score)}</span>
-                </span>
-                <span className="text-body-md">Salute password<span className="block">{toFix ? `${toFix} da sistemare` : 'Nessun problema'}{nDue ? ` · ${nDue} da cambiare` : ''}</span></span>
-              </button>
-            )}
+      {/* la ricerca si apre al posto del titolo */}
+      {searching ? (
+        <div className="flex items-center gap-1 pt-1">
+          <div className="search min-w-0 flex-1">
+            <Search />
+            <input autoFocus type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') closeSearch() }} placeholder="Cerca nella cassaforte" aria-label="Cerca" autoCapitalize="none" autoCorrect="off" />
+            {q && <button type="button" className="icon-btn" onClick={() => setQ('')} aria-label="Svuota la ricerca"><X /></button>}
           </div>
-        </MascotPeek>
-      </div>
+          <button type="button" className="icon-btn -mr-2" onClick={closeSearch} aria-label="Chiudi la ricerca"><X /></button>
+        </div>
+      ) : (
+        <header className="flex min-h-10 items-baseline gap-2 pt-1">
+          <h1 className="font-brand text-headline-md emphasized">Cassaforte</h1>
+          {file?.houseName && <p className="min-w-0 truncate text-title-sm text-on-surface-variant">{file.houseName}</p>}
+        </header>
+      )}
 
-      <div className="min-w-0">
-      <div className="mt-4"><Segmented<Filter> label="Visibilità" value={filter} onChange={setFilter} options={[{ id: 'all', label: 'Tutte' }, { id: 'common', label: 'Comuni' }, { id: 'shared', label: 'Con alcuni' }, { id: 'personal', label: 'Personali' }]} /></div>
+      <div className="mt-3"><Segmented<Filter> label="Visibilità" value={filter} onChange={setFilter} options={[{ id: 'all', label: 'Tutte' }, { id: 'common', label: 'Comuni' }, { id: 'shared', label: 'Con alcuni' }, { id: 'personal', label: 'Personali' }]} /></div>
       {filter === 'shared' && partners.length > 0 && (
         <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 py-1" role="group" aria-label="Condivise con">
           <Chip on={who === 'all'} onClick={() => setWho('all')}>Tutte</Chip>
           {partners.map((m) => <Chip key={m.id} on={who === m.id} icon={<Avatar member={m} size={20} />} onClick={() => setWho(m.id)}>{m.name.split(' ')[0]}</Chip>)}
         </div>
       )}
-      {(kinds.length > 1 || (kinds.length === 1 && kinds[0] !== 'login') || kind !== 'all') && (
-        <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 py-1" role="group" aria-label="Tipo di voce" data-testid="kind-filter">
-          <Chip on={kind === 'all'} onClick={() => setKind('all')}>Tutti i tipi</Chip>
-          {KIND_ORDER.filter((k) => kinds.includes(k) || kind === k).map((k) => { const I = KIND_ICONS[KINDS[k].icon]; return <Chip key={k} on={kind === k} icon={<I size={18} />} onClick={() => setKind(k)}>{KINDS[k].plural}</Chip> })}
-        </div>
-      )}
-      <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 py-1" role="group" aria-label="Categoria">
-        <Chip on={cat === 'all'} onClick={() => setCat('all')}>Tutte le categorie</Chip>
-        {cats.map((c) => { const I = iconFor(c.icon); return <Chip key={c.id} on={cat === c.id} icon={<I size={18} />} onClick={() => setCat(c.id)}>{c.name}</Chip> })}
+
+      {/* da 1200 px due colonne: elenco a sinistra, riepilogo fisso a destra; altrimenti il riepilogo sta sopra l'elenco */}
+      <div className="mt-3 large:grid large:grid-cols-[minmax(0,1fr)_320px] large:gap-x-6">
+      <div className="space-y-3 large:sticky large:top-20 large:col-start-2 large:row-start-1 large:self-start">
+        <section className="overflow-hidden rounded-lg bg-surface-container px-5 py-4" data-testid="vault-summary">
+          <h2 className="text-title-sm text-on-surface-variant">Voci in cassaforte</h2>
+          <p className="mt-1 font-brand text-display-sm emphasized-bold" data-testid="count">{items.length}</p>
+          <dl className={`mt-3 grid border-t border-outline-variant pt-3 ${nShared ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            {([['Comuni', nCommon, Users], ...(nShared ? [['Con alcuni', nShared, null]] : []), ['Personali', items.length - nCommon - nShared, UserRound]] as [string, number, typeof Users | null][]).map(([label, n, I], i) => (
+              <div key={label} className={`flex min-w-0 items-center gap-2.5 ${i ? 'border-l border-outline-variant pl-4' : ''}`}>
+                {I && !nShared && <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${label === 'Comuni' ? 'bg-tertiary-container text-on-tertiary-container' : 'bg-secondary-container text-on-secondary-container'}`}><I size={18} /></span>}
+                <div className="min-w-0"><dt className="truncate text-body-sm text-on-surface-variant">{label}</dt><dd className="text-title-md">{n}</dd></div>
+              </div>
+            ))}
+          </dl>
+        </section>
+        {report.total > 0 && (
+          <button className="state flex w-full items-center gap-4 rounded-lg bg-surface-container px-4 py-3 text-left" onClick={() => openHealth(true)} aria-label="Salute password" data-testid="health-card">
+            <ScoreRing score={report.score} size={48} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-title-md">{scoreLabel(report.score)}</span>
+              <span className="block text-body-md text-on-surface-variant">Salute password · {toFix ? `${toFix} da sistemare` : 'nessun problema'}{nDue ? ` · ${nDue} da cambiare` : ''}</span>
+            </span>
+            <ChevronRight className="text-on-surface-variant" />
+          </button>
+        )}
       </div>
 
+      <div className="mt-3 min-w-0 large:col-start-1 large:row-start-1 large:mt-0">
+      {nFilters > 0 && (
+        <div className="mb-3 flex items-center justify-between rounded-md bg-secondary-container py-1 pl-4 pr-1 text-body-md text-on-secondary-container">
+          <span>{nFilters === 1 ? '1 filtro attivo' : `${nFilters} filtri attivi`}</span>
+          <button className="btn btn-text !text-on-secondary-container" onClick={clearFilters}>Azzera</button>
+        </div>
+      )}
       {shown.length === 0 ? (
-        <div className="card mt-3 px-6 py-12 text-center">
+        <div className="card px-6 py-12 text-center">
           <MascotImg kind="zenitsu" className="mx-auto h-20 w-auto" />
           <p className="mt-4 font-brand text-headline-sm emphasized">{items.length === 0 ? 'La cassaforte è vuota' : 'Nessun risultato'}</p>
-          <p className="text-body-md text-on-surface-variant">{items.length === 0 ? 'Tocca «Nuova voce» per aggiungere la prima password, carta, documento o rete Wi‑Fi.' : 'Prova con un’altra ricerca o un altro filtro.'}</p>
+          <p className="text-body-md text-on-surface-variant">{items.length === 0 ? 'Tocca + per aggiungere la prima password, carta, documento o rete Wi‑Fi.' : 'Prova con un’altra ricerca o un altro filtro.'}</p>
         </div>
       ) : (
         <>
           {active.length > 0 && (
-            <ul className="list mt-3">
+            <ul className="list" data-testid="entries">
               <AnimatePresence initial={false}>{active.map((i) => <EntryCard key={i.entry.id} item={i} health={report.byId.get(i.entry.id)} />)}</AnimatePresence>
             </ul>
           )}
@@ -202,6 +227,27 @@ export function VaultView() {
       )}
       </div>
       </div>
+      <Sheet open={filtering} onClose={() => setFiltering(false)} title="Filtri" footer={
+        <div className="flex w-full gap-2">
+          <button type="button" className="btn btn-tonal" disabled={!nFilters} onClick={clearFilters}>Azzera</button>
+          <SheetClose className="btn btn-filled flex-1">{shown.length === 1 ? 'Mostra 1 voce' : `Mostra ${shown.length} voci`}</SheetClose>
+        </div>
+      }>
+        {(kinds.length > 1 || (kinds.length === 1 && kinds[0] !== 'login') || kind !== 'all') && (
+          <>
+            <p className="label !mt-1">Tipo</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Tipo di voce" data-testid="kind-filter">
+              <Chip on={kind === 'all'} onClick={() => setKind('all')}>Tutti i tipi</Chip>
+              {KIND_ORDER.filter((k) => kinds.includes(k) || kind === k).map((k) => { const I = KIND_ICONS[KINDS[k].icon]; return <Chip key={k} on={kind === k} icon={<I size={18} />} onClick={() => setKind(k)}>{KINDS[k].plural}</Chip> })}
+            </div>
+          </>
+        )}
+        <p className="label first:!mt-1">Categoria</p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Categoria" data-testid="category-filter">
+          <Chip on={cat === 'all'} onClick={() => setCat('all')}>Tutte le categorie</Chip>
+          {cats.map((c) => { const I = iconFor(c.icon); return <Chip key={c.id} on={cat === c.id} icon={<I size={18} />} onClick={() => setCat(c.id)}>{c.name}</Chip> })}
+        </div>
+      </Sheet>
       <Fab compactOnly label="Nuova voce" onClick={() => openEntrySheet({ scope: filter === 'all' ? 'personal' : filter, kind: kind === 'all' ? undefined : kind, with: filter === 'shared' && who !== 'all' ? [who] : undefined })} />
     </>
   )

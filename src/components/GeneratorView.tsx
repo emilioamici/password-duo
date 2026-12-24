@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { useUi } from '../store/UiContext'
 import { GeneratorPanel } from './GeneratorPanel'
-import { LockButton, SyncPill } from './Chrome'
-import { MascotPeek } from './Mascots'
+import { LockButton, SyncButton } from './Chrome'
 import { PageHeader, PasswordInput, StrengthBar } from './ui'
 
 export function GeneratorView() {
@@ -10,12 +9,10 @@ export function GeneratorView() {
   const [check, setCheck] = useState('')
   return (
     <>
-      <PageHeader title="Generatore" subtitle="Password casuali e sicure" right={<><SyncPill /><LockButton /></>} />
-      <MascotPeek kind="zenitsu" side="left">
-        <div className="card p-5">
-          <GeneratorPanel useLabel="Salva come nuova voce" onUse={(pw) => openEntrySheet({ password: pw })} />
-        </div>
-      </MascotPeek>
+      <PageHeader title="Generatore" right={<><SyncButton /><LockButton /></>} />
+      <div className="card mt-2 p-5">
+        <GeneratorPanel useLabel="Salva come nuova voce" onUse={(pw) => openEntrySheet({ password: pw })} />
+      </div>
       <div className="card-outlined mt-4 p-5">
         <p className="font-brand text-title-lg emphasized">Controlla una password</p>
         <p className="mb-3 text-body-md text-on-surface-variant">Resta sul dispositivo: non viene salvata né inviata.</p>

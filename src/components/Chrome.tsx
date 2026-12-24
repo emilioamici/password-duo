@@ -1,6 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Cloud, CloudCheck, CloudOff, Dices, Lock, Plus, Settings, Tags, TriangleAlert, Vault, type Icon } from './symbols'
-import { LoadingIndicator } from './Loading'
+import { Check, CircleAlert, Cloud, CloudOff, Dices, Lock, Plus, RefreshCw, Settings, Tags, Vault, type Icon } from './symbols'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { TabId } from '../types'
@@ -34,14 +33,13 @@ function useHideOnScroll(): void {
   }, [hidden])
 }
 
-/** FAB esteso sopra la barra di navigazione: scorrendo in giù si riduce all'icona; sale quando compare un avviso. Con `compactOnly` da 600 px in su lascia il posto al pulsante della barra laterale. */
+/** FAB sopra la barra di navigazione; sale quando compare un avviso. Con `compactOnly` da 600 px in su lascia il posto al pulsante della barra laterale. */
 export function Fab({ label, onClick, compactOnly = false }: { label: string; onClick: () => void; compactOnly?: boolean }) {
   const { toast } = useUi()
-  const collapsed = useScrollingDown()
   return createPortal(
-    <motion.button initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1, y: toast ? -64 : 0 }} transition={SPRING.fastSpatial} onClick={onClick} aria-label={label} title={label} data-collapsed={collapsed || undefined}
+    <motion.button initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1, y: toast ? -64 : 0 }} transition={SPRING.fastSpatial} onClick={onClick} aria-label={label} title={label}
       className={`fab fab-float !fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-30 medium:bottom-6 medium:right-6 ${compactOnly ? 'medium:!hidden' : ''}`}>
-      <Plus /><span className="fab-label"><span>{label}</span></span>
+      <Plus />
     </motion.button>,
     document.body,
   )
@@ -59,6 +57,9 @@ const Indicator = ({ id }: { id: string }) => (
   <motion.span layoutId={id} className="absolute inset-0 bg-secondary-container" style={{ borderRadius: 28 }} transition={SPRING.defaultSpatial} />
 )
 
+/** Su telefono Impostazioni non sta nella barra in basso: si apre dall'ingranaggio in alto nella Cassaforte (come in Money Duo). */
+const BOTTOM_TABS = TABS.filter((x) => x.id !== 'settings')
+
 /** Punto rosso (badge) sull'icona di Impostazioni quando la sincronizzazione ha bisogno di te. */
 function useNavBadge(): (id: TabId) => string | undefined {
   const { status, meta } = useVault()
@@ -70,19 +71,18 @@ const Dot = () => <span aria-hidden className="absolute -right-0.5 -top-0.5 h-1.
 /** Barra di navigazione (80 px) con icona e nome. Solo su telefono; si nasconde scorrendo in giù. */
 export function BottomNav() {
   const { tab, setTab } = useUi()
-  const badge = useNavBadge()
   useHideOnScroll()
   return (
     <nav aria-label="Sezioni" className="nav-bar fixed inset-x-0 bottom-0 z-40 bg-surface-container medium:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-      <div className="mx-auto grid h-20 max-w-lg grid-cols-4">
-        {TABS.map(({ id, label, icon: I }) => {
+      <div className="mx-auto grid h-20 max-w-lg grid-cols-3">
+        {BOTTOM_TABS.map(({ id, label, icon: I }) => {
           const active = tab === id
           return (
-            <button key={id} onClick={() => setTab(id)} aria-current={active ? 'page' : undefined} aria-label={label} title={badge(id)}
+            <button key={id} onClick={() => setTab(id)} aria-current={active ? 'page' : undefined} aria-label={label}
               className={`nav-tab flex min-w-0 flex-col items-center justify-center gap-1 ${active ? 'text-on-surface' : 'text-on-surface-variant'}`}>
               <span className="relative flex h-8 w-16 items-center justify-center">
                 {active && <Indicator id="nav-bar" />}<span className="nav-item !absolute inset-0 rounded-full" />
-                <span className="relative"><I filled={active} className={active ? 'text-on-secondary-container' : ''} />{badge(id) && <Dot />}</span>
+                <span className="relative"><I className={active ? 'text-on-secondary-container' : ''} /></span>
               </span>
               <span className={`max-w-full truncate text-label-md ${active ? 'emphasized-bold' : ''}`}>{label}</span>
             </button>
@@ -113,7 +113,7 @@ export function SideNav() {
               {/* la pillola: attorno all'icona nella rail; nel drawer, dove il contenitore non è posizionato, riempie tutta la riga */}
               <span className="relative flex h-8 w-14 items-center justify-center large:static large:w-auto">
                 {active && <Indicator id="nav-side" />}<span className="nav-item !absolute inset-0 rounded-full" />
-                <span className="relative"><I filled={active} className={active ? 'text-on-secondary-container' : ''} />{badge(id) && <Dot />}</span>
+                <span className="relative"><I className={active ? 'text-on-secondary-container' : ''} />{badge(id) && <Dot />}</span>
               </span>
               <span className={`relative text-label-md large:text-label-lg ${active ? 'emphasized-bold' : ''}`}>{label}</span>
             </button>
@@ -124,31 +124,33 @@ export function SideNav() {
   )
 }
 
-function timeAgo(ts: number): string {
-  const s = Math.max(0, Math.round((Date.now() - ts) / 1000))
-  if (s < 60) return 'ora'
-  if (s < 3600) return `${Math.floor(s / 60)} min fa`
-  if (s < 86400) return `${Math.floor(s / 3600)} h fa`
-  return `${Math.floor(s / 86400)} g fa`
-}
-
-export function SyncPill() {
+/**
+ * Sincronizzazione, come in Money Duo: solo icona. Nuvola con la spunta verde = tutto salvato; frecce che girano = in corso;
+ * punto esclamativo = accesso scaduto, offline o errore; puntino = modifiche da inviare; nuvola barrata = solo su questo dispositivo.
+ * Al tocco sincronizza (o riconnette se l'accesso è scaduto); se c'è un problema, o senza Drive, apre i dettagli nelle Impostazioni.
+ */
+export function SyncButton() {
   const { status, syncNow, reconnect, meta } = useVault()
-  const base = 'flex h-8 items-center gap-2 rounded-sm border border-outline-variant pl-2 pr-3 text-label-lg'
-  if (meta.mode === 'local') {
-    return <span className={`${base} text-on-surface-variant`}><CloudOff size={18} />Solo locale</span>
+  const { openSettings } = useUi()
+  const [busy, setBusy] = useState(false)
+  const local = meta.mode === 'local' || status === 'local'
+  const spinning = !local && (busy || status === 'syncing')
+  const alert = !local && !spinning && (status === 'auth' || status === 'offline' || status === 'error')
+  const dirty = !local && !spinning && !!meta.dirty
+  const label = local ? 'Solo su questo dispositivo' : spinning ? 'In corso' : status === 'auth' ? 'Riconnetti' : status === 'offline' ? (dirty ? 'Offline, modifiche da inviare' : 'Offline') : status === 'error' ? 'Errore' : dirty ? 'Modifiche da inviare' : 'Tutto sincronizzato'
+  const tap = async () => {
+    if (local || status === 'offline' || status === 'error') { openSettings('sync'); return }
+    if (status === 'auth') { await reconnect(); return }
+    if (busy) return
+    setBusy(true)
+    // le frecce girano almeno 600 ms, così si vede che il tocco è stato preso
+    try { await Promise.all([syncNow(), new Promise((r) => setTimeout(r, 600))]) } finally { setBusy(false) }
   }
-  const map = {
-    local: { icon: <CloudOff size={18} />, text: 'Solo locale', cls: '' },
-    idle: { icon: meta.dirty ? <Cloud size={18} /> : <CloudCheck size={18} />, text: meta.lastSyncAt ? `Sync ${timeAgo(meta.lastSyncAt)}` : 'Sync', cls: 'text-success' },
-    syncing: { icon: <LoadingIndicator size={20} />, text: 'Sync…', cls: '' },
-    offline: { icon: <CloudOff size={18} />, text: 'Offline', cls: 'text-primary' },
-    auth: { icon: <TriangleAlert size={18} />, text: 'Riconnetti', cls: 'text-error' },
-    error: { icon: <TriangleAlert size={18} />, text: 'Errore', cls: 'text-error' },
-  }[status]
   return (
-    <button onClick={() => (status === 'auth' ? void reconnect() : void syncNow())} className={`state ${base} ${map.cls || 'text-on-surface-variant'}`} aria-label="Sincronizza">
-      {map.icon}{map.text}
+    <button type="button" onClick={() => void tap()} className="icon-btn" aria-label={`Sincronizzazione: ${label}`} title={label} data-testid="sync-btn" data-status={local ? 'local' : status}>
+      {local ? <CloudOff /> : spinning ? <RefreshCw className="animate-spin text-warning" /> : alert ? <CircleAlert className="text-error" />
+        : <span className="relative"><Cloud /><Check size={16} stroke="currentColor" strokeWidth={70} className="absolute -bottom-1 -right-1.5 text-success" /></span>}
+      {dirty && <span aria-hidden className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-warning" />}
     </button>
   )
 }
@@ -156,6 +158,12 @@ export function SyncPill() {
 export function LockButton() {
   const { lock } = useVault()
   return <button onClick={() => void lock()} className="icon-btn" aria-label="Blocca ora" title="Blocca ora"><Lock /></button>
+}
+
+/** Ingranaggio in alto a destra nella Cassaforte, solo su telefono: da 600 px Impostazioni è nella navigazione laterale. */
+export function SettingsButton() {
+  const { openSettings } = useUi()
+  return <button onClick={() => openSettings()} className="icon-btn medium:hidden" aria-label="Impostazioni" title="Impostazioni" data-testid="settings-btn"><Settings /></button>
 }
 
 /** Avviso breve in basso (snackbar), sopra la barra di navigazione. */

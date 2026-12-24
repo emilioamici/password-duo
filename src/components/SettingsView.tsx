@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Fingerprint, ScanFace, Cloud, CloudOff, Database, Download, FileUp, KeyRound, Lock, LogOut, Palette, RefreshCw, ShieldCheck, UserRound, Users } from './symbols'
 import { LoadingIndicator } from './Loading'
 import { activeMembers, verifyPersonalSecret } from '../services/vaultModel'
@@ -12,8 +12,7 @@ import { AppearanceCard } from './AppearanceCard'
 import { AppInfo } from './AppInfo'
 import { FamilyCard } from './FamilyCard'
 import { MIN_FAMILY, MIN_PERSONAL } from './Gate'
-import { LockButton, SyncPill } from './Chrome'
-import { MascotPeek } from './Mascots'
+import { LockButton, SyncButton } from './Chrome'
 import { Accordion, ConfirmButton, LeadingIcon, PageHeader, PasswordInput, SelectField, StrengthBar, Toggle } from './ui'
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -144,9 +143,17 @@ function EncryptedBackup() {
 export function SettingsView() {
   const app = useVault()
   const { file, meta, isOwner, user, prefs, setPrefs, status, statusMessage } = app
-  const { openImport, showToast } = useUi()
+  const { openImport, showToast, setTab, settingsSection, clearSettingsSection } = useUi()
   const [open, setOpen] = useState(loadOpen)
   const flip = (k: Section) => setOpen((o) => { const n = { ...o, [k]: !o[k] }; try { localStorage.setItem(OPEN_KEY, JSON.stringify(n)) } catch { /* noop */ } return n })
+  // chi arriva dall'icona di sincronizzazione trova già aperta la sua scheda
+  const syncRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (settingsSection !== 'sync') return
+    clearSettingsSection()
+    setOpen((o) => ({ ...o, sync: true }))
+    window.setTimeout(() => syncRef.current?.scrollIntoView({ block: 'center' }), 350)
+  }, [settingsSection, clearSettingsSection])
   const [themeName, setThemeName] = useState(THEME_NAME[getTheme()])
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
   const guard = async (fn: () => Promise<void>) => { setBusy(true); setErr(''); try { await fn() } catch (e) { setErr(msg(e)) } finally { setBusy(false) } }
@@ -162,9 +169,8 @@ export function SettingsView() {
 
   return (
     <div>
-      <PageHeader title="Impostazioni" subtitle={file?.houseName} right={<><SyncPill /><LockButton /></>} />
-      <MascotPeek kind="pair">
-        <div className="list">
+      <PageHeader title="Impostazioni" onBack={() => setTab('vault')} right={<><SyncButton /><LockButton /></>} />
+        <div className="list mt-2">
           <Accordion title="Aspetto" icon={Palette} open={!!open.look} onToggle={() => flip('look')} summary={themeName}>
             <AppearanceCard onChange={(t) => setThemeName(THEME_NAME[t])} />
           </Accordion>
@@ -174,6 +180,7 @@ export function SettingsView() {
           <FamilyCard />
         </Accordion>
 
+        <div ref={syncRef}>
         <Accordion title="Sincronizzazione e account" icon={Cloud} open={!!open.sync} onToggle={() => flip('sync')}
           summary={`${syncLabel}${user?.email ? ` · ${user.email}` : ''}`}>
           <div className="mb-3 flex items-center gap-3">
@@ -204,6 +211,7 @@ export function SettingsView() {
             <p className="mt-2 px-1 text-body-sm text-on-surface-variant">{drive ? 'Le password restano cifrate su Drive; qui viene rimossa la copia locale.' : 'Attenzione: in modalità solo locale cancella la cassaforte da questo dispositivo. Esporta prima un backup.'}</p>
           </div>
         </Accordion>
+        </div>
 
         <Accordion title="Sicurezza" icon={Lock} open={!!open.security} onToggle={() => flip('security')} summary={`Blocco dopo ${prefs.autoLockMin} min${prefs.lockOnHide ? ' · e in background' : ''}`}>
           <div className="space-y-4">
@@ -244,7 +252,6 @@ export function SettingsView() {
 
         <AppInfo open={!!open.about} onToggle={() => flip('about')} />
         </div>
-      </MascotPeek>
 
       <p className="mt-4 flex gap-3 px-4 pb-4 text-body-sm text-on-surface-variant"><KeyRound size={20} />Le password sono cifrate su questo dispositivo prima di partire: su Google Drive, nella copia locale e nel server Cloudflare (se attivo) non c’è mai testo in chiaro. Nessun dato è nel repository del codice.</p>
     </div>
