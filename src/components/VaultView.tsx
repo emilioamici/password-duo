@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { BellRing, ChevronRight, Copy, Search, SlidersHorizontal, UserRound, Users, X } from 'lucide-react'
+import { BellRing, ChevronRight, CreditCard, IdCard, KeyRound, Search, ShieldCheck, SlidersHorizontal, UserRound, Users, Wifi, X, type LucideIcon } from 'lucide-react'
 import { SPRING } from '../lib/motion'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Entry, EntryKind, Scope } from '../types'
@@ -19,13 +19,13 @@ import { Chevron, Chip, Expand, Segmented, Sheet, SheetClose, TopBar } from './u
 
 type Filter = 'all' | Scope
 
-/** Pulsanti di copia veloce sotto ogni voce, secondo il tipo (le note sicure non ne hanno). */
-function quickCopies(e: Entry): { what: string; label: string; value: string }[] {
+/** Pulsanti di copia veloce a destra di ogni voce, secondo il tipo (le note sicure non ne hanno). */
+function quickCopies(e: Entry): { what: string; label: string; value: string; icon: LucideIcon }[] {
   switch (kindOf(e)) {
-    case 'login': return [{ what: 'Username', label: 'Username', value: e.username }, { what: 'Password', label: 'Password', value: e.password }]
-    case 'card': return [{ what: 'Numero', label: 'Numero', value: digits(field(e, 'number')) }, { what: 'CVV', label: 'CVV', value: field(e, 'cvv') }]
-    case 'identity': return [{ what: 'Numero', label: 'Numero', value: field(e, 'number') }]
-    case 'wifi': return [{ what: 'Nome della rete', label: 'Rete', value: field(e, 'ssid') }, { what: 'Password', label: 'Password', value: e.password }]
+    case 'login': return [{ what: 'Username', label: 'Username', value: e.username, icon: UserRound }, { what: 'Password', label: 'Password', value: e.password, icon: KeyRound }]
+    case 'card': return [{ what: 'Numero', label: 'Numero', value: digits(field(e, 'number')), icon: CreditCard }, { what: 'CVV', label: 'CVV', value: field(e, 'cvv'), icon: ShieldCheck }]
+    case 'identity': return [{ what: 'Numero', label: 'Numero', value: field(e, 'number'), icon: IdCard }]
+    case 'wifi': return [{ what: 'Nome della rete', label: 'Rete', value: field(e, 'ssid'), icon: Wifi }, { what: 'Password', label: 'Password', value: e.password, icon: KeyRound }]
     default: return []
   }
 }
@@ -58,20 +58,16 @@ function EntryCard({ item, health }: { item: Item; health?: EntryHealth }) {
     showToast(ok ? `${what} copiato${what === 'Password' && prefs.clearClipboard ? ' · appunti svuotati tra 30 s' : ''}` : 'Copia non riuscita')
   }
   return (
-    <motion.li layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.92 }} transition={SPRING.defaultSpatial} className="overflow-hidden">
-      <button className={`state flex w-full items-start gap-3 px-4 pt-3 text-left ${quick.length ? 'pb-1.5' : 'pb-3'}`} onClick={() => openEntrySheet({ id: e.id })} aria-label={`Apri ${e.title}`}>
-        <EntryLogo title={kind === 'login' ? e.title : ''} logo={e.logo} color={color} Icon={kind === 'login' ? Icon : KindIcon} dim={!!e.expired} />
+    <motion.li layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.92 }} transition={SPRING.defaultSpatial} className="flex items-center overflow-hidden">
+      <button className="state flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-2 text-left" onClick={() => openEntrySheet({ id: e.id })} aria-label={`Apri ${e.title}`} aria-description={`Categoria ${c.name}`}>
+        <EntryLogo title={kind === 'login' ? e.title : ''} logo={e.logo} color={color} Icon={kind === 'login' ? Icon : KindIcon} size={36} dim={!!e.expired} />
         <span className="min-w-0 flex-1">
-          <span className={`block truncate text-body-lg emphasized ${e.expired ? 'text-on-surface-variant' : ''}`}>{e.title}</span>
-          <span className="block truncate text-body-sm text-on-surface-variant">{summary(e)}</span>
-          <span className="mt-1.5 flex flex-wrap items-center gap-1">
-            <span className="badge bg-surface-container-highest text-on-surface-variant"><Icon size={14} />{c.name}</span>
-            {item.scope === 'personal'
-              ? <span className="badge bg-surface-container-highest text-on-surface-variant">Personale</span>
-              : <>
-                {item.scope === 'common' && <span className="badge bg-tertiary-container text-on-tertiary-container">Comune</span>}
-                {item.people.length ? <PeopleTags people={item.people} /> : item.scope === 'shared' && <span className="badge bg-surface-container-highest text-on-surface-variant">Solo tu</span>}
-              </>}
+          <span className={`block truncate text-body-lg leading-5 emphasized ${e.expired ? 'text-on-surface-variant' : ''}`}>{e.title}</span>
+          <span className="flex items-center gap-1.5 text-body-md text-on-surface-variant" title={`Categoria ${c.name}`}><Icon size={14} aria-hidden /><span className="truncate">{summary(e)}</span></span>
+          {/* badge solo quando dicono qualcosa: una voce personale senza problemi resta su due righe */}
+          <span className="mt-1 flex flex-wrap items-center gap-1 empty:hidden">
+            {item.scope === 'common' && <span className="badge bg-tertiary-container text-on-tertiary-container">Comune</span>}
+            {item.scope !== 'personal' && (item.people.length ? <PeopleTags people={item.people} /> : item.scope === 'shared' && <span className="badge bg-surface-container-highest text-on-surface-variant">Solo tu</span>)}
             {e.expired && <span className="badge bg-error-container text-on-error-container">{kind === 'login' ? 'Scaduto' : 'Non più in uso'}</span>}
             {!e.expired && exp && exp !== 'ok' && <ExpiryBadge state={exp} />}
             <HealthTags item={item} health={health} />
@@ -79,9 +75,9 @@ function EntryCard({ item, health }: { item: Item; health?: EntryHealth }) {
         </span>
       </button>
       {quick.length > 0 && (
-        <div className="flex flex-wrap gap-2 pb-3 pl-[68px] pr-4 pt-1">
-          {quick.map((q) => <button key={q.label} className="chip chip-assist" onClick={() => void copy(q.what, q.value)} disabled={!q.value} aria-label={`Copia ${q.label.toLowerCase()}`} title={`Copia ${q.label.toLowerCase()}`}><Copy size={18} />{q.label}</button>)}
-        </div>
+        <span className="flex shrink-0 items-center pr-2">
+          {quick.map(({ what, label, value, icon: I }) => <button key={label} className="icon-btn" onClick={() => void copy(what, value)} disabled={!value} aria-label={`Copia ${label.toLowerCase()}`} title={`Copia ${label.toLowerCase()}`}><I size={20} /></button>)}
+        </span>
       )}
     </motion.li>
   )
