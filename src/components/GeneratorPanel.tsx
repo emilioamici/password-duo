@@ -65,7 +65,7 @@ export function GeneratorPanel({ onUse, useLabel = 'Usa questa password' }: { on
           <Chip key={k} on={opts[k]} role="switch" aria-checked={opts[k]} aria-pressed={undefined} className="justify-center font-mono !gap-1 !px-1" onClick={() => change({ [k]: !opts[k] })}>{label}</Chip>
         ))}
       </div>
-      {onUse && <button className="btn btn-filled w-full btn-lg" onClick={() => onUse(pw)}>{useLabel}</button>}
+      {onUse && <button className="btn btn-filled w-full" onClick={() => onUse(pw)}>{useLabel}</button>}
     </div>
   )
 }

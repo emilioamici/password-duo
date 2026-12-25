@@ -111,7 +111,7 @@ export function ImportSheet() {
           <ul className="space-y-2 panel text-body-md text-on-surface-variant">
             {HOW.map((h) => <li key={h.name}><b className="text-on-surface">{h.name}</b>: {h.how}</li>)}
           </ul>
-          <button className="btn btn-filled btn-lg w-full" onClick={() => input.current?.click()}><FileUp size={18} />Scegli file CSV o JSON</button>
+          <button className="btn btn-filled w-full" onClick={() => input.current?.click()}><FileUp size={18} />Scegli file CSV o JSON</button>
           <input ref={input} type="file" accept=".csv,.json,text/csv,application/json,text/plain" className="hidden" data-testid="import-file" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = '' }} />
           {err && <p role="alert" className="notice bg-error-container text-on-error-container">{err}</p>}
           <p className="notice bg-secondary-container text-on-secondary-container">Poi cancella il file esportato dal vecchio programma: contiene le password in chiaro.</p>

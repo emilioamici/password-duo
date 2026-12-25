@@ -10,12 +10,12 @@ export function GeneratorView() {
   return (
     <>
       <PageHeader title="Generatore" right={<><SyncButton /><LockButton /></>} />
-      <div className="card mt-2 p-5">
+      <div className="card p-4">
         <GeneratorPanel useLabel="Salva come nuova voce" onUse={(pw) => openEntrySheet({ password: pw })} />
       </div>
-      <div className="card-outlined mt-4 p-5">
-        <p className="font-brand text-title-lg emphasized">Controlla una password</p>
-        <p className="mb-3 text-body-md text-on-surface-variant">Resta sul dispositivo: non viene salvata né inviata.</p>
+      <div className="card mt-3 p-4">
+        <p className="text-title-md">Controlla una password</p>
+        <p className="mb-3 text-body-sm text-on-surface-variant">Resta sul dispositivo: non viene salvata né inviata.</p>
         <PasswordInput value={check} onChange={setCheck} mono label="Password da controllare" placeholder="Incolla o scrivi una password" />
         <div className="mt-3"><StrengthBar password={check} /></div>
         {check && <button className="btn btn-outlined mt-3 w-full" onClick={() => openEntrySheet({ password: check })}>Salva come nuova voce</button>}

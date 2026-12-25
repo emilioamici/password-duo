@@ -33,14 +33,14 @@ export function StrengthBar({ password }: { password: string }) {
   )
 }
 
-/** Scelta fra poche alternative (segmented button): contorno unico, la scelta attiva è tonale con la spunta. Con più di 3 voci i segmenti prendono la larghezza del loro testo, così ci sta anche la spunta. */
+/** Scelta fra poche alternative (segmented button), lo stesso di Money Duo: contorno unico, segmenti uguali divisi da linee, la scelta attiva è tonale con la spunta. */
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label?: string }) {
   return (
-    <div className="flex" role="group" aria-label={label}>
+    <div className="segmented no-scrollbar" role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)}
-          className={`seg ${options.length > 3 ? '!flex-auto px-1' : 'px-2'} ${value === o.id ? 'seg-on' : ''}`}>
-          {value === o.id && <Check size={18} className="hidden min-[360px]:block" />}<span className="truncate">{o.label}</span>
+          className={`seg ${value === o.id ? 'seg-on' : ''}`}>
+          {value === o.id && <Check size={18} />}{o.label}
         </button>
       ))}
     </div>
@@ -64,8 +64,8 @@ export function TopBar({ right, onBack }: { right?: ReactNode; onBack?: () => vo
   return (
     <div className="app-bar">
       {onBack && <button type="button" className="icon-btn -ml-2 medium:hidden" aria-label="Indietro" data-testid="settings-back" onClick={onBack}><ChevronLeft size={22} /></button>}
-      <span data-testid="top-mascots" className="mr-auto shrink-0"><MascotImg kind="pair" className="h-12 w-auto" /></span>
-      <div className="-mr-2 flex shrink-0 items-center">{right}</div>
+      <span data-testid="top-mascots" className="mr-auto shrink-0"><MascotImg kind="pair" className="h-11 w-auto" /></span>
+      <div className="flex shrink-0 items-center gap-0.5">{right}</div>
     </div>
   )
 }
@@ -75,7 +75,7 @@ export function PageHeader({ title, ...bar }: { title: string; right?: ReactNode
   return (
     <>
       <TopBar {...bar} />
-      <h1 className="pb-1 pt-1 font-brand text-headline-md emphasized">{title}</h1>
+      <h1 className="pb-3 pt-2 font-brand text-headline-md emphasized">{title}</h1>
     </>
   )
 }
@@ -184,16 +184,16 @@ export function Sheet({ open, onClose, title, children, footer, save, onCancel }
           <SheetCloseCtx.Provider value={close}>
             {form === 'bottom' && (
               <div className="flex cursor-grab touch-none justify-center pb-3 pt-4" data-testid="sheet-handle" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-                <div className="h-1 w-8 rounded-full bg-on-surface-variant" />
+                <div className="h-1 w-8 rounded-full bg-on-surface-variant opacity-40" />
               </div>
             )}
             <div className={`flex min-h-14 items-center gap-2 pb-2 ${c.save ? 'pl-3 pr-6' : 'pl-6 pr-3'} ${form === 'bottom' ? '' : 'pt-4'}`}>
               {c.save && closeButton}
-              <h2 className="min-w-0 flex-1 truncate font-brand text-title-lg emphasized">{c.title}</h2>
+              <h2 className="min-w-0 flex-1 truncate font-brand text-title-lg">{c.title}</h2>
               {c.save ? <button type="submit" form={c.save.form} disabled={c.save.disabled} className="btn btn-filled"><Check size={18} />Salva</button> : closeButton}
             </div>
             <div className="dialog-body min-h-0 flex-1 overflow-y-auto px-6 pb-6">{c.children}</div>
-            {c.footer && <div className="flex justify-end px-6 pt-3" style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}>{c.footer}</div>}
+            {c.footer && <div className="flex justify-end border-t border-outline-variant px-6 pt-4" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>{c.footer}</div>}
           </SheetCloseCtx.Provider>
         </motion.div>
       </motion.div>
@@ -241,9 +241,6 @@ export function CheckRow({ checked, onChange, label, hint, className = '' }: { c
   )
 }
 
-/** Segno del pulsante di opzione, dentro una riga con `role="radio"` e classe `control-row`. */
-export const RadioMark = ({ on }: { on: boolean }) => <span className="control" data-on={on || undefined} aria-hidden><span className="radio" /></span>
-
 /** Campione di colore: quello scelto diventa un quadrato arrotondato con la spunta. */
 export function Swatch({ color, on, onPick }: { color: string; on: boolean; onPick: () => void }) {
   return (
@@ -263,15 +260,15 @@ export function Accordion({ title, summary, icon, open, onToggle, children }: {
 }) {
   return (
     <section className="overflow-hidden" data-open={open || undefined}>
-      <button type="button" onClick={onToggle} aria-expanded={open} className="state flex min-h-16 w-full items-center gap-4 px-4 py-3 text-left">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="state flex min-h-14 w-full items-center gap-4 px-4 py-3 text-left">
         <LeadingIcon icon={icon} />
         <span className="min-w-0 flex-1">
-          <span className={`block text-title-md ${open ? 'emphasized-bold' : ''}`}>{title}</span>
-          {summary && !open && <span className="block truncate text-body-md text-on-surface-variant">{summary}</span>}
+          <span className="block text-title-md">{title}</span>
+          {summary && !open && <span className="block truncate text-body-sm text-on-surface-variant">{summary}</span>}
         </span>
         <Chevron open={open} />
       </button>
-      <Expand open={open}><div className="px-4 pb-5 pt-2">{children}</div></Expand>
+      <Expand open={open}><div className="border-t border-outline-variant p-4">{children}</div></Expand>
     </section>
   )
 }

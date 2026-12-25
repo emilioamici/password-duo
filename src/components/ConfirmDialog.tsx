@@ -25,7 +25,7 @@ export function ConfirmHost() {
         className="relative w-full min-w-[280px] max-w-[400px] rounded-xl bg-surface-container-high p-6 shadow-elevation-3"
         onKeyDown={trapTab}
         initial={{ opacity: 0, scale: 0.85, y: -24 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={SPRING.defaultSpatial}>
-        <h2 id="confirm-title" className="font-brand text-headline-sm emphasized">{req.title}</h2>
+        <h2 id="confirm-title" className="font-brand text-headline-sm">{req.title}</h2>
         <p id="confirm-text" className="mt-4 text-body-md text-on-surface-variant">{req.text}</p>
         <div className="mt-6 flex justify-end gap-2">
           <button ref={cancel} type="button" className="btn btn-text" onClick={() => req.done(false)}>Annulla</button>

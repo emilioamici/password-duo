@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { ChevronRight, Info, Megaphone, SquarePlus, type LucideIcon as Icon } from 'lucide-react'
+import { Info, Megaphone, SquarePlus, type LucideIcon as Icon } from 'lucide-react'
 import { ABOUT, aboutLinks, type AboutLinkId } from '../lib/about'
 import { APP_VERSION, RELEASES } from '../lib/releases'
-import { Accordion, LeadingIcon } from './ui'
+import { Accordion } from './ui'
 import { InstallSheet } from './InstallSheet'
 import { WhatsNewSheet } from './WhatsNew'
 
@@ -15,12 +15,12 @@ function BrandIcon({ id, size = 16 }: { id: AboutLinkId; size?: number }) {
 }
 
 /** Riga toccabile che apre un foglio. */
-function Row({ icon, title, hint, testid, onClick }: { icon: Icon; title: string; hint: string; testid: string; onClick: () => void }) {
+function Row({ icon: I, title, hint, testid, onClick }: { icon: Icon; title: string; hint: string; testid: string; onClick: () => void }) {
   return (
-    <button type="button" className="state flex w-full items-center gap-4 px-4 py-3 text-left" data-testid={testid} onClick={onClick}>
-      <LeadingIcon icon={icon} />
-      <span className="min-w-0 flex-1"><span className="block text-body-lg">{title}</span><span className="block text-body-md text-on-surface-variant">{hint}</span></span>
-      <ChevronRight size={20} className="text-on-surface-variant" />
+    <button type="button" className="state flex w-full items-center gap-2.5 rounded-lg bg-surface p-3 text-left" data-testid={testid} onClick={onClick}>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary"><I size={18} /></span>
+      <span className="min-w-0 flex-1"><span className="block text-title-sm emphasized-bold">{title}</span><span className="block text-body-sm text-on-surface-variant">{hint}</span></span>
+      <span className="shrink-0 rounded-full bg-secondary-container px-3 py-2 text-label-md text-on-secondary-container">Apri</span>
     </button>
   )
 }
@@ -35,19 +35,17 @@ export function AppInfo({ open, onToggle }: { open: boolean; onToggle: () => voi
       <Accordion title="Info sull’app" icon={Info} open={open} onToggle={onToggle} summary={`Versione ${APP_VERSION}`}>
         <div className="space-y-3" data-testid="app-info">
           <div className="flex items-center gap-4 pb-1">
-            <img src={import.meta.env.BASE_URL + 'pwa-192.png'} alt="" draggable={false} className="h-14 w-14 shrink-0 rounded-md" />
+            <img src={import.meta.env.BASE_URL + 'pwa-192.png'} alt="" draggable={false} className="h-14 w-14 shrink-0 rounded-lg" />
             <div className="min-w-0">
-              <p className="text-title-lg">Password Duo</p>
+              <p className="text-title-lg emphasized">Password Duo</p>
               <p className="text-label-lg text-primary" data-testid="app-version">Versione {APP_VERSION}</p>
               <p className="text-body-md text-on-surface-variant">Le password di famiglia, cifrate nel tuo Google Drive.</p>
             </div>
           </div>
-          <div className="rows">
           <Row icon={Megaphone} title="Novità" hint="Cosa è cambiato negli ultimi aggiornamenti" testid="whatsnew-row" onClick={() => setNews(true)} />
           <Row icon={SquarePlus} title="Aggiungi alla schermata Home" hint="Come installare l'app sul telefono" testid="install-row" onClick={() => setInstall(true)} />
-          </div>
           {(ABOUT.author.trim() !== '' || links.length > 0) && (
-            <div className="space-y-3 panel" data-testid="app-author">
+            <div className="space-y-3 rounded-lg bg-surface p-3" data-testid="app-author">
               {ABOUT.author.trim() !== '' && <div><p className="text-body-md text-on-surface-variant">Creata da</p><p className="text-body-lg">{ABOUT.author}</p></div>}
               {links.length > 0 && (
                 <div className="grid grid-cols-1 gap-2 min-[520px]:grid-cols-3">

@@ -170,7 +170,7 @@ export function SettingsView() {
   return (
     <div>
       <PageHeader title="Impostazioni" onBack={() => setTab('vault')} right={<><SyncButton /><LockButton /></>} />
-        <div className="list mt-2">
+        <div className="stack">
           <Accordion title="Aspetto" icon={Palette} open={!!open.look} onToggle={() => flip('look')} summary={themeName}>
             <AppearanceCard onChange={(t) => setThemeName(THEME_NAME[t])} />
           </Accordion>
@@ -235,8 +235,8 @@ export function SettingsView() {
           </div>
         </Accordion>
 
-        <a className="state flex min-h-[72px] w-full items-center gap-4 px-4 py-3 text-left" href={import.meta.env.BASE_URL + 'privacy.html'} target="_blank" rel="noopener" data-testid="privacy-link">
-          <LeadingIcon icon={ShieldCheck} /><span className="flex-1"><span className="block text-title-md">Privacy e contatti</span><span className="block text-body-md text-on-surface-variant">Dove stanno i tuoi dati e come scriverci</span></span><ChevronRight size={20} className="text-on-surface-variant" />
+        <a className="state flex min-h-14 w-full items-center gap-4 px-4 py-3 text-left" href={import.meta.env.BASE_URL + 'privacy.html'} target="_blank" rel="noopener" data-testid="privacy-link">
+          <LeadingIcon icon={ShieldCheck} /><span className="flex-1"><span className="block text-title-md">Privacy e contatti</span><span className="block text-body-sm text-on-surface-variant">Dove stanno i tuoi dati e come scriverci</span></span><ChevronRight size={20} className="text-on-surface-variant" />
         </a>
 
         <Accordion title="Backup e dati" icon={Database} open={!!open.data} onToggle={() => flip('data')} summary="Backup cifrato, importa da Chrome, Bitwarden, KeePass">
