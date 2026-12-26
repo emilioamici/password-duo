@@ -65,16 +65,16 @@ export function UnlockScreen() {
   return (
     <div className="flex min-h-full flex-col justify-center px-1 py-10">
       <div className="mb-6 text-center">
-        <MascotImg kind="pair" className="mx-auto h-32 w-auto" />
-        <h1 className="mt-4 font-brand text-headline-lg emphasized">{setup ? 'Benvenuto!' : 'Cassaforte bloccata'}</h1>
-        <p className="mt-2 flex items-center justify-center gap-2 text-body-lg text-on-surface-variant">{me && <Avatar member={me} size={24} />}{file?.houseName}{me ? ` · ${me.name}` : ''}</p>
+        <MascotImg kind={setup ? 'hello' : 'lock'} className="mx-auto w-48" />
+        <h1 className="mt-3 font-brand text-headline-md emphasized">{setup ? 'Benvenuto!' : 'Cassaforte bloccata'}</h1>
+        <p className="mt-2 flex items-center justify-center gap-2 text-body-md text-on-surface-variant">{me && <Avatar member={me} size={24} />}{file?.houseName}{me ? ` · ${me.name}` : ''}</p>
       </div>
-      <form className="card space-y-4 p-6" onSubmit={(e) => { e.preventDefault(); if (!busy && !problem && per && (!needFam || fam)) void submit() }}>
+      <form className="card space-y-4 p-5" onSubmit={(e) => { e.preventDefault(); if (!busy && !problem && per && (!needFam || fam)) void submit() }}>
         {lockReason && <p className="notice bg-secondary-container text-on-secondary-container">{lockReason}</p>}
         {err && <p role="alert" className="notice bg-error-container text-on-error-container">{err}</p>}
         {bio && (
           <div>
-            <button type="button" className="btn btn-filled btn-lg w-full" disabled={busy || (needFam && !fam)} onClick={() => void bioUnlock()}>
+            <button type="button" className="btn btn-filled w-full" disabled={busy || (needFam && !fam)} onClick={() => void bioUnlock()}>
               {busy ? <LoadingIndicator size={20} /> : <BioIcon size={18} />}Sblocca con {bioName(platform)}
             </button>
             <p className="mt-3 text-center text-body-sm text-on-surface-variant">oppure usa la password personale</p>
@@ -86,7 +86,7 @@ export function UnlockScreen() {
         {setup && <PasswordInput value={per2} onChange={setPer2} autoComplete="new-password" label="Ripeti la password" ariaLabel="Ripeti password personale" error={per2 && per !== per2 ? 'Le due password personali non coincidono.' : undefined} />}
         {setup && <p className="px-1 text-body-sm text-on-surface-variant">Usa una frase lunga: chi ha accesso al file potrebbe provare a indovinare una password corta. Se la dimentichi non si recupera.</p>}
         {needFam && !setup && famField}
-        <button type="submit" className={`${bio ? 'btn btn-tonal' : 'btn btn-filled'} btn-lg !mt-5 w-full`} disabled={busy || !per || problem || (needFam && !fam)}>
+        <button type="submit" className={`${bio ? 'btn btn-tonal' : 'btn btn-filled'} !mt-5 w-full`} disabled={busy || !per || problem || (needFam && !fam)}>
           {busy ? <LoadingIndicator size={20} /> : <LockKeyhole size={18} />}{setup ? 'Crea e sblocca' : 'Sblocca'}
         </button>
         {status === 'auth' && <button type="button" className="btn btn-text w-full" onClick={() => setOfflineSkipped(false)}>Riconnetti Google</button>}

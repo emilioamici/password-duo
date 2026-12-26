@@ -2,11 +2,11 @@
  * - zenitsu: gatto scuro (tema scuro)
  * - mochi: gatto bianco e arancione (tema chiaro)
  * - pair: la coppia
+ * - hello, sleep, search, offline, lock: le pose di Money Duo (benvenuto, nulla da mostrare, nessun risultato, connessione da rifare, app bloccata)
  */
-export type Mascot = 'zenitsu' | 'mochi' | 'pair'
-const FILE: Record<Mascot, string> = { zenitsu: 'cats/zenitsu.png', mochi: 'cats/mochi.png', pair: 'cats/pair.png' }
+export type Mascot = 'zenitsu' | 'mochi' | 'pair' | 'hello' | 'sleep' | 'search' | 'offline' | 'lock'
 
 export function MascotImg({ kind, className = '' }: { kind: Mascot; className?: string }) {
   // immagine decorativa: nessun testo alternativo e non trascinabile
-  return <img src={import.meta.env.BASE_URL + FILE[kind]} alt="" draggable={false} decoding="async" className={`pointer-events-none select-none ${className}`} />
+  return <img src={import.meta.env.BASE_URL + `cats/${kind}.png`} alt="" draggable={false} decoding="async" className={`pointer-events-none select-none ${className}`} />
 }

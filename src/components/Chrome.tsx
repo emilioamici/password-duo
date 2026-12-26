@@ -98,13 +98,10 @@ export function SideNav() {
   const { tab, setTab, openEntrySheet } = useUi()
   const badge = useNavBadge()
   return (
-    <aside className="sticky top-0 z-30 hidden h-dvh w-24 shrink-0 flex-col items-center overflow-y-auto bg-surface px-3 pb-6 pt-11 medium:flex large:w-[300px] large:items-stretch large:rounded-r-xl large:bg-surface-container-low large:pt-6">
-      <div className="mb-6 hidden items-center gap-3 px-4 large:flex">
-        <img src={import.meta.env.BASE_URL + 'pwa-192.png'} alt="" draggable={false} className="shape shape-cookie h-12 w-12" />
-        <p className="font-brand text-title-lg emphasized">Password <span className="text-primary">Duo</span></p>
-      </div>
-      <button className="fab mb-10 !shadow-none large:mb-6 large:justify-start" onClick={() => { setTab('vault'); openEntrySheet({}) }} title="Nuova voce"><Plus /><span className="sr-only text-title-md large:not-sr-only large:!pl-3">Nuova voce</span></button>
-      <nav aria-label="Sezioni" className="flex w-full flex-col gap-1 large:gap-0">
+    <aside className="sticky top-0 z-30 hidden h-dvh w-24 shrink-0 flex-col items-center overflow-y-auto bg-surface px-3 pb-6 pt-11 medium:flex large:w-[300px] large:items-stretch large:rounded-r-lg large:bg-surface-container-low large:pb-3 large:pt-3">
+      <p className="hidden px-4 py-[18px] font-brand text-title-lg large:block">Password <span className="text-primary">Duo</span></p>
+      <button className="fab mb-4 large:ml-1 large:!pr-5 large:self-start" onClick={() => { setTab('vault'); openEntrySheet({}) }} title="Nuova voce"><Plus /><span className="sr-only text-title-md large:not-sr-only large:!pl-3">Nuova voce</span></button>
+      <nav aria-label="Sezioni" className="flex w-full flex-col gap-1 large:gap-0.5">
         {TABS.map(({ id, label, icon: I }) => {
           const active = tab === id
           return (

@@ -112,12 +112,13 @@ b, strong { font-weight: 500; }
   .chip-assist { @apply pl-2 text-on-surface; }
   .chip-assist:not(:disabled) > svg:first-child { @apply text-primary; }
 
-  /* ── Segmented button: contorno unico, la scelta attiva è tonale con la spunta ─────────────────────────────── */
-  .seg { @apply -ml-px flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1 border border-outline py-2 text-label-lg text-on-surface; }
-  .seg::after { content: ''; position: absolute; inset: -4px 0; } /* area di tocco da 48 px */
-  .seg:first-child { @apply ml-0; border-start-start-radius: 20px; border-end-start-radius: 20px; }
-  .seg:last-child { border-start-end-radius: 20px; border-end-end-radius: 20px; }
+  /* ── Segmented button: contorno unico, linee divisorie, la scelta attiva è tonale con la spunta (come in Money Duo) ─────────────────────────────── */
+  .segmented { @apply flex min-h-10 w-full overflow-x-auto rounded-full border border-outline; }
+  /* parti uguali; una voce più lunga prende il suo spazio e, se non ci stanno tutte, si scorre di lato. Sotto i 390 px i margini si stringono */
+  .seg { @apply flex flex-1 select-none items-center justify-center gap-2 whitespace-nowrap py-2 text-label-lg text-on-surface; min-width: max-content; padding-inline: clamp(4px, calc((100vw - 320px) / 8 + 4px), 12px); }
+  .seg + .seg { @apply border-l border-outline; }
   .seg:focus-visible { outline-offset: -3px; }
+  .seg > svg { animation: seg-check var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-emphasized-decelerate); }
   .seg-on { @apply bg-secondary-container text-on-secondary-container; }
 
   /* ── Card: piena (di base), con contorno, rilevata ───────────────────────────────────────────────────────── */
@@ -127,16 +128,18 @@ b, strong { font-weight: 500; }
   /* riquadro dentro una card, un foglio o un elenco: un tono più marcato */
   .panel { @apply bg-surface-container-high p-4; border-radius: var(--md-sys-shape-corner-large); }
 
-  /* elenco: ogni voce è una card, a 8 px dalla vicina */
-  .list { @apply flex flex-col gap-2; }
-  .list > * { @apply bg-surface-container; border-radius: var(--md-sys-shape-corner-medium); }
-  .list > :is(.state:active, :has(> .state:active)) { border-radius: var(--md-sys-shape-corner-large); }
+  /* elenco: una card sola, voci divise da una linea (come i conti di Money Duo) */
+  .list { @apply overflow-hidden bg-surface-container; border-radius: var(--md-sys-shape-corner-medium); }
+  .list > * + * { @apply border-t border-outline-variant; }
+  /* pila: card separate, a 12 px l'una dall'altra (schede delle Impostazioni) */
+  .stack { @apply flex flex-col gap-3; }
+  .stack > * { @apply bg-surface-container; border-radius: var(--md-sys-shape-corner-medium); }
   /* righe di uno stesso gruppo (dettaglio di una voce, collegamenti): un contenitore solo, divise da una linea */
   .rows { @apply overflow-hidden bg-surface-container-high; border-radius: var(--md-sys-shape-corner-large); }
   .rows > * + * { @apply border-t border-outline-variant; }
-  .dialog-body .list > * { @apply bg-surface-container-high; }
+  .dialog-body .list { @apply bg-surface-container-high; }
   .notice { @apply p-4 text-body-md; border-radius: var(--md-sys-shape-corner-large); }
-  .badge { @apply inline-flex items-center gap-1 px-2 py-0.5 text-label-sm; border-radius: var(--md-sys-shape-corner-small); }
+  .badge { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-label-sm; font-weight: 600; }
 
   /* ── Campi di testo ────────────────────────────────────────────────────────────────────────────────────────
      Con contorno (la <legend> apre lo spazio per l'etichetta), che diventa di 2 px con il fuoco.
@@ -169,7 +172,7 @@ b, strong { font-weight: 500; }
   .field > input[type='date']::-webkit-date-and-time-value { text-align: left; min-height: 1.2em; }
 
   .search { @apply flex h-14 items-center gap-3 rounded-full bg-surface-container-high pl-4 pr-2 text-on-surface-variant; transition: background-color var(--md-sys-motion-spring-default-effects); }
-  .search:focus-within { @apply bg-surface-container-highest; outline: 3px solid var(--md-sys-color-secondary); outline-offset: -3px; }
+  .search:focus-within { @apply bg-surface-container-highest; }
   .search input { @apply h-full min-w-0 flex-1 bg-transparent text-body-lg text-on-surface outline-none placeholder:text-on-surface-variant; }
   .search input::-webkit-search-cancel-button { display: none; }
 
@@ -177,7 +180,7 @@ b, strong { font-weight: 500; }
   .label { @apply mb-2 mt-6 block text-title-sm text-on-surface-variant; }
   .hint { @apply px-4 pt-1 text-body-sm text-on-surface-variant; }
 
-  /* ── Selezione: casella, pulsante di opzione, interruttore ─────────────────────────────────────────────────
+  /* ── Selezione: casella, interruttore ─────────────────────────────────────────────────
      `.control` è il cerchio da 40 px che porta il livello di stato attorno al segno; si accende dalla riga intera (`.control-row`). */
   .control { @apply relative -m-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-on-surface; }
   .control[data-on] { @apply text-primary; }
@@ -190,10 +193,6 @@ b, strong { font-weight: 500; }
   .checkbox::after { content: ''; position: absolute; left: 4px; top: 0; width: 5px; height: 10px; border: solid var(--md-sys-color-on-primary); border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transition: transform var(--md-sys-motion-spring-fast-spatial); }
   .checkbox:checked::after { transform: rotate(45deg) scale(1); }
 
-  .radio { @apply relative h-5 w-5 rounded-full border-2 border-on-surface-variant; transition: border-color var(--md-sys-motion-spring-fast-effects); }
-  .radio::after { @apply bg-primary; content: ''; position: absolute; inset: 3px; border-radius: 50%; transform: scale(0); transition: transform var(--md-sys-motion-spring-fast-spatial); }
-  .control[data-on] .radio { @apply border-primary; }
-  .control[data-on] .radio::after { transform: scale(1); }
 
   /* interruttore 52×32: la maniglia cresce da 16 a 24 px quando è attivo, a 28 mentre lo tocchi */
   .switch { @apply relative h-8 w-[52px] shrink-0 rounded-full border-2 border-outline bg-surface-container-highest; transition: background-color var(--md-sys-motion-spring-default-effects), border-color var(--md-sys-motion-spring-default-effects); }
@@ -219,7 +218,7 @@ b, strong { font-weight: 500; }
   /* ── Barra in alto ─────────────────────────────────────────────────────────────────────────────────────────
      Stesso colore della pagina, si stacca con un tono più marcato quando la pagina scorre.
      Il colore arriva ai bordi della colonna anche sugli schermi larghi. */
-  .app-bar { @apply sticky top-0 z-20 flex items-center gap-2 bg-surface; min-height: calc(64px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); box-shadow: 0 0 0 100vmax var(--md-sys-color-surface); clip-path: inset(0 -100vmax); transition: background-color var(--md-sys-motion-spring-default-effects), box-shadow var(--md-sys-motion-spring-default-effects); }
+  .app-bar { @apply sticky top-0 z-20 flex items-center gap-2 bg-surface; min-height: calc(72px + env(safe-area-inset-top)); padding: calc(16px + env(safe-area-inset-top)) 0 8px; box-shadow: 0 0 0 100vmax var(--md-sys-color-surface); clip-path: inset(0 -100vmax); transition: background-color var(--md-sys-motion-spring-default-effects), box-shadow var(--md-sys-motion-spring-default-effects); }
   :root[data-scrolled] .app-bar { @apply bg-surface-container; box-shadow: 0 0 0 100vmax var(--md-sys-color-surface-container); }
 
   /* ── Forme e indicatori Expressive ────────────────────────────────────────────────────────────────────────── */
@@ -235,6 +234,7 @@ b, strong { font-weight: 500; }
   .wave { height: 10px; background: currentColor; -webkit-mask: var(--wave) 0 50% / 40px 10px repeat-x; mask: var(--wave) 0 50% / 40px 10px repeat-x; animation: wave 1s linear infinite;
     --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 10'%3E%3Cpath d='M-10 5C-6.4 5-3.6 2 0 2S6.400 2 10 5 16.400 8 20 8 26.400 8 30 5 36.400 2 40 2 46.400 2 50 5' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E"); }
 }
+@keyframes seg-check { from { transform: scale(.4); opacity: 0; } }
 @keyframes loading-turn { to { rotate: 720deg; } }
 @keyframes loading-morph {
   0%, 100% { clip-path: var(--md-sys-shape-soft-burst); }
@@ -248,9 +248,10 @@ b, strong { font-weight: 500; }
 @keyframes wave { to { -webkit-mask-position: 40px 50%; mask-position: 40px 50%; } }
 
 @layer utilities {
-  /* varianti «emphasized» di M3 Expressive: più peso, e lettere arrotondate nei testi grandi */
-  .emphasized { font-weight: 500; font-variation-settings: 'ROND' 100; }
+  /* pesi dei titoli, come in Money Duo; lettere arrotondate solo nei numeri grandi */
+  .emphasized { font-weight: 600; }
   .emphasized-bold { font-weight: 700; }
+  .rounded-digits { font-variation-settings: 'ROND' 100; }
 }
 
 .pt-safe { padding-top: calc(max(env(safe-area-inset-top), 0px) + 1rem); }

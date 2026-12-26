@@ -5,6 +5,7 @@ import * as drive from '../services/googleDriveService'
 import { useHoldUpdate } from '../lib/appUpdate'
 import { hasSession } from '../services/broker'
 import { clearInvite, pendingInvite } from '../services/invite'
+import { MascotImg } from './Mascots'
 import { useVault } from '../store/VaultContext'
 import { PasswordInput, StrengthBar, TextField } from './ui'
 
@@ -37,7 +38,7 @@ function NewHouseForm({ busy, submitLabel, askName, onSubmit }: { busy: boolean;
       <PasswordInput value={per2} onChange={setPer2} autoComplete="new-password" label="Ripeti la password" ariaLabel="Ripeti password personale" error={per2 && per !== per2 ? 'Le due password personali non coincidono.' : undefined} />
       <p className="px-1 pb-2 text-body-sm text-on-surface-variant">Cifra le tue password <b>personali</b>: gli altri non possono leggerle. Usa una frase lunga, non un PIN corto: chiunque abbia il file potrebbe provare a indovinarla.</p>
       <p className="notice bg-error-container text-on-error-container">Se dimentichi queste password i dati non si possono recuperare: nessuno, nemmeno io, può decifrarli.</p>
-      <button type="submit" className="btn btn-filled btn-lg w-full" disabled={busy || problem}>
+      <button type="submit" className="btn btn-filled w-full" disabled={busy || problem}>
         {busy ? <LoadingIndicator size={20} /> : <ShieldCheck size={18} />}{submitLabel}
       </button>
     </form>
@@ -104,17 +105,17 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
   return (
     <div className="flex min-h-full flex-col justify-center px-1 py-10">
       <div className="mb-8 text-center">
-        <img src={import.meta.env.BASE_URL + 'app-icon.png'} alt="" draggable={false} className="shape shape-cookie mx-auto mb-6 h-44 w-44" />
-        <h1 className="font-brand text-display-sm emphasized">Password <span className="text-primary">Duo</span></h1>
-        <p className="mx-auto mt-2 max-w-xs text-body-lg text-on-surface-variant">La cassaforte di famiglia. Cifrata sul tuo dispositivo, sincronizzata nel tuo Google Drive.</p>
+        <MascotImg kind={reconnect ? 'offline' : 'hello'} className="mx-auto mb-3 w-48" />
+        <h1 className="font-brand text-headline-md emphasized">Password <span className="text-primary">Duo</span></h1>
+        <p className="mx-auto mt-2 max-w-xs text-body-md text-on-surface-variant">La cassaforte di famiglia. Cifrata sul tuo dispositivo, sincronizzata nel tuo Google Drive.</p>
       </div>
 
-      <div className="card space-y-4 p-6">
+      <div className="card space-y-4 p-5">
         {err && <p role="alert" className="notice bg-error-container text-on-error-container">{err}</p>}
 
         {phase === 'login' && reconnect && (
           <>
-            <h2 className="font-brand text-headline-sm emphasized">Sessione Google scaduta</h2>
+            <h2 className="font-brand text-title-lg emphasized">Sessione Google scaduta</h2>
             <p className="text-body-md text-on-surface-variant">{user?.email ? <>Per continuare a sincronizzare accedi di nuovo come <b>{user.email}</b>.</> : 'Per continuare a sincronizzare accedi di nuovo.'} Le password restano cifrate al sicuro su Drive e su questo dispositivo.</p>
           </>
         )}
@@ -134,7 +135,7 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
                   onBlur={(e) => app.setConfig({ ...config, clientId: e.target.value.trim() })} />
               </div>
             )}
-            <button className="btn btn-filled w-full btn-lg" disabled={busy || !config.clientId} onClick={() => void login()}>
+            <button className="btn btn-filled w-full" disabled={busy || !config.clientId} onClick={() => void login()}>
               {busy ? <LoadingIndicator size={20} /> : <UserRound size={18} />}Accedi con Google
             </button>
             {reconnect ? (
@@ -150,7 +151,7 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
 
         {phase === 'local' && (
           <>
-            <h2 className="font-brand text-headline-sm emphasized">Cassaforte solo locale</h2>
+            <h2 className="font-brand text-title-lg emphasized">Cassaforte solo locale</h2>
             <p className="text-body-md text-on-surface-variant">Resta cifrata su questo dispositivo, senza Google. Potrai collegarla a Drive più tardi dalla scheda Famiglia.</p>
             <NewHouseForm busy={busy} submitLabel="Crea cassaforte" askName onSubmit={(a) => void guard(() => app.createLocal(a))} />
             <button className="btn btn-text w-full" disabled={busy} onClick={() => setPhase('login')}>Indietro</button>
@@ -159,10 +160,10 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
 
         {phase === 'invite' && invite && (
           <>
-            <h2 className="font-brand text-headline-sm emphasized">Ti hanno invitato in una famiglia</h2>
+            <h2 className="font-brand text-title-lg emphasized">Ti hanno invitato in una famiglia</h2>
             <p className="text-body-md text-on-surface-variant">Per entrare tocca il pulsante e scegli il file della cassaforte: serve a dare a Password Duo il permesso di aprirlo. Si fa una volta sola.</p>
             {pickerOk ? (
-              <button className="btn btn-filled w-full btn-lg" disabled={busy} onClick={() => void guard(() => app.joinHouse(invite, true))}>
+              <button className="btn btn-filled w-full" disabled={busy} onClick={() => void guard(() => app.joinHouse(invite, true))}>
                 {busy ? <LoadingIndicator size={20} /> : <Folder size={18} />}Scegli il file e unisciti
               </button>
             ) : <p className="notice bg-secondary-container text-on-secondary-container">Il selettore di Google non è configurato in questa installazione (servono VITE_GOOGLE_API_KEY e VITE_GOOGLE_APP_ID, vedi README).</p>}

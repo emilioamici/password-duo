@@ -17,6 +17,21 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.20.0', date: '2026-12-26',
+    it: [
+      'I selettori della Cassaforte («Tutte, Comuni, Con alcuni, Personali» e quello con i nomi delle persone) sono ora uguali a quelli di Money Duo, come tutti gli altri dell\'app.',
+      'Voci e categorie stanno in un unico riquadro diviso da linee; barra in alto, titoli, riepilogo, Impostazioni, scelta del tema e filtri seguono lo stile di Money Duo.',
+      'L\'elenco delle password è più compatto: ogni voce sta su due righe, i badge compaiono solo quando servono e username e password si copiano dalle icone a destra.',
+      'I due gattini ti accolgono con le stesse pose di Money Duo: al primo accesso, quando la cassaforte è bloccata o vuota e quando una ricerca non trova nulla.',
+    ],
+    en: [
+      'The Vault selectors (“All, Shared by everyone, With some, Personal” and the one with people\'s names) now match Money Duo, as do all the others in the app.',
+      'Entries and categories sit in a single panel split by lines; top bar, titles, summary, Settings, theme choice and filters follow the Money Duo style.',
+      'The password list is more compact: each entry fits on two lines, badges appear only when needed, and username and password are copied from the icons on the right.',
+      'The two kittens greet you with the same poses as Money Duo: on first sign-in, when the vault is locked or empty, and when a search finds nothing.',
+    ],
+  },
+  {
     version: '1.19.0', date: '2026-12-24',
     it: ['Le icone di tutta l\'app sono ora le stesse di Money Duo. Funzioni e posizioni non cambiano.'],
     en: ['Icons across the whole app are now the same as in Money Duo. Features and positions are unchanged.'],
