@@ -6,7 +6,7 @@
 import type { VaultFile } from '../types'
 import { parseVault } from './vaultModel'
 import { SessionExpired, brokerAvailable, hasSession, logoutBroker, refreshAccessToken, startBrokerLogin } from './broker'
-import { bridgeAvailable, bridgeFetch, joinHouse as bridgeJoin, myHouses } from './bridge'
+import { bridgeAvailable, bridgeFetch, myHouses } from './bridge'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {
@@ -239,24 +239,14 @@ export async function findAllHouses(): Promise<DriveMeta[]> {
 }
 
 /**
- * Apre una cassaforte senza accesso diretto (permesso `drive.file`): prima dal ponte del Worker; se il ponte non ti riconosce
- * ancora, con il codice famiglia (= ID del file) il Worker ti aggiunge tra gli scrittori con l'accesso del Capofamiglia e si riprova.
- * Ritorna null se il ponte non c'è o non apre la famiglia (con il motivo del server, se l'ha detto): allora resta il Picker.
+ * Apre dal ponte del Worker una cassaforte senza accesso diretto (permesso `drive.file`). Il ponte la apre solo agli account invitati
+ * per email, cioè presenti tra le condivisioni del file. Ritorna null se il ponte non c'è; se il ponte rifiuta lancia NotFoundError
+ * con il motivo del server: allora resta il Picker.
  */
-export async function readViaBridge(fileId: string): Promise<{ meta: DriveMeta; file: VaultFile } | { why: string } | null> {
+export async function readViaBridge(fileId: string): Promise<{ meta: DriveMeta; file: VaultFile } | null> {
   if (!(await bridgeAvailable())) return null
   setBridged(fileId, true)
-  const attempt = async () => { try { return await readDb(fileId) } catch (e) { if (e instanceof NotFoundError) return null; throw e } }
-  try {
-    const first = await attempt()
-    if (first) return first
-    const r = await bridgeJoin(fileId, await ensureToken())
-    if (r.ok) { const second = await attempt(); if (second) return second }
-    setBridged(fileId, false)
-    if (r.status === 404) return { why: r.error ?? '' }
-    if (r.status && r.status !== 0) throw new Error(r.error || `Il server non ha accettato il codice famiglia (${r.status}).`)
-    return null
-  } catch (e) { setBridged(fileId, false); throw e }
+  try { return await readDb(fileId) } catch (e) { setBridged(fileId, false); throw e }
 }
 
 export async function getMeta(fileId: string): Promise<DriveMeta & { canEdit: boolean }> {
@@ -415,11 +405,4 @@ export async function pickDbFile(cfg: GoogleConfig, onlyFileId?: string): Promis
       .build()
     picker.setVisible(true)
   })
-}
-
-/** Estrae un ID file da un link Drive oppure dall'ID stesso. */
-export function parseFileId(input: string): string {
-  const s = input.trim()
-  const m = s.match(/\/d\/([a-zA-Z0-9_-]{10,})/) || s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/) || s.match(/join=([\w-]{10,})/)
-  return m ? m[1] : s
 }

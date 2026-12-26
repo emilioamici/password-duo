@@ -47,7 +47,7 @@ function NewHouseForm({ busy, submitLabel, askName, onSubmit }: { busy: boolean;
 
 /**
  * Prima pagina: «Accedi con Google». Dopo l'accesso la cassaforte viene ritrovata su Drive e collegata in automatico;
- * se non c'è se ne crea una o ci si unisce a quella di un altro (invito, ID famiglia o selettore di Google).
+ * se non c'è se ne crea una o ci si unisce a quella di un altro (invito per email).
  */
 export function Gate({ reconnect = false }: { reconnect?: boolean }) {
   const app = useVault()
@@ -56,7 +56,6 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
   const [files, setFiles] = useState<drive.DriveMeta[]>([])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const [joinId, setJoinId] = useState('')
   useHoldUpdate(busy || phase !== 'login') // accesso o creazione in corso: niente aggiornamento automatico
   const pickerOk = drive.pickerAvailable(config)
 
@@ -90,15 +89,6 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
     if (reconnect) { await app.reconnect(); return }
     await afterLogin()
   })
-
-  /** Codice famiglia (= ID del file): accesso diretto, poi il ponte del Worker (che ti aggiunge alla famiglia); se non basta, un tocco sul Picker. */
-  const joinWithId = async () => {
-    try { await app.joinHouse(joinId, false) } catch (e) {
-      if (e instanceof drive.NotFoundError && pickerOk) await app.joinHouse(joinId, true)
-      else if (e instanceof drive.NotFoundError) throw new Error(e.message && e.message !== new drive.NotFoundError().message ? e.message : 'Non riesco ad aprire la cassaforte: controlla il codice e che il Capofamiglia abbia aperto l’app di recente con l’accesso persistente (oppure configuri il selettore di Google, vedi README).')
-      else throw e
-    }
-  }
 
   const search = () => guard(async () => { await afterConnect(await drive.findAllHouses()) })
 
@@ -161,7 +151,7 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
         {phase === 'invite' && invite && (
           <>
             <h2 className="font-brand text-title-lg emphasized">Ti hanno invitato in una famiglia</h2>
-            <p className="text-body-md text-on-surface-variant">Per entrare tocca il pulsante e scegli il file della cassaforte: serve a dare a Password Duo il permesso di aprirlo. Si fa una volta sola.</p>
+            <p className="text-body-md text-on-surface-variant">Per entrare tocca il pulsante e scegli il file della cassaforte: serve a dare a Password Duo il permesso di aprirlo. Si fa una volta sola. Se il file non compare, chiedi al Capofamiglia di invitare <b>{user?.email ?? 'questo account'}</b>.</p>
             {pickerOk ? (
               <button className="btn btn-filled w-full" disabled={busy} onClick={() => void guard(() => app.joinHouse(invite, true))}>
                 {busy ? <LoadingIndicator size={20} /> : <Folder size={18} />}Scegli il file e unisciti
@@ -195,18 +185,8 @@ export function Gate({ reconnect = false }: { reconnect?: boolean }) {
               <NewHouseForm busy={busy} submitLabel="Crea cassaforte" askName={false} onSubmit={(a) => void guard(() => app.createHouse(a))} />
             </div>
 
-            <div className="space-y-3 panel">
-              <p className="flex items-center gap-2 text-title-md"><Folder size={24} className="text-primary" />Entra con il codice famiglia</p>
-              <p className="text-body-sm text-on-surface-variant">Il Capofamiglia ti manda il codice (o il link d’invito) che trova in Famiglia → Membri e condivisione. Incollalo qui.</p>
-              <TextField className="font-mono" label="Codice famiglia o link" value={joinId} onChange={(e) => setJoinId(e.target.value)} autoCapitalize="none" autoCorrect="off" aria-label="Codice famiglia" />
-              <button className="btn btn-filled w-full" disabled={busy || !joinId.trim()} onClick={() => void guard(joinWithId)}>
-                {busy ? <LoadingIndicator size={20} /> : <Folder size={18} />}Entra
-              </button>
-              {pickerOk && <p className="text-body-sm text-on-surface-variant">Se il server di accesso non ti riconosce, Google può chiederti di confermare il file con un tocco: serve a dare a Password Duo il permesso di aprirlo.</p>}
-            </div>
-
             <p className="notice bg-secondary-container text-on-secondary-container">
-              Aspetti un invito? Chiedi di aggiungere <b>{user?.email ?? 'la tua email'}</b>, poi
+              Vuoi entrare in una famiglia che c’è già? Chiedi al Capofamiglia di invitare <b>{user?.email ?? 'la tua email'}</b>, poi apri il link nell’email d’invito oppure
               <button className="ml-1 inline-flex items-center gap-1 font-medium text-primary underline" disabled={busy} onClick={() => void search()}><RefreshCw size={18} />cerca di nuovo</button>.
             </p>
           </>

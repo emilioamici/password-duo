@@ -1,11 +1,11 @@
 import { authCallback, authConfigured, authLogout, authRefresh, authStart } from './auth'
 import { icon } from './icon'
-import { bridgeEnabled, dbMeta, dbRead, dbWrite, houseDeny, houseJoin, houseMine, houseRegister } from './bridge'
+import { bridgeEnabled, dbMeta, dbRead, dbWrite, houseMine, houseRegister } from './bridge'
 
 /**
  * Worker di Password Duo:
  * - accesso persistente a Google (broker OAuth): tiene il token di rinnovo di Google, cifrato, e dà all'app token d'accesso freschi;
- * - «ponte» e codice famiglia (come MoneyDuo e Clean Duo): chi è invitato apre il file della cassaforte senza il Selettore di Google.
+ * - «ponte» (come MoneyDuo e Clean Duo): chi è stato invitato per email apre il file della cassaforte senza il Selettore di Google.
  * Non vede mai il contenuto della cassaforte: il file che passa dal ponte è sempre cifrato e il Worker non ha le password.
  * - loghi dei siti per le voci (POST /icon): solo il nome del sito, niente dati della cassaforte.
  * (A differenza di Clean Duo qui non ci sono notifiche push né dispositivi.)
@@ -94,9 +94,7 @@ export default {
       if (pathname === '/auth/refresh') { const r = await authRefresh(env, req); return json(r.status, r.body) }
       if (pathname === '/auth/logout') { const r = await authLogout(env, req); return json(r.status, r.body) }
       if (pathname === '/house/register') return json(200, await houseRegister(env, req))
-      if (pathname === '/house/join') return json(200, await houseJoin(env, req))
       if (pathname === '/house/mine') return json(200, await houseMine(env, req))
-      if (pathname === '/house/deny') return json(200, await houseDeny(env, req))
       if (pathname === '/db/meta') return json(200, await dbMeta(env, req))
       if (pathname === '/db/read') return await dbRead(env, req, headers)
       if (pathname === '/db/write') return json(200, await dbWrite(env, req))

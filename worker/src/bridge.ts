@@ -8,19 +8,19 @@ import { authConfigured, seal, unseal } from './auth'
  * che su iPhone spesso non funziona (cookie). Qui il file viene letto e scritto dal Worker con l'accesso del Capofamiglia
  * che l'ha registrato: ma solo per gli account che compaiono tra le condivisioni del file su Drive, che restano l'unica
  * fonte dell'autorizzazione (invitare e togliere un membro = condividere e togliere la condivisione su Drive).
+ * Si entra solo con l'invito per email: conoscere l'ID del file non basta e il Worker non aggiunge mai nessuno alle condivisioni.
  * Il file passa dal Worker "al volo" e non viene salvato né registrato. È comunque SEMPRE cifrato: il Worker non ha
  * né la Password di Famiglia né le password personali, quindi non può leggere nessuna voce.
  */
 
 const MAX_HOUSES_PER_USER = 10
 const MAX_DB_BYTES = 2_000_000   // la cassaforte cifrata pesa pochi KB; il tetto evita corpi enormi
-const MAX_ACCOUNTS = 20          // account che possono entrare con il codice
 const TOKEN_CACHE_MS = 60_000
 const WRITER_ROLES = ['owner', 'organizer', 'fileOrganizer', 'writer']
 const hkey = (fileId: string) => `house:${fileId}`
 const ikey = (email: string) => `inv:${email.toLowerCase()}`
-const dkey = (fileId: string) => `deny:${fileId}`
-const MAX_DENIED = 200
+/** elenco dei tempi del codice famiglia (account tolti che non potevano rientrare): non serve più, si cancella alla prima registrazione */
+const oldDenyKey = (fileId: string) => `deny:${fileId}`
 const google = (env: Env) => env.GOOGLE_API || 'https://www.googleapis.com'
 const oauth = (env: Env) => env.GOOGLE_OAUTH_API || 'https://oauth2.googleapis.com'
 const FIELDS = 'id,name,version,modifiedTime,owners(emailAddress,displayName),properties'
@@ -33,13 +33,6 @@ export const bridgeEnabled = (env: Env): boolean => authConfigured(env)
 async function loadHouse(env: Env, fileId: string): Promise<House | null> {
   const v = await env.SUBS.get(hkey(fileId))
   return v ? unseal<House>(env, v) : null
-}
-
-/** Account tolti dalla famiglia dal Capofamiglia: non possono rientrare con il codice finché non vengono invitati di nuovo. */
-async function loadDenied(env: Env, fileId: string): Promise<string[]> {
-  const v = await env.SUBS.get(dkey(fileId))
-  if (!v) return []
-  try { return (await unseal<string[]>(env, v)) ?? [] } catch { return [] }
 }
 
 /** Token d'accesso di chi ha registrato la casa. Se Google ha revocato il suo accesso il collegamento si cancella. */
@@ -127,6 +120,7 @@ export async function houseRegister(env: Env, req: Request): Promise<unknown> {
   const house: House = { rt: sess.rt, email }
   const existing = await loadHouse(env, body.fileId)
   if (!existing || existing.rt !== house.rt) await env.SUBS.put(hkey(body.fileId), await seal(env, house))
+  await env.SUBS.delete(oldDenyKey(body.fileId))
   const perms = await permissionsOf(env, await houseToken(env, body.fileId, house), body.fileId)
   for (const p of perms) {
     if (!p.emailAddress) continue
@@ -160,53 +154,6 @@ export async function houseMine(env: Env, req: Request): Promise<unknown> {
   }
   if (keep.length !== ids.length) await (keep.length ? env.SUBS.put(ikey(email), JSON.stringify(keep)) : env.SUBS.delete(ikey(email)))
   return { houses }
-}
-
-/**
- * POST /house/join {fileId}: il CODICE è l'ID del file. Chi lo presenta (con un token valido per questa app) viene aggiunto dal Worker,
- * con l'accesso del capofamiglia, tra gli scrittori del file (senza email di notifica). Idempotente. Tetto di 20 account.
- * Chi ha il codice può quindi entrare: è un segreto condiviso. Chi il Capofamiglia ha tolto dalla famiglia (/house/deny) non rientra
- * con il codice finché non lo invita di nuovo.
- */
-export async function houseJoin(env: Env, req: Request): Promise<unknown> {
-  const body = await readJson(req)
-  if (!validFileId(body.fileId)) throw new HttpError(400, 'File non valido')
-  const { email } = await whoami(env, req)
-  const house = await loadHouse(env, body.fileId)
-  if (!house) throw new HttpError(404, 'Famiglia non collegata: il Capofamiglia deve riaprire l\'app con l\'accesso persistente.')
-  if ((await loadDenied(env, body.fileId)).includes(email)) throw new HttpError(403, 'Il Capofamiglia ti ha tolto dalla famiglia: per rientrare ti serve un suo nuovo invito.')
-  const owner = await houseToken(env, body.fileId, house)
-  const perms = await permissionsOf(env, owner, body.fileId)
-  if (!perms.some((p) => p.emailAddress?.toLowerCase() === email)) {
-    if (perms.filter((p) => p.emailAddress).length >= MAX_ACCOUNTS) throw new HttpError(403, 'La famiglia ha già il numero massimo di account')
-    const r = await fetch(`${google(env)}/drive/v3/files/${encodeURIComponent(body.fileId)}/permissions?sendNotificationEmail=false&supportsAllDrives=true`, {
-      method: 'POST', headers: { Authorization: `Bearer ${owner}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'user', role: 'writer', emailAddress: email }),
-    })
-    if (!r.ok) throw new HttpError(502, 'Non riesco a condividere il file: il Capofamiglia deve riaprire l\'app')
-  }
-  const k = ikey(email)
-  let list: string[] = []
-  try { list = JSON.parse((await env.SUBS.get(k)) ?? '[]') as string[] } catch { list = [] }
-  if (!list.includes(body.fileId)) await env.SUBS.put(k, JSON.stringify([body.fileId, ...list].slice(0, MAX_HOUSES_PER_USER)))
-  return { ok: true }
-}
-
-/**
- * POST /house/deny {fileId, add?: string[], remove?: string[]}: solo il Capofamiglia (proprietario, accesso diretto al file).
- * `add` = account appena tolti dalle condivisioni (non possono rientrare con il codice); `remove` = account invitati di nuovo.
- */
-export async function houseDeny(env: Env, req: Request): Promise<unknown> {
-  if (!bridgeEnabled(env)) throw new HttpError(503, 'Il ponte non è configurato sul server')
-  const body = await readJson(req)
-  if (!validFileId(body.fileId)) throw new HttpError(400, 'File non valido')
-  const list = (v: unknown): string[] => (Array.isArray(v) ? v : []).filter((x): x is string => typeof x === 'string' && /^[^\s@]{1,100}@[^\s@]{1,200}$/.test(x)).map((x) => x.toLowerCase())
-  const add = list(body.add); const remove = list(body.remove)
-  if (!add.length && !remove.length) throw new HttpError(400, 'Nessun account')
-  const me = await ownerOf(env, req, body.fileId, 'Solo il Capofamiglia può togliere membri')
-  const cur = await loadDenied(env, body.fileId)
-  const next = [...new Set([...add.filter((e) => e !== me), ...cur.filter((e) => !remove.includes(e))])].slice(0, MAX_DENIED)
-  await (next.length ? env.SUBS.put(dkey(body.fileId), await seal(env, next)) : env.SUBS.delete(dkey(body.fileId)))
-  return { ok: true, denied: next.length }
 }
 
 /** Autorizza la richiesta e ritorna il token del capofamiglia per parlare con Drive. `write` richiede un ruolo con diritto di modifica. */

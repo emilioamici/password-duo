@@ -75,6 +75,7 @@ const titles = async (page) => page.$$eval('[data-testid=entries] li button[aria
   const A = await newDevice(browser, 'tok-anna')
   await A.page.goto('http://localhost:4173/'); await A.page.click('text=Accedi con Google')
   await A.page.waitForSelector('text=Nessuna cassaforte trovata', { timeout: 15000 })
+  ok(await A.page.getByLabel('Codice famiglia').count() === 0, 'la prima pagina non chiede il codice famiglia')
   await A.page.fill('#hn', 'Casa Rossi')
   ok(await A.page.locator('#on').count() === 0, 'su Drive il nome non si scrive a mano')
   await A.page.fill('[aria-label="Password di Famiglia"]', FAM); await A.page.fill('[aria-label="Ripeti Password di Famiglia"]', FAM)
@@ -94,6 +95,7 @@ const titles = async (page) => page.$$eval('[data-testid=entries] li button[aria
   ok(JSON.stringify(names0) === JSON.stringify(['Anna Rossi', 'Bruno Rossi']), 'i nomi vengono dagli account Google: ' + JSON.stringify(names0))
   ok(await A.page.locator('[data-testid=family-members] >> text=Anna Rossi').count() === 1, 'Famiglia mostra il nome Google di Anna')
   await A.page.screenshot({ path: `${S}/shots/e2e-anna-family.png` })
+  ok(await A.page.locator('[data-testid=family-code]').count() === 0 && !(await A.page.locator('body').innerText()).includes(fid), 'nessun codice famiglia nelle Impostazioni')
   // ---- Bruno entra
   const B = await newDevice(browser, 'tok-bruno')
   await B.page.goto('http://localhost:4173/'); await B.page.click('text=Accedi con Google')
