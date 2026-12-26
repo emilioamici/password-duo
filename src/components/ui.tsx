@@ -4,14 +4,19 @@ import { createPortal } from 'react-dom'
 import type { MemberRec } from '../types'
 import { estimateStrength } from '../services/cryptoService'
 import { EASE, SPRING } from '../lib/motion'
+import { initial } from '../lib/entries'
+import { tonal } from './icons'
 import { scoreRole } from './Loading'
 import { MascotImg } from './Mascots'
 import { AlertTriangle, Check, ChevronDown, ChevronLeft, Eye, EyeOff, X, type LucideIcon as Icon } from 'lucide-react'
 
-export function Avatar({ member, size = 32 }: { member?: Pick<MemberRec, 'avatar' | 'color'> | null; size?: number }) {
+/** Avatar di una persona: l'iniziale del nome nei toni del suo colore. `strong` inverte i due toni, per quando sta già sopra una superficie di quel colore (badge). */
+export function Avatar({ member, size = 32, strong = false }: { member: Pick<MemberRec, 'name' | 'color'>; size?: number; strong?: boolean }) {
+  const t = tonal(member.color)
   return (
-    <span className="inline-flex shrink-0 items-center justify-center rounded-full" style={{ width: size, height: size, background: member?.color ?? 'var(--md-sys-color-surface-container-highest)', fontSize: size * 0.55 }}>
-      {member?.avatar ?? '👤'}
+    <span aria-hidden data-testid="avatar" className="inline-flex shrink-0 items-center justify-center rounded-full font-bold leading-none"
+      style={{ width: size, height: size, fontSize: size * (size < 24 ? 0.6 : 0.42), ...(strong ? { background: t.color, color: t.background } : t) }}>
+      {initial(member)}
     </span>
   )
 }
