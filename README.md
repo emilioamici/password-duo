@@ -15,6 +15,7 @@ Lo stile grafico segue [Material Design 3](https://m3.material.io) (regole in `C
 - **Cassaforte:** ricerca istantanea, filtro per ambito (Tutte / Comuni / Personali), filtro per categoria, copia rapida di username e password.
 - **Voci:** titolo, categoria, ambito (Personale o Comune), username, password (mostra/nascondi, copia), sito, note sicure, colore. Chi crea una voce
   *comune* (o il Capofamiglia) può modificarla; gli altri la usano in sola lettura.
+- **Loghi:** «Cerca il logo online» (solo su richiesta) cerca il titolo della voce nell'App Store e su Wikidata / Wikimedia Commons, come in Money Duo, e l'icona del suo sito; si sceglie tra i loghi trovati o se ne carica uno. Escono solo il titolo (senza email né numeri lunghi) e il sito.
 - **Generatore:** casuale crittografico, lunghezza 8–64, maiuscole/minuscole/numeri/simboli, indicatore di robustezza, uso in un tocco; controllo di una password esistente.
 - **Categorie:** comuni a tutta la famiglia; solo il Capofamiglia le crea, rinomina, ricolora ed elimina (le voci di una categoria eliminata passano a «Generale»).
 - **Impostazioni:** aspetto, famiglia e membri (inviti per email), sincronizzazione e account, sicurezza, backup, privacy e «Info sull’app» con versione e novità. Blocco automatico configurabile, «Blocca ora», cambio delle password.
