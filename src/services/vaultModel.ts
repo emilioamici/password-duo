@@ -23,7 +23,6 @@ import {
 
 export const VAULT_SCHEMA = 'family-vault'
 export const MEMBER_COLORS = ['#c9692a', '#e0a93e', '#5b6577', '#2a8f78', '#c0506a', '#3f87b8']
-export const AVATARS = ['🦊', '🐼', '🐯', '🐸', '🦉', '🐙', '🐝', '🦄']
 
 /** Password di famiglia o personale sbagliata. `which` dice quale. */
 export class UnlockError extends Error {
@@ -241,12 +240,12 @@ export async function createGroup(file: VaultFile, s: Session, memberIds: string
 }
 
 /* ---------- creazione ---------- */
-export interface NewMember { id?: string; name: string; email: string; color?: string; avatar?: string }
+export interface NewMember { id?: string; name: string; email: string; color?: string }
 
 export function makeMember(m: NewMember, index = 0): MemberRec {
   return {
     id: m.id ?? uid('m'), name: m.name.trim() || m.email.split('@')[0], email: m.email.trim().toLowerCase(),
-    color: m.color ?? MEMBER_COLORS[index % MEMBER_COLORS.length], avatar: m.avatar ?? AVATARS[index % AVATARS.length],
+    color: m.color ?? MEMBER_COLORS[index % MEMBER_COLORS.length],
     updatedAt: Date.now(), personal: null,
   }
 }

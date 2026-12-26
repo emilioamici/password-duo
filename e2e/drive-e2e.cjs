@@ -93,6 +93,7 @@ const titles = async (page) => page.$$eval('[data-testid=entries] li button[aria
   const names0 = JSON.parse(drive.files[fid].content).members.map((m) => m.name).sort()
   ok(JSON.stringify(names0) === JSON.stringify(['Anna Rossi', 'Bruno Rossi']), 'i nomi vengono dagli account Google: ' + JSON.stringify(names0))
   ok(await A.page.locator('[data-testid=family-members] >> text=Anna Rossi').count() === 1, 'Famiglia mostra il nome Google di Anna')
+  ok((await A.page.locator('[data-testid=family-members] [data-testid=avatar]').first().textContent()) === 'A', 'l’avatar di Anna è l’iniziale del nome')
   await A.page.screenshot({ path: `${S}/shots/e2e-anna-family.png` })
   // ---- Bruno entra
   const B = await newDevice(browser, 'tok-bruno')

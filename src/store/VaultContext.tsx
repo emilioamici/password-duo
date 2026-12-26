@@ -18,7 +18,7 @@ import {
 } from '../types'
 import { uid } from '../services/cryptoService'
 import {
-  AVATARS, KeyMismatchError, MEMBER_COLORS, activeMembers, canEditCommon, changeFamilyPassword, changePersonalSecret, createVault,
+  KeyMismatchError, MEMBER_COLORS, activeMembers, canEditCommon, changeFamilyPassword, changePersonalSecret, createVault,
   createGroup, findGroup, googleName, makeMember, mergeFiles, parseVault, recoverFromStash, removeMember, reopen, sameFile, sealFile, setMemberPub, tombstoneCategory, tombstoneEntry, unlockVault,
   syncMemberName, upsertMember, type SealParts, type Session,
 } from '../services/vaultModel'
@@ -451,7 +451,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     }
     // su Drive il nome è quello dell'account Google; solo in locale lo si scrive a mano
     const name = (toDrive && userRef.current ? googleName(userRef.current) : a.ownerName.trim()) || 'Io'
-    const { file: f, session: s } = await createVault(a.houseName, { name, email, color: MEMBER_COLORS[0], avatar: AVATARS[0] }, a.familyPassword, a.personalSecret)
+    const { file: f, session: s } = await createVault(a.houseName, { name, email, color: MEMBER_COLORS[0] }, a.familyPassword, a.personalSecret)
     if (toDrive) {
       const created = await drive.createDb(f)
       setMeta({ mode: 'drive', fileId: created.id, version: created.version, dirty: false, lastSyncAt: Date.now(), memberId: s.memberId, ownerEmail: created.ownerEmail || email, canShare: true })

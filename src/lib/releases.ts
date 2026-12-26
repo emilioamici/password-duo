@@ -17,6 +17,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.21.0', date: '2026-12-26',
+    it: [
+      'Al posto degli animaletti, ogni persona è ora indicata dall\'iniziale del suo nome, nel suo colore: nell\'elenco della famiglia, nella condivisione, nei badge delle password e nella schermata di sblocco.',
+    ],
+    en: [
+      'Instead of the little animals, each person is now shown with the initial of their name, in their own color: in the family list, when sharing, on password badges and on the unlock screen.',
+    ],
+  },
+  {
     version: '1.20.0', date: '2026-12-26',
     it: [
       'I selettori della Cassaforte («Tutte, Comuni, Con alcuni, Personali» e quello con i nomi delle persone) sono ora uguali a quelli di Money Duo, come tutti gli altri dell\'app.',

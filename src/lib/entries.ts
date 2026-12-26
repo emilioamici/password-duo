@@ -48,3 +48,6 @@ export function splitExpired<T extends { entry: Entry }>(items: T[]): { active: 
 
 /** Nome breve di un familiare per i badge (il primo nome). */
 export const firstName = (m: { name: string }): string => m.name.split(' ')[0] || m.name
+
+/** Iniziale del nome di una persona, per il suo avatar. */
+export const initial = (m: { name: string }): string => ([...m.name.trim()][0] ?? '?').toLocaleUpperCase('it')
