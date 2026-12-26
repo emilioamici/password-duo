@@ -17,6 +17,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.23.0', date: '2026-12-26',
+    it: [
+      'La ricerca del logo ora funziona come in Money Duo: cerca il nome dell\'account tra le app dell\'App Store e i loghi ufficiali di Wikidata, oltre all\'icona del sito, e per ogni logo ti mostra nome e descrizione.',
+      'Se il logo giusto non c\'è, puoi riprovare con un altro nome o con un sito.',
+      'La ricerca parte solo quando la chiedi tu e invia solo il titolo e il sito della voce, mai username o password. L\'informativa sulla privacy è aggiornata.',
+    ],
+    en: [
+      'Logo search now works like in Money Duo: it looks up the account name among App Store apps and the official logos on Wikidata, as well as the site icon, and shows a name and description for each logo.',
+      'If the right logo is not there, you can try again with another name or a site.',
+      'The search only runs when you ask for it and only sends the title and site of the entry, never usernames or passwords. The privacy notice has been updated.',
+    ],
+  },
+  {
     version: '1.22.0', date: '2026-12-26',
     it: [
       'Al posto degli animaletti, ogni persona è ora indicata dall\'iniziale del suo nome, nel suo colore: nell\'elenco della famiglia, nella condivisione, nei badge delle password e nella schermata di sblocco.',

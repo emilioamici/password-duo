@@ -2,7 +2,7 @@ import { authUrl } from '../services/authUrl'
 
 /**
  * Logo di una voce: un'immagine piccola (64×64 PNG in data URL) salvata DENTRO la voce, quindi cifrata e sincronizzata
- * con il resto. Si cerca solo quando lo chiedi tu (pulsante «Cerca logo»), così l'elenco non manda a nessuno i siti
+ * con il resto. Si cerca solo quando lo chiedi tu (pulsante «Cerca il logo online», `logoSearch.ts`), così l'elenco non manda a nessuno i siti
  * delle tue password; oppure la carichi dal dispositivo.
  */
 export const LOGO_PX = 64
@@ -35,24 +35,25 @@ const hostOf = (u: string): string | null => {
   } catch { return null }
 }
 
+const wordsOf = (title: string) => title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' ').split(/[^a-z0-9]+/).filter(Boolean)
+
+/** Siti sicuri di una voce: quello dell'indirizzo, il titolo se è già un sito, un servizio noto. Nessuna ipotesi. */
+export function sureDomains(url: string, title: string): string[] {
+  const t = title.trim().toLowerCase().replace(/^www\./, '')
+  const words = wordsOf(title)
+  const all = [url.trim() ? hostOf(url.trim()) : null, validDomain(t) ? t : null, KNOWN[words.join('')], KNOWN[words[0] ?? '']]
+  return [...new Set(all.filter((d): d is string => !!d))]
+}
+
 /**
  * Siti da provare per il logo, dal più probabile: quello dell'indirizzo, poi un servizio noto, poi il titolo con
  * diversi domini («Poste Italiane» → poste.it, posteitaliane.it, poste.com, posteitaliane.com, poste-italiane.it…).
  */
 export function domainCandidates(url: string, title: string, max = 10): string[] {
-  const out: string[] = []
-  const add = (d: string | null) => { if (d && validDomain(d) && !out.includes(d)) out.push(d) }
-  if (url.trim()) add(hostOf(url.trim()))
-  const t = title.trim().toLowerCase()
-  if (t) {
-    add(validDomain(t) ? t.replace(/^www\./, '') : null)
-    const words = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' ').split(/[^a-z0-9]+/).filter(Boolean)
-    const joined = words.join('')
-    const first = words[0] ?? ''
-    add(KNOWN[joined] ?? null); add(KNOWN[first] ?? null)
-    const bases = [...new Set([first, joined, words.join('-')].filter((b) => b.length >= 2))]
-    for (const tld of TLDS) for (const b of bases) add(`${b}.${tld}`)
-  }
+  const out = sureDomains(url, title)
+  const words = wordsOf(title)
+  const bases = [...new Set([words[0] ?? '', words.join(''), words.join('-')].filter((b) => b.length >= 2))]
+  for (const tld of TLDS) for (const b of bases) { const d = `${b}.${tld}`; if (validDomain(d) && !out.includes(d)) out.push(d) }
   return out.slice(0, max)
 }
 

@@ -38,20 +38,30 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
     await page.screenshot({ path: `${S}/shots/${scheme}-5-vault.png` })
     // logo caricato dal dispositivo e account scaduto in fondo, nella sezione collassata
     await page.click('[aria-label="Apri Netflix"]'); await page.click('button:has-text("Modifica")')
-    // «Cerca logo»: il servizio delle icone (finto) risponde solo per netflix.com e netflix.it → due loghi tra cui scegliere
-    const png = require('fs').readFileSync('public/favicon.png'), png2 = require('fs').readFileSync('public/apple-touch-icon.png')
+    // «Cerca il logo online» (servizi finti): App Store, Wikidata e icona del sito → tre loghi tra cui scegliere, senza far uscire altri dati
+    const png = require('fs').readFileSync('public/favicon.png'), png2 = require('fs').readFileSync('public/apple-touch-icon.png'), png3 = require('fs').readFileSync('public/app-icon.png')
+    const asked = [], cors = { 'Access-Control-Allow-Origin': '*' }
+    page.on('request', (r) => { if (!r.url().startsWith('http://localhost')) asked.push(decodeURIComponent(r.url()) + (r.postData() || '')) })
+    const json = (r, o) => r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(o) })
+    await page.route('https://itunes.apple.com/**', (r) => json(r, { results: [{ trackId: 1, trackName: 'Netflix', sellerName: 'Netflix, Inc.', artworkUrl512: 'https://is1-ssl.mzstatic.com/n.png' }, { trackId: 2, trackName: 'Altra app', sellerName: 'Altri', artworkUrl512: 'https://is1-ssl.mzstatic.com/a.png' }] }))
+    await page.route('https://is1-ssl.mzstatic.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/png', headers: cors, body: png2 }))
+    await page.route('https://www.wikidata.org/**', (r) => json(r, r.request().url().includes('wbsearchentities') ? { search: [{ id: 'Q907311', label: 'Netflix (azienda)', description: 'servizio di streaming statunitense' }] } : { claims: { P154: [{ rank: 'normal', mainsnak: { datavalue: { value: 'Netflix_logo.svg' } } }] } }))
+    await page.route('https://commons.wikimedia.org/**', (r) => json(r, { query: { pages: { 1: { title: 'File:Netflix logo.svg', imageinfo: [{ thumburl: 'https://upload.wikimedia.org/n.png' }] } } } }))
+    await page.route('https://upload.wikimedia.org/**', (r) => r.fulfill({ status: 200, contentType: 'image/png', headers: cors, body: png3 }))
     await page.route('https://t1.gstatic.com/**', (r) => {
       const u = decodeURIComponent(r.request().url())
-      const body = u.includes('netflix.com') ? png : u.includes('netflix.it') ? png2 : null
+      const body = u.includes('netflix.com') ? png : null
       return body ? r.fulfill({ status: 200, contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body }) : r.fulfill({ status: 200, contentType: 'text/plain', headers: { 'Access-Control-Allow-Origin': '*' }, body: '' })
     })
-    await page.click('button:has-text("Cerca logo")')
-    await page.waitForSelector('[data-testid=logo-results] [aria-label="Usa il logo di netflix.it"]')
+    await page.click('button:has-text("Cerca il logo online")')
+    await page.waitForSelector('[data-testid=logo-results] [aria-label="Usa il logo di netflix.com"]')
     const nFound = await page.locator('[data-testid=logo-results] [aria-label^="Usa il logo di"]').count()
-    if (nFound !== 2) errs.push('loghi trovati: ' + nFound + ' invece di 2')
+    if (nFound !== 3) errs.push('loghi trovati: ' + nFound + ' invece di 3')
+    if (asked.some((u) => /anna|example\.com|4321/.test(u))) errs.push('ricerca del logo: sono usciti altri dati della voce: ' + asked.join(' '))
+    await page.locator('[data-testid=logo-results]').scrollIntoViewIfNeeded(); await page.waitForTimeout(400)
     await page.screenshot({ path: `${S}/shots/${scheme}-4-logo-results.png` })
-    await page.click('[aria-label="Usa il logo di netflix.it"]')
-    await page.unroute('https://t1.gstatic.com/**')
+    await page.click('[aria-label="Usa il logo di Netflix"]')
+    for (const u of ['t1.gstatic.com', 'itunes.apple.com', 'is1-ssl.mzstatic.com', 'www.wikidata.org', 'commons.wikimedia.org', 'upload.wikimedia.org']) await page.unroute(`https://${u}/**`)
     await page.setInputFiles('[data-testid=logo-file]', 'public/favicon.png')
     await page.waitForSelector('[role=dialog] [data-testid=entry-logo], [data-testid=entry-logo]')
     await page.click('button:has-text("Salva")')

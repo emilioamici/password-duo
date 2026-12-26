@@ -10,7 +10,8 @@ import { ISSUE_LABEL, ROTATE_OPTIONS, ageDays, reminderOf, reminderText } from '
 import { pwnedCount } from '../lib/hibp'
 import { putBreaches } from '../lib/breachStore'
 import { useHealth } from './useHealth'
-import { domainCandidates, findLogos, toLogo, validDomain, type FoundLogo } from '../lib/logo'
+import { toLogo, validDomain } from '../lib/logo'
+import { searchByName, searchBySite, searchLogos, type LogoCandidate } from '../lib/logoSearch'
 import { useVault, type NewEntryInput } from '../store/VaultContext'
 import { useUi } from '../store/UiContext'
 import { GeneratorPanel, quickGenerate } from './GeneratorPanel'
@@ -58,8 +59,10 @@ export function EntrySheet() {
   const [showPw, setShowPw] = useState(false)
   const [gen, setGen] = useState(false)
   const [logoBusy, setLogoBusy] = useState(false)
-  const [logoResults, setLogoResults] = useState<FoundLogo[] | null>(null)
-  const [logoSite, setLogoSite] = useState('')
+  const [logoResults, setLogoResults] = useState<LogoCandidate[] | null>(null)
+  const [logoError, setLogoError] = useState(false)
+  const [logoQuery, setLogoQuery] = useState('')
+  const logoRun = useRef(0) // la ricerca in corso: se intanto si apre un'altra voce, il suo risultato si scarta
   const fileInput = useRef<HTMLInputElement>(null)
   const [shown, setShown] = useState<Record<string, boolean>>({}) // campi segreti mostrati (in consultazione)
   const [qr, setQr] = useState(false)
@@ -72,7 +75,7 @@ export function EntrySheet() {
   foundRef.current = found
   useEffect(() => {
     if (!entrySheet) return
-    setShowPw(false); setGen(false); setLogoResults(null); setLogoSite(''); setShown({}); setQr(false)
+    setShowPw(false); setGen(false); logoRun.current++; setLogoBusy(false); setLogoResults(null); setLogoQuery(''); setShown({}); setQr(false)
     const cur = foundRef.current
     if (cur) {
       const e: Entry = cur.entry
@@ -118,19 +121,18 @@ export function EntrySheet() {
     showToast(found ? 'Voce aggiornata' : scope === 'common' ? 'Voce comune salvata' : scope === 'shared' ? 'Voce condivisa salvata' : 'Voce personale salvata')
     close()
   }
-  /** cerca su più siti (dall'indirizzo, dai servizi noti e dal titolo con .it, .com…) e fa scegliere tra i loghi trovati */
-  const searchLogo = async (site?: string) => {
-    const s = site?.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '')
-    if (site !== undefined && !(s && validDomain(s))) { showToast('Scrivi un sito valido, per esempio poste.it'); return }
-    const ds = s ? [s] : domainCandidates(f.url, f.title)
-    if (!ds.length) { showToast('Scrivi il titolo o il sito web per cercare il logo'); return }
-    setLogoBusy(true)
-    try {
-      const found = await findLogos(ds)
-      setLogoResults((prev) => (s && prev ? [...found, ...prev.filter((p) => !found.some((x) => x.logo === p.logo))] : found))
-      if (!found.length) showToast(s ? `Nessun logo trovato su ${s}` : 'Nessun logo trovato: prova con il sito o caricalo tu')
-    } finally { setLogoBusy(false) }
+  /** cerca il logo per nome e sito della voce, oppure per il testo scritto in «Altro nome o sito»; poi si sceglie tra quelli trovati */
+  const searchLogo = async (query?: string) => {
+    const q = query?.trim()
+    const site = q?.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '')
+    const run = ++logoRun.current
+    setLogoBusy(true); setLogoError(false)
+    let list: LogoCandidate[] = [], failed = false
+    try { list = await (!q ? searchLogos(f.title, f.url) : site && validDomain(site) ? searchBySite([site]) : searchByName(q)) } catch { failed = true }
+    if (run !== logoRun.current) return
+    setLogoBusy(false); setLogoError(failed); setLogoResults(list)
   }
+  const pickLogo = (logo: string) => { set('logo', logo); setLogoResults(null); setLogoQuery('') }
   const uploadLogo = async (file: File | undefined) => {
     if (!file) return
     try { set('logo', await toLogo(file)) } catch (e) { showToast(e instanceof Error ? e.message : 'Immagine non valida') }
@@ -212,7 +214,7 @@ export function EntrySheet() {
             <TextField id="et" label={isLogin ? 'Titolo o servizio' : 'Titolo'} value={f.title} onChange={(e) => set('title', e.target.value)} placeholder={spec.placeholder} autoFocus={!found} />
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
-            {(isLogin || kind === 'card') && <button type="button" className="chip chip-assist" onClick={() => void searchLogo()} disabled={logoBusy || (!f.title.trim() && !f.url.trim())}>{logoBusy ? <LoadingIndicator size={20} /> : <Search size={18} />}Cerca logo</button>}
+            {(isLogin || kind === 'card') && <button type="button" className="chip chip-assist" onClick={() => void searchLogo()} disabled={logoBusy || (f.title.trim().length < 2 && !f.url.trim())}>{logoBusy ? <LoadingIndicator size={20} /> : <Search size={18} />}{logoBusy ? 'Cerco il logo…' : 'Cerca il logo online'}</button>}
             <button type="button" className="chip chip-assist" onClick={() => fileInput.current?.click()}><ImageUp size={18} />Carica logo</button>
             {f.logo && <button type="button" className="chip chip-assist" onClick={() => set('logo', undefined)}><X size={18} />Togli logo</button>}
             <input ref={fileInput} type="file" accept="image/*" className="hidden" aria-label="File del logo" data-testid="logo-file" onChange={(e) => { void uploadLogo(e.target.files?.[0]); e.target.value = '' }} />
@@ -220,26 +222,27 @@ export function EntrySheet() {
           {logoResults && (
             <div className="mt-3 panel" data-testid="logo-results">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-title-sm">{logoResults.length ? 'Tocca il logo giusto' : 'Nessun logo trovato'}</p>
+                <p className="text-title-sm" role="status">{logoResults.length ? 'Tocca il logo giusto' : logoError ? 'Servizio dei loghi non raggiungibile' : 'Nessun logo trovato'}</p>
                 <button type="button" className="icon-btn" onClick={() => setLogoResults(null)} aria-label="Chiudi i loghi trovati"><X /></button>
               </div>
-              {logoResults.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-2">
+              {logoResults.length > 0 ? (
+                <div className="mt-2 grid grid-cols-2 gap-2 medium:grid-cols-3">
                   {logoResults.map((r) => (
-                    <button key={r.domain} type="button" onClick={() => { set('logo', r.logo); setLogoResults(null) }} aria-label={`Usa il logo di ${r.domain}`} className={`flex w-[72px] flex-col items-center gap-1 rounded-md p-1.5 state ${f.logo === r.logo ? 'bg-secondary-container' : ''}`}>
-                      <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-inset ring-outline-variant"><img src={r.logo} alt="" className="h-[66%] w-[66%] object-contain" /></span>
-                      <span className="w-full truncate text-center text-label-sm text-on-surface-variant">{r.domain}</span>
+                    <button key={r.id} type="button" onClick={() => pickLogo(r.logo)} aria-label={`Usa il logo di ${r.label}`} title={r.label} className={`flex min-w-0 flex-col items-center rounded-md p-2 text-center state ${f.logo === r.logo ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container-highest text-on-surface'}`}>
+                      <span className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-md bg-white ring-1 ring-inset ring-outline-variant"><img src={r.logo} alt="" className="h-12 w-12 object-contain" /></span>
+                      <span className="mt-1.5 w-full truncate text-label-lg">{r.label}</span>
+                      {r.description && <span className="line-clamp-2 w-full text-body-sm">{r.description}</span>}
                     </button>
                   ))}
                 </div>
-              )}
+              ) : <p className="hint">{logoError ? 'Rete assente o servizio occupato: riprova tra poco, oppure carica tu il logo.' : 'Prova con un altro nome o con il sito, oppure carica tu il logo.'}</p>}
               <div className="mt-3 flex items-center gap-2">
-                <TextField label="Altro sito" value={logoSite} onChange={(e) => setLogoSite(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void searchLogo(logoSite) } }} placeholder="es. poste.it" aria-label="Sito in cui cercare il logo" inputMode="url" autoCapitalize="none" autoCorrect="off" />
-                <button type="button" className="btn btn-tonal" onClick={() => void searchLogo(logoSite)} disabled={logoBusy || !logoSite.trim()}>Cerca</button>
+                <TextField label="Altro nome o sito" value={logoQuery} onChange={(e) => setLogoQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (!logoBusy && logoQuery.trim().length > 1) void searchLogo(logoQuery) } }} placeholder="es. Poste o poste.it" aria-label="Nome o sito con cui cercare il logo" autoCapitalize="none" autoCorrect="off" />
+                <button type="button" className="btn btn-tonal" onClick={() => void searchLogo(logoQuery)} disabled={logoBusy || logoQuery.trim().length < 2}>Cerca</button>
               </div>
             </div>
           )}
-          {!f.logo && !logoResults && isLogin && <p className="hint">«Cerca logo» prova il sito web e il titolo con più domini (.it, .com…) e ti fa scegliere il logo giusto; senza logo si usa l’iniziale sul colore che scegli.</p>}
+          {!f.logo && !logoResults && (isLogin || kind === 'card') && <p className="hint">La ricerca online invia solo il titolo e il sito, mai username o password. Senza logo si usa l’iniziale sul colore che scegli.</p>}
           <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Colore">
             {PICK_COLORS.map((c) => <Swatch key={c} color={c} on={color === c} onPick={() => set('color', c)} />)}
           </div>
