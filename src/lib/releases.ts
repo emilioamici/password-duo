@@ -17,6 +17,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.21.0', date: '2026-12-26',
+    it: [
+      'Il codice famiglia non c\'è più: in famiglia si entra solo con l\'invito per email del Capofamiglia, da Impostazioni → Famiglia → Invita un membro.',
+      'Chi è già nella famiglia non deve fare nulla: accesso e password restano come prima.',
+    ],
+    en: [
+      'The family code is gone: people join a family only through an email invite from the Head of family, in Settings → Family → Invite a member.',
+      'If you are already in a family there is nothing to do: your access and passwords stay as they were.',
+    ],
+  },
+  {
     version: '1.20.0', date: '2026-12-26',
     it: [
       'I selettori della Cassaforte («Tutte, Comuni, Con alcuni, Personali» e quello con i nomi delle persone) sono ora uguali a quelli di Money Duo, come tutti gli altri dell\'app.',

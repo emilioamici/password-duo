@@ -24,7 +24,7 @@ import {
 } from '../services/vaultModel'
 import * as drive from '../services/googleDriveService'
 import { hasSession } from '../services/broker'
-import { denyOnBridge, ensureRegistered } from '../services/bridge'
+import { denyOnOldBridge, ensureRegistered } from '../services/bridge'
 import { clearInvite, inviteLink } from '../services/invite'
 import { loadCache, loadStash, saveCache, saveStash } from '../services/cache'
 
@@ -93,7 +93,7 @@ interface Ctx {
   createHouse: (a: { houseName: string; ownerName: string; familyPassword: string; personalSecret: string }) => Promise<void>
   createLocal: (a: { houseName: string; ownerName: string; familyPassword: string; personalSecret: string }) => Promise<void>
   upgradeToDrive: () => Promise<void>
-  joinHouse: (idOrLink: string, usePicker: boolean) => Promise<void>
+  joinHouse: (inviteId: string, usePicker: boolean) => Promise<void>
   disconnect: () => Promise<void>
   /* sblocco */
   unlock: (familyPassword: string, personalSecret: string) => Promise<{ setup: boolean }>
@@ -251,7 +251,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
   /**
    * Il Capofamiglia (proprietario del file, con accesso persistente) affida la famiglia al ponte del Worker: così gli invitati
-   * entrano con il link o il codice famiglia senza il Selettore di Google. Ogni 3 giorni; `force` subito (dopo un invito o la creazione).
+   * entrano senza il Selettore di Google. Ogni 3 giorni; `force` subito (dopo un invito o la creazione).
    */
   const registerOnBridge = (fileId: string, ownerEmail: string, force = false) => {
     const me = userRef.current?.email ?? (() => { try { return localStorage.getItem(EMAIL_KEY) } catch { return null } })()
@@ -483,18 +483,16 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     setStatus('idle'); persist()
   }, [persist, setFile, setMeta])
 
-  const joinHouse: Ctx['joinHouse'] = useCallback(async (idOrLink, usePicker) => {
+  const joinHouse: Ctx['joinHouse'] = useCallback(async (inviteId, usePicker) => {
     if (!drive.hasValidToken()) await drive.signIn(configRef.current.clientId, true)
-    let id: string | null
-    if (usePicker) id = await drive.pickDbFile(configRef.current, idOrLink ? drive.parseFileId(idOrLink) : undefined)
-    else id = idOrLink ? drive.parseFileId(idOrLink) : null
+    const id = usePicker ? await drive.pickDbFile(configRef.current, inviteId || undefined) : inviteId
     if (!id) return
     // prima l'accesso diretto; con il permesso ristretto `drive.file` un file altrui di solito non si vede: allora il ponte del Worker
     let opened: { meta: drive.DriveMeta; file: VaultFile } | null = null
     try { opened = await drive.readDb(id) } catch (e) {
       if (!(e instanceof drive.NotFoundError) || usePicker) throw e
       const viaBridge = await drive.readViaBridge(id)
-      if (!viaBridge || 'why' in viaBridge) throw viaBridge?.why ? new drive.NotFoundError(viaBridge.why) : e
+      if (!viaBridge) throw e
       opened = viaBridge
     }
     const { meta: rm, file: remote } = opened
@@ -695,8 +693,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     if (!drive.hasValidToken()) await drive.signIn(configRef.current.clientId, true)
     const addr = email.trim().toLowerCase()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) throw new Error('Indirizzo email non valido.')
-    void denyOnBridge(id, drive.currentToken() ?? '', { remove: [addr] }) // se era stato tolto, ora può rientrare anche con il codice
-    const { displayName } = await drive.shareFile(id, addr, `Ti invito nella cassaforte di famiglia «${f.houseName}» su Password Duo. Apri questo link e accedi con questo account Google: ${inviteLink(id)} (oppure apri l’app e inserisci il codice famiglia: ${id}) — poi ti serviranno la Password di Famiglia (te la dà chi ti ha invitato di persona) e una tua password personale.`)
+    const { displayName } = await drive.shareFile(id, addr, `Ti invito nella cassaforte di famiglia «${f.houseName}» su Password Duo. Apri questo link e accedi con questo account Google: ${inviteLink(id)} — poi ti serviranno la Password di Famiglia (te la dà chi ti ha invitato di persona) e una tua password personale.`)
     if (!f.members.some((m) => !m.deleted && m.email === addr)) {
       const n = activeMembers(f).length
       // il nome dell'account Google, se Drive lo dà subito; altrimenti la parte prima della @, finché la persona non entra
@@ -717,7 +714,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       const fileId = metaRef.current.fileId
       if (!drive.hasValidToken()) await drive.signIn(configRef.current.clientId, true)
       const revoked = m.email ? await drive.removeShare(fileId, m.email) : []
-      if (revoked.length) void denyOnBridge(fileId, drive.currentToken() ?? '', { add: revoked }) // e non rientra con il codice famiglia
+      if (revoked.length) void denyOnOldBridge(fileId, drive.currentToken() ?? '', revoked)
       else warning = `Su Drive non c'è una condivisione con l'email ${m.email || 'di questo membro'}: controlla «Accessi al file su Drive» e togli gli accessi che non riconosci.`
     }
     await enqueueFile((x) => removeMember(x, id))
@@ -746,7 +743,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     if (perm.role === 'owner') throw new Error('Il proprietario del file non si può togliere.')
     await drive.removePermission(fileId, permissionId)
     const addr = (perm.emailAddress ?? email).toLowerCase()
-    if (addr) void denyOnBridge(fileId, drive.currentToken() ?? '', { add: [addr] })
+    if (addr) void denyOnOldBridge(fileId, drive.currentToken() ?? '', [addr])
     // se un membro attivo ha quell'email, esce anche dall'elenco
     const m = fileRef.current?.members.find((x) => !x.deleted && x.email.toLowerCase() === addr && x.id !== metaRef.current.memberId)
     if (m) { await enqueueFile((x) => removeMember(x, m.id)); void runSyncRef.current() }
