@@ -124,7 +124,7 @@ describe('ponte verso il database', () => {
   it('token senza lo scope drive.file, o emesso per un\'altra app: 401', async () => {
     const t = setup(); await t.seed(); await t.call('/house/register', 'tok-owner', { fileId: FILE, session: SID })
     expect((await t.call(`/db/read?fileId=${FILE}`, 'tok-noscope')).status).toBe(401)
-    expect((await t.call('/house/join', 'tok-alien', { fileId: FILE })).status).toBe(401)
+    expect((await t.call('/house/mine', 'tok-alien')).status).toBe(401)
   })
 
   it('scrittura: 409 se la versione è cambiata, 400 se manca la versione o la forma non è valida', async () => {
@@ -140,45 +140,23 @@ describe('ponte verso il database', () => {
     expect((await t.call(`/db/write?fileId=${FILE}&expectedVersion=5`, 'tok-anna', null, VALID)).status).toBe(409) // ora la versione è 6
   })
 
-  it('codice famiglia: chi lo presenta viene aggiunto come scrittore (senza email), poi legge e scrive; ripetere non duplica', async () => {
-    const t = setup(); await t.seed(); await t.call('/house/register', 'tok-owner', { fileId: FILE, session: SID })
-    expect((await t.call(`/db/read?fileId=${FILE}`, 'tok-nuovo')).status).toBe(403) // non ancora condiviso
-    const j = await t.call('/house/join', 'tok-nuovo', { fileId: FILE })
-    expect(j.status).toBe(200)
-    expect(t.state.shares).toEqual([{ type: 'user', role: 'writer', emailAddress: 'nuovo@example.com' }]) // e niente email di notifica (controllato dal mock)
+  it('si entra solo con l\'invito: chi conosce l\'ID del file ma non è tra le condivisioni resta fuori, e il codice famiglia non esiste più', async () => {
+    const t = setup(); await t.seed()
+    t.kv.set(`deny:${FILE}`, 'vecchio elenco')
+    await t.call('/house/register', 'tok-owner', { fileId: FILE, session: SID })
+    expect(t.kv.has(`deny:${FILE}`)).toBe(false) // i dati del vecchio codice famiglia si cancellano
+    expect((await t.call('/house/join', 'tok-nuovo', { fileId: FILE })).status).toBe(404)
+    expect((await t.call('/house/deny', 'tok-owner', { fileId: FILE, add: ['nuovo@example.com'] })).status).toBe(404)
+    expect(t.state.shares).toEqual([])
+    expect((await t.call(`/db/read?fileId=${FILE}`, 'tok-nuovo')).status).toBe(403)
+  })
+
+  it('chi era entrato con il codice famiglia è tra le condivisioni del file: continua a leggere, scrivere e ritrovare la famiglia', async () => {
+    const t = setup({ shared: [['owner@example.com', 'owner'], ['nuovo@example.com', 'writer']] }); await t.seed()
+    await t.call('/house/register', 'tok-owner', { fileId: FILE, session: SID })
+    expect((await t.call('/house/mine', 'tok-nuovo')).json.houses.map((h: any) => h.id)).toEqual([FILE])
     expect((await t.call(`/db/read?fileId=${FILE}`, 'tok-nuovo')).status).toBe(200)
     expect((await t.call(`/db/write?fileId=${FILE}&expectedVersion=5`, 'tok-nuovo', null, VALID)).status).toBe(200)
-    expect((await t.call('/house/join', 'tok-nuovo', { fileId: FILE })).status).toBe(200)
-    expect(t.state.shares).toHaveLength(1)
-    expect(JSON.parse(t.kv.get('inv:nuovo@example.com')!)).toEqual([FILE])
-  })
-
-  it('codice sconosciuto: 404; famiglia al completo: 403; file non valido: 400', async () => {
-    const t = setup(); await t.seed()
-    expect((await t.call('/house/join', 'tok-nuovo', { fileId: FILE })).status).toBe(404) // famiglia non registrata
-    await t.call('/house/register', 'tok-owner', { fileId: FILE, session: SID })
-    expect((await t.call('/house/join', 'tok-nuovo', { fileId: 'x' })).status).toBe(400)
-    const full = setup({ shared: Array.from({ length: 20 }, (_, i): [string, string] => [i === 0 ? 'owner@example.com' : `p${i}@example.com`, i === 0 ? 'owner' : 'writer']) })
-    await full.seed(); await full.call('/house/register', 'tok-owner', { fileId: FILE, session: SID })
-    expect((await full.call('/house/join', 'tok-nuovo', { fileId: FILE })).status).toBe(403)
-    expect(full.state.shares).toEqual([])
-  })
-
-  it('chi il Capofamiglia ha tolto dalla famiglia non rientra con il codice finché non viene invitato di nuovo', async () => {
-    const t = setup(); await t.seed(); await t.call('/house/register', 'tok-owner', { fileId: FILE, session: SID })
-    expect((await t.call('/house/deny', 'tok-anna', { fileId: FILE, add: ['nuovo@example.com'] })).status).toBe(403) // solo il proprietario
-    expect((await t.call('/house/deny', 'tok-owner', { fileId: FILE })).status).toBe(400)
-    const d = await t.call('/house/deny', 'tok-owner', { fileId: FILE, add: ['Nuovo@Example.com', 'owner@example.com'] })
-    expect(d.status).toBe(200)
-    expect(d.json.denied).toBe(1) // il Capofamiglia non si blocca da solo
-    expect(t.kv.get(`deny:${FILE}`)).not.toContain('nuovo@example.com') // l'elenco è cifrato
-    const j = await t.call('/house/join', 'tok-nuovo', { fileId: FILE })
-    expect(j.status).toBe(403)
-    expect(j.json.error).toMatch(/nuovo invito/)
-    expect(t.state.shares).toEqual([])
-    expect((await t.call('/house/deny', 'tok-owner', { fileId: FILE, remove: ['nuovo@example.com'] })).status).toBe(200)
-    expect(t.kv.has(`deny:${FILE}`)).toBe(false)
-    expect((await t.call('/house/join', 'tok-nuovo', { fileId: FILE })).status).toBe(200)
   })
 
   it('la scrittura accetta anche le cassaforti versione 2 (con i gruppi «Con alcuni»)', async () => {
@@ -191,7 +169,7 @@ describe('ponte verso il database', () => {
 
   it('le chiamate dal browser solo dalle origini autorizzate', async () => {
     const t = setup(); await t.seed()
-    const res = await worker.fetch(new Request('https://w.example/house/join', { method: 'POST', headers: { Origin: 'https://evil.test', Authorization: 'Bearer tok-nuovo', 'Content-Type': 'application/json' }, body: JSON.stringify({ fileId: FILE }) }), t.env)
+    const res = await worker.fetch(new Request('https://w.example/house/mine', { method: 'POST', headers: { Origin: 'https://evil.test', Authorization: 'Bearer tok-nuovo', 'Content-Type': 'application/json' }, body: JSON.stringify({ fileId: FILE }) }), t.env)
     expect(res.status).toBe(403)
   })
 

@@ -52,7 +52,7 @@
 <p>Se è attivo, un piccolo servizio su Cloudflare Workers fa due cose:</p>
 <ul>
   <li><strong>Accesso persistente</strong>: conserva un token di rinnovo di Google <strong>cifrato</strong> e la tua email, per non dover rifare l'accesso ogni ora. La sessione scade dopo 180 giorni senza uso e si cancella subito quando esci dall'account nell'app o quando revochi l'accesso su Google.</li>
-  <li><strong>Ingresso degli invitati</strong> (link d'invito o codice famiglia): conserva, cifrato, il token di rinnovo di chi ha creato la famiglia e l'elenco delle famiglie a cui ogni email è stata invitata. Con questi il servizio può aggiungere il tuo account tra chi condivide il file e leggere o scrivere il file per te. Il file transita soltanto, sempre cifrato: non viene salvato né registrato e il servizio non conosce le password necessarie a decifrarlo. Questi dati restano finché la famiglia è collegata; si cancellano quando chi l'ha creata revoca l'accesso a Google, oppure su richiesta al titolare.</li>
+  <li><strong>Ingresso degli invitati</strong> (per email): conserva, cifrato, il token di rinnovo di chi ha creato la famiglia e l'elenco delle famiglie a cui ogni email è stata invitata. Con questi il servizio può leggere o scrivere il file per te, solo se chi ha creato la famiglia lo ha condiviso con la tua email. Il file transita soltanto, sempre cifrato: non viene salvato né registrato e il servizio non conosce le password necessarie a decifrarlo. Questi dati restano finché la famiglia è collegata; si cancellano quando chi l'ha creata revoca l'accesso a Google, oppure su richiesta al titolare.</li>
 </ul>
 
 <h2>7. Cookie e dati salvati nel browser</h2>

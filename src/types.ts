@@ -35,7 +35,7 @@ export interface MemberRec {
   name: string
   email: string
   color: string
-  /** animaletto scritto dalle versioni prima della 1.21: non si usa più, l'avatar è l'iniziale del nome */
+  /** animaletto scritto dalle versioni prima della 1.22: non si usa più, l'avatar è l'iniziale del nome */
   avatar?: string
   updatedAt: number
   deleted?: boolean

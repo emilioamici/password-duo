@@ -1,5 +1,5 @@
 /**
- * Link d'invito: `…/password-duo/#join=<id del file>`. Chi lo apre e accede con Google trova l'invito già pronto:
+ * Link nell'email d'invito: `…/password-duo/#join=<id del file>`. Vale solo per l'account invitato (il file è condiviso con la sua email). Chi lo apre e accede con Google trova l'invito già pronto:
  * con il permesso ristretto `drive.file` gli basta un tocco sul Picker (che mostra solo quel file) per dare all'app l'accesso.
  */
 const KEY = 'pwduo:joinId'
