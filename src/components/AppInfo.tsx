@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Info, Megaphone, SquarePlus, type LucideIcon as Icon } from 'lucide-react'
-import { ABOUT, aboutLinks, type AboutLinkId } from '../lib/about'
+import { Globe, Info, Megaphone, SquarePlus, type LucideIcon as Icon } from 'lucide-react'
+import { ABOUT, DUO_APPS_URL, aboutLinks, type AboutLinkId } from '../lib/about'
 import { APP_VERSION, RELEASES } from '../lib/releases'
 import { Accordion } from './ui'
 import { InstallSheet } from './InstallSheet'
@@ -14,15 +14,19 @@ function BrandIcon({ id, size = 16 }: { id: AboutLinkId; size?: number }) {
   return <svg {...base} fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.9 1.2 1.9 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3" /></svg>
 }
 
-/** Riga toccabile che apre un foglio. */
-function Row({ icon: I, title, hint, testid, onClick }: { icon: Icon; title: string; hint: string; testid: string; onClick: () => void }) {
-  return (
-    <button type="button" className="state flex w-full items-center gap-2.5 rounded-lg bg-surface p-3 text-left" data-testid={testid} onClick={onClick}>
+/** Riga toccabile: apre un foglio (`onClick`) o una pagina in un'altra scheda (`href`). */
+function Row({ icon: I, title, hint, testid, onClick, href }: { icon: Icon; title: string; hint: string; testid: string } & ({ onClick: () => void; href?: never } | { href: string; onClick?: never })) {
+  const className = 'state flex w-full items-center gap-2.5 rounded-lg bg-surface p-3 text-left'
+  const content = (
+    <>
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary"><I size={18} /></span>
       <span className="min-w-0 flex-1"><span className="block text-title-sm emphasized-bold">{title}</span><span className="block text-body-sm text-on-surface-variant">{hint}</span></span>
       <span className="shrink-0 rounded-full bg-secondary-container px-3 py-2 text-label-md text-on-secondary-container">Apri</span>
-    </button>
+    </>
   )
+  return href
+    ? <a href={href} target="_blank" rel="noopener noreferrer" className={className} data-testid={testid}>{content}</a>
+    : <button type="button" className={className} data-testid={testid} onClick={onClick}>{content}</button>
 }
 
 /** Impostazioni → «Info sull'app»: versione, novità, installazione e chi ha creato l'app. */
@@ -44,6 +48,7 @@ export function AppInfo({ open, onToggle }: { open: boolean; onToggle: () => voi
           </div>
           <Row icon={Megaphone} title="Novità" hint="Cosa è cambiato negli ultimi aggiornamenti" testid="whatsnew-row" onClick={() => setNews(true)} />
           <Row icon={SquarePlus} title="Aggiungi alla schermata Home" hint="Come installare l'app sul telefono" testid="install-row" onClick={() => setInstall(true)} />
+          <Row icon={Globe} title="Le app Duo" hint="Zenitsu, Mochi e le loro app, su duoapps.it" testid="duoapps-row" href={DUO_APPS_URL} />
           {(ABOUT.author.trim() !== '' || links.length > 0) && (
             <div className="space-y-3 rounded-lg bg-surface p-3" data-testid="app-author">
               {ABOUT.author.trim() !== '' && <div><p className="text-body-md text-on-surface-variant">Creata da</p><p className="text-body-lg">{ABOUT.author}</p></div>}

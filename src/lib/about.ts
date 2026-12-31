@@ -9,6 +9,9 @@ export const ABOUT = {
   github: 'https://github.com/emilioamici',
 }
 
+/** Pagina iniziale delle app Duo (Zenitsu, Mochi e le loro app), collegata da Info sull'app. */
+export const DUO_APPS_URL = 'https://duoapps.it'
+
 export type AboutLinkId = 'linkedin' | 'instagram' | 'github'
 export const aboutLinks = (a: typeof ABOUT = ABOUT): { id: AboutLinkId; label: string; url: string }[] =>
   ([

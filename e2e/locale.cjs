@@ -112,6 +112,7 @@ const S = process.argv[2] || 'e2e/out'; require('fs').mkdirSync(S + '/shots', { 
     }
     // Impostazioni: Famiglia e Info sull'app aperte
     for (const t of ['Famiglia', 'Info sull’app']) await page.click(`button[aria-expanded]:has-text("${t}")`)
+    if (await page.getAttribute('[data-testid=duoapps-row]', 'href') !== 'https://duoapps.it') errs.push('Info sull\'app: manca il collegamento a duoapps.it')
     await page.waitForTimeout(300); await page.screenshot({ path: `${S}/shots/${scheme}-6-settings-open.png`, fullPage: true })
     await page.click('button:has-text("Novità")'); await page.waitForSelector('text=Cosa c\'è di nuovo'); await page.waitForTimeout(500)
     await page.screenshot({ path: `${S}/shots/${scheme}-6-whatsnew.png` })

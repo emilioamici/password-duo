@@ -17,6 +17,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.24.0', date: '2026-12-31',
+    it: [
+      'In Impostazioni → «Info sull\'app» trovi il collegamento a duoapps.it, la pagina che presenta Zenitsu, Mochi e tutte le loro app.',
+    ],
+    en: [
+      'In Settings → "Info sull\'app" you will find a link to duoapps.it, the page that introduces Zenitsu, Mochi and all their apps.',
+    ],
+  },
+  {
     version: '1.23.0', date: '2026-12-26',
     it: [
       'La ricerca del logo ora funziona come in Money Duo: cerca il nome dell\'account tra le app dell\'App Store e i loghi ufficiali di Wikidata, oltre all\'icona del sito, e per ogni logo ti mostra nome e descrizione.',
